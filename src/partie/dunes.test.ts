@@ -33,8 +33,8 @@ test('contre une construction le tas s’appuie, puis on passe par-dessus ; souf
   const dunes = creerDunes(couloir, RIEN)
   dunes.dresser(new Map([['porte', PORTE]]))
   let morts = 0
-  for (; morts < 200 && !dunes.franchissables().size; morts++) dunes.verser((morts % 5) * 0.5 - 1, 11, 0, DUNE.mort)
-  expect([...dunes.franchissables()]).toEqual(['porte'])
+  for (; morts < 200 && !dunes.franchissables([{ x: 0, z: 7 }]).size; morts++) dunes.verser((morts % 5) * 0.5 - 1, 11, 0, DUNE.mort)
+  expect([...dunes.franchissables([{ x: 0, z: 7 }])]).toEqual(['porte'])
   expect(morts).toBeGreaterThan(15)
   expect(morts).toBeLessThan(60)
   expect(dunes.hauteur(0, 9, 0)).toBe(0)
@@ -46,7 +46,19 @@ test('contre une construction le tas s’appuie, puis on passe par-dessus ; souf
   for (let n = 0; n < 40; n++) dunes.verser((n % 5) * 0.5 - 1, 11, 0, DUNE.mort)
   const plein = dunes.hauteur(0, 11, 0)
   dunes.dresser(new Map())
-  expect(dunes.franchissables().size).toBe(0)
+  expect(dunes.franchissables([{ x: 0, z: 7 }]).size).toBe(0)
   expect(dunes.hauteur(0, 11, 0)).toBeLessThan(plein - 0.5)
   expect(dunes.hauteur(0, 9.5, 0)).toBeGreaterThan(0.1)
+})
+
+test('une dune à l’étage n’ouvre pas la barricade du dessous ; un mort relevé quitte le tas', () => {
+  // Deux sols l'un sur l'autre, la barricade en bas.
+  const dunes = creerDunes(({ x, y }) => (Math.abs(x) < 1.6 ? (y > 2 ? 3.5 : 0) : null), RIEN)
+  dunes.dresser(new Map([['porte', PORTE]]))
+  for (let n = 0; n < 60; n++) dunes.verser((n % 5) * 0.5 - 1, 11, 3.5, DUNE.mort)
+  expect(dunes.hauteur(0, 11, 3.5)).toBeGreaterThan(1)
+  expect(dunes.franchissables([{ x: 0, z: 7 }]).size).toBe(0)
+  const avant = dunes.hauteur(0, 11, 3.5)
+  for (let n = 0; n < 5; n++) dunes.verser(0, 11, 3.5, -DUNE.mort)
+  expect(dunes.hauteur(0, 11, 3.5)).toBeLessThan(avant)
 })

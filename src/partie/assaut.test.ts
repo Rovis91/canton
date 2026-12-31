@@ -17,23 +17,21 @@ const COULOIR: Decor = {
 }
 const JOUEUR = { x: 0, z: 8, pieds: 0, lacet: 0 }
 
-async function assaut(tues: number, explosions = 0) {
+/** Tant de morts au pied de la barricade, du côté `cote` (-1 : celui des goules), puis tant de goules qui arrivent. */
+async function assaut(tues: number, { explosions = 0, cote = -1, goules = 1 } = {}) {
   const physique = await creerPhysique(COULOIR.paves, COULOIR.depart)
   const navigation = await creerNavigation(COULOIR)
   navigation.fermer('porte', true)
   const forces = Object.fromEntries(Object.entries(B.ennemis).map(([type, { degats }]) => [type, { degats }])) as Record<TypeEnnemi, { degats: number }>
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0, COULOIR.emplacements, forces)
   const porte = { nom: 'porte', solidite: B.barricade.solidite, etat: 'intacte', touche: false } as Barricade
-  const tuer = (combien: number) => {
-    for (let n = 0; n < combien; n++) {
-      ennemis.ajouter('goule', { x: (n % 5) * 0.5 - 1, z: -1 - 0.3 * (n % 3) }, 1)
-      ennemis.souffler(() => 100, [0, 0, 0], false)
-    }
-  }
   ennemis.avancer(JOUEUR, [porte])
-  tuer(tues)
+  for (let n = 0; n < tues; n++) {
+    ennemis.ajouter('goule', { x: (n % 5) * 0.5 - 1, z: cote * (1 + 0.3 * (n % 3)) }, 1)
+    ennemis.souffler(() => 100, [0, 0, 0], false)
+  }
   for (let n = 0; n < explosions; n++) ennemis.souffler(() => 0, [0, 1.5, -1.3], true)
-  ennemis.ajouter('goule', { x: 0, z: -8 }, 1000)
+  for (let n = 0; n < goules; n++) ennemis.ajouter('goule', { x: (n % 3) - 1, z: -8 - Math.floor(n / 3) }, 1000)
   const vu = { haut: 0, frappes: 0, passe: false, saut: 0, bord: 9 }
   let avant = ennemis.etat()[0]!
   for (let n = 0; n < 900 && !vu.passe; n++) {
@@ -41,12 +39,12 @@ async function assaut(tues: number, explosions = 0) {
     const e = ennemis.etat()[0]!
     vu.haut = Math.max(vu.haut, e.pieds)
     vu.saut = Math.max(vu.saut, Math.abs(e.pieds - avant.pieds))
-    if (Math.abs(e.z) < 0.08) vu.bord = Math.min(vu.bord, e.pieds)
+    for (const { z, pieds } of ennemis.etat()) if (Math.abs(z) < 0.08) vu.bord = Math.min(vu.bord, pieds)
     vu.passe = e.z > 2 && e.pieds < 1
     avant = e
   }
   navigation.liberer()
-  return { ...vu, ennemis, tuer, porte }
+  return vu
 }
 
 test('au pied nu de la barricade, elle tape dedans ; devant une dune de morts, elle monte dessus, passe par-dessus et retombe de l’autre côté', async () => {
@@ -59,5 +57,28 @@ test('au pied nu de la barricade, elle tape dedans ; devant une dune de morts, e
   // Ni escalier ni téléportation : au plus ce qu'elle grimpe ou tombe en un pas.
   expect(par.saut).toBeLessThan(0.2)
   // Deux grenades au sommet : la dune ne monte plus assez haut.
-  expect(await assaut(40, 2)).toMatchObject({ passe: false })
+  expect(await assaut(40, { explosions: 2 })).toMatchObject({ passe: false })
+  // Les morts sont du côté du joueur : de l'autre, la barricade est nue.
+  expect(await assaut(60, { cote: 1 })).toMatchObject({ passe: false, haut: 0 })
+  // En foule, aucune ne la traverse à mi-corps.
+  expect((await assaut(40, { goules: 10 })).bord).toBeGreaterThan(2)
+})
+
+test('qui tient un couloir plein de morts reste frappé, si haut que soient les goules sur le tas', async () => {
+  const fond: Decor = { ...COULOIR, emplacements: {}, surfaces: {}, paves: [...COULOIR.paves, { type: 'mur', centre: [0, 5, 9.25], taille: [3, 10, 0.5] }] }
+  const [physique, navigation] = [await creerPhysique(fond.paves, fond.depart), await creerNavigation(fond)]
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0, {}, { goule: { degats: 10 } } as Record<TypeEnnemi, { degats: number }>)
+  for (let n = 0; n < 200; n++) {
+    ennemis.ajouter('goule', { x: (n % 5) * 0.5 - 1, z: 6.8 - 0.3 * (n % 4) }, 1)
+    ennemis.souffler(() => 100, [0, 0, 0], false)
+  }
+  for (let n = 0; n < 3; n++) ennemis.ajouter('goule', { x: n - 1, z: -2 }, 1000)
+  let [coups, haut] = [0, 0]
+  for (let n = 0; n < 900; n++) {
+    coups += ennemis.avancer(JOUEUR).coups.length
+    haut = Math.max(haut, ...ennemis.etat().map((e) => e.pieds))
+  }
+  expect(haut).toBeGreaterThan(2)
+  expect(coups).toBeGreaterThan(10)
+  navigation.liberer()
 })

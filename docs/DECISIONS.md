@@ -24,7 +24,7 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 | 2026-12-30 | Le chien (#111) | « un ennemi peu resistant, rare, mais tres rapide » |
 | 2026-12-25 | La goule de base et la brute, debout, remplacent les boules, avec le même comportement ; 1,80 m et 2,20 m de haut pour les déplacements | Sa réponse à la page de propositions de E4 |
 | 2026-12-25 | Hors d'atteinte ne veut pas dire à l'abri : les ennemis viennent au plus près et frappent de plus loin | Sa réponse à la page de propositions de E4 |
-| 2026-12-25 | La sprinteuse est plus rapide que les autres ; la brute trace son trajet sans tenir compte des barricades et les détruit. Elle tient le rôle du démolisseur du plan | « il prend le pathfinding en ignorant les barricades et détruit les barricades » |
+| 2026-12-25 | La sprinteuse est plus rapide que les autres ; la brute va tout droit et détruit les barricades (son coût : ligne du 2026-12-31). Elle tient le rôle du démolisseur du plan | « il prend le pathfinding en ignorant les barricades et détruit les barricades » |
 | 2026-12-25 | Un ennemi ou une mécanique de plus doit avoir sa raison dans l'histoire | « Quelle est la raison diégétique ? » |
 | 2026-12-27 | Le quatrième ennemi est l'échafaudeur : petit, rapide, fragile, il grimpe aux façades et entre par les fenêtres. Écartés : les crabes, les rats | « des petits ennemis rapides qui grimpent partout » ; « L'échafaudeur » |
 | 2026-12-27 | Le cinquième ennemi est le pêcheur au filet : il reste à distance et lance un filet qui ralentit sans blesser, qu'on voit venir et qu'on esquive. Écartés : la crieuse, le batteur de cuivre. Pris dedans, on est plus lent que tous les ennemis (2026-12-28) | « Le pêcheur au filet » ; « il faut que ça nous ralentisse plus » |

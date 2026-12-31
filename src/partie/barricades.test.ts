@@ -182,6 +182,10 @@ test('la foule arrêtée alourdit le sol qu’elle tient : le détour voisin dev
   expect(passe()).toBeGreaterThan(5)
   for (let n = 0; n < 12; n++) navigation.encombrer([])
   expect(navigation.cout(de, vers)!).toBeCloseTo(avant, 5)
+  // Des morts partout : un pas y coûte deux fois plus.
+  const morts = Array.from({ length: 1600 }, (_, i) => ({ x: -10 + 0.5 * (i % 40), y: 0, z: -10 + 0.5 * Math.floor(i / 40) }))
+  navigation.encombrer([], morts)
+  expect(navigation.cout(de, vers)! / avant).toBeGreaterThan(1.8)
   navigation.liberer()
 })
 

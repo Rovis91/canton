@@ -834,6 +834,9 @@ export function creerEnnemis(
 
   /** Ses pieds sur le sol de la navigation, sous les morts où il marche. */
   const sousLui = (p: Ennemi): Point => ({ x: p.corps.x, y: p.corps.pieds - p.surLeTas, z: p.corps.z })
+  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas, il l'atteint aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
+  const surLeTas = <T extends Corps>(joueur: T): T => ({ ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) })
+  const atteint = (p: Ennemi, joueur: Corps, portee: number) => [joueur, ...(p.surLeTas > 0 ? [surLeTas(joueur)] : [])].some((j) => aPortee(p.corps, TYPES[p.type].rayon, j, portee, vue))
   /** Il monte la dune où il est, ou en redescend : il la dévale au pas, et tombe si elle finit net. Devant un rebord, il se hisse avant d'avancer. */
   function gravir(p: Ennemi) {
     const { x, y, z } = p.agent.position()
@@ -1128,7 +1131,7 @@ export function creerEnnemis(
       if (passage) dunes.dresser(new Map([...debout.keys()].map((nom) => [nom, emplacements[nom]!])))
       if (passage || pas % PAS_DE_FOULE === 0) {
         // Le tas arrive en haut d'une pièce : elle reste debout, mais on passe par-dessus.
-        const franchies = dunes.franchissables()
+        const franchies = dunes.franchissables(joueurs)
         for (const nom of franchies) if (navigation.estFermee(nom)) (escaladees.add(nom), navigation.fermer(nom, false))
         for (const nom of escaladees) if (!franchies.has(nom)) (escaladees.delete(nom), debout.has(nom) && navigation.fermer(nom, true))
         navigation.encombrer(horde.filter((p) => !p.tenu && !p.agent.passage() && (p.attaque !== undefined || p.coince > 0)).map(sousLui), dunes.tas())
@@ -1261,7 +1264,7 @@ export function creerEnnemis(
         // Hors d'atteinte : arrivé au plus près, il frappe quand même, à l'allonge, si sa tête voit le joueur.
         const tendu = (jusqua: number) => auPlusPres !== null && duJoueur(p.corps) <= rayon + jusqua + ALLONGE && teteLibre(point(p.corps), joueur)
         const arrive = auPlusPres !== null && Math.hypot(p.corps.x - auPlusPres.x, sousLui(p).y - auPlusPres.y, p.corps.z - auPlusPres.z) <= AU_PLUS_PRES
-        const aE2 = aPortee(p.corps, rayon, joueur, portee, vue)
+        const aE2 = atteint(p, joueur, portee)
         const aLAllonge = !aE2 && arrive && tendu(portee)
         // Le pêcheur en place balance son filet, le lance là où est le joueur à cet instant, puis le reprend ; au contact, il frappe.
         if (p.type === 'pecheur') {
@@ -1294,9 +1297,9 @@ export function creerEnnemis(
           if (--p.signal === 0) {
             const volume = p.signalSur !== null && debout.has(p.signalSur) ? emplacements[p.signalSur] : undefined
             // Le coup d'allonge tombe même si le point a changé pendant le signal : se décaler de quelques centimètres ne l'annule pas.
-            const porte = aPortee(p.corps, rayon, joueur, frappe, vue)
+            const porte = atteint(p, joueur, frappe)
             const vise = attire?.nom === p.signalSur ? attire : p.signalSur === COMPAGNON_VISE ? leurre : null
-            if (vise && aPortee(p.corps, rayon, vise, frappe, vue)) coupsAllie.push({ ennemi: p.id, type: p.type, part: partDuCoup(p.perdus), sur: p.signalSur! })
+            if (vise && atteint(p, vise, frappe)) coupsAllie.push({ ennemi: p.id, type: p.type, part: partDuCoup(p.perdus), sur: p.signalSur! })
             if (p.signalSur === null && (porte || (p.allonge && tendu(frappe)))) coups.push({ joueur: p.proie!, ennemi: p.id, type: p.type, allonge: !porte, part: partDuCoup(p.perdus) })
             if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe) && sansPlancher(volume, p.corps)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur, part: partDuCoup(p.perdus) })
             p.repos = PAS_REPOS
@@ -1307,7 +1310,7 @@ export function creerEnnemis(
         // Il va au joueur, ou au point d'où il frappe sa barricade ; celui qui la frappe s'arrête, les autres attendent derrière.
         const reste = (c: Corps) => (mur ? Math.hypot(mur.attaque.x - c.x, mur.attaque.z - c.z) : auPlusPres ? Math.hypot(auPlusPres.x - c.x, auPlusPres.z - c.z) : duJoueur(c))
         // Au même niveau seulement : sous un pont ou une galerie où se tient le joueur, il continue vers l'escalier.
-        const auNiveau = Math.abs(joueur.pieds - p.corps.pieds) <= ECART_HAUTEUR
+        const auNiveau = [joueur.pieds, ...(p.surLeTas > 0 ? [surLeTas(joueur).pieds] : [])].some((pieds) => Math.abs(pieds - p.corps.pieds) <= ECART_HAUTEUR)
         // Il ne pousse pas : tant qu'il recoupe un ennemi plus proche que lui de là où il va, il cesse d'avancer.
         // Sauf le boss qui marche sur une pièce à casser : des goules arrivées avant lui le tiendraient hors de portée.
         // Le dragon non plus ne s'arrête pas : ceux qui portent son corps sont dans ses pas.

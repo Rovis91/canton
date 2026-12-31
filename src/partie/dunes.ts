@@ -1,7 +1,7 @@
 // Les tas de morts tels que les ennemis les sentent (#125) : une dune par endroit, sur une grille, que chaque mort nourrit et qui s'éboule
 // jusqu'à sa pente. Ils marchent dessus, et passent par-dessus une construction quand la dune en approche le haut. L'image a ses propres
 // corps (src/goules/monde.ts) ; volume et pente en sont mesurés. Logique pure.
-import { distanceAuVolume, type Volume } from './decor.ts'
+import { distanceAuVolume, tourne, type Volume } from './decor.ts'
 import type { Point } from './navigation.ts'
 import type { Physique } from './physique.ts'
 
@@ -35,8 +35,10 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
   let pieces: ReadonlyMap<string, Volume> = new Map()
   /** Celles que les ennemis escaladent. */
   let franchies = new Set<string>()
+  /** Cette pièce se dresse à l'étage de la case. */
+  const auPied = (c: { sol: number }, { centre, taille }: Volume) => Math.abs(centre[1] - taille[1] / 2 - c.sol) < ETAGE
   const dans = (c: { x: number; z: number; sol: number }) => {
-    for (const [nom, volume] of pieces) if (Math.abs(volume.centre[1] - volume.taille[1] / 2 - c.sol) < ETAGE && distanceAuVolume(c, volume) < maille / 2) return nom
+    for (const [nom, volume] of pieces) if (auPied(c, volume) && distanceAuVolume(c, volume) < maille / 2) return nom
     return undefined
   }
   const connue = (i: number, k: number, y: number) => cases.get(`${i},${k}`)?.find((c) => Math.abs(c.sol - y) < ETAGE)
@@ -95,15 +97,15 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
 
   return {
     verser,
-    /** De combien les pieds sont au-dessus du sol `y`, en ce point. */
-    hauteur(x: number, z: number, y: number): number {
+    /** De combien les pieds sont au-dessus du sol `y`, en ce point ; `morts` : sur les corps seulement, sans la pièce qu'on escalade. */
+    hauteur(x: number, z: number, y: number, morts = false): number {
       if (!cases.size) return 0
       const [i, k] = [Math.floor(x / maille), Math.floor(z / maille)]
       const [a, b] = [x / maille - i, z / maille - k]
       let [somme, poids] = [0, 0]
       for (const [di, dk, p] of [[0, 0, (1 - a) * (1 - b)], [1, 0, a * (1 - b)], [0, 1, (1 - a) * b], [1, 1, a * b]] as const) {
         const c = connue(i + di, k + dk, y)
-        const h = c ? monte(c) : 0
+        const h = c ? (morts ? c.haut : monte(c)) : 0
         if (h === null) continue
         somme += h * p
         poids += p
@@ -126,15 +128,21 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
     /** Ce qui se dresse en ce moment : les tas s'appuient dessus, et s'effondrent quand cela tombe. */
     dresser(debout: ReadonlyMap<string, Volume>) {
       pieces = debout
+      vides.clear() // le décor a pu s'ouvrir
       for (const c of toutes()) c.piece = dans(c)
       ebouler(toutes().filter((c) => c.haut > 0))
     },
-    /** Les pièces que les tas permettent d'escalader. */
-    franchissables(): ReadonlySet<string> {
+    /** Les pièces que les tas permettent d'escalader : il s'en dresse un de l'autre côté qu'un joueur. */
+    franchissables(joueurs: readonly { x: number; z: number }[]): ReadonlySet<string> {
+      const deLAutreCote = (c: Case, { centre: [x, , z], taille, lacet = 0 }: Volume) => {
+        const [a, b] = taille[0] < taille[2] ? tourne(1, 0, lacet) : tourne(0, 1, lacet)
+        const cote = (p: { x: number; z: number }) => (p.x - x) * a + (p.z - z) * b
+        return joueurs.some((j) => cote(j) * cote(c) < 0)
+      }
       const pied = new Map<string, number>()
       for (const c of toutes()) {
         if (c.piece || c.haut < 1) continue
-        for (const [nom, volume] of pieces) if (distanceAuVolume(c, volume) < 2.5 * maille && c.sol + c.haut > volume.centre[1] + volume.taille[1] / 2 - A_BOUT_DE_BRAS) pied.set(nom, (pied.get(nom) ?? 0) + 1)
+        for (const [nom, volume] of pieces) if (auPied(c, volume) && distanceAuVolume(c, volume) < 2.5 * maille && c.sol + c.haut > volume.centre[1] + volume.taille[1] / 2 - A_BOUT_DE_BRAS && deLAutreCote(c, volume)) pied.set(nom, (pied.get(nom) ?? 0) + 1)
       }
       return (franchies = new Set([...pied].filter(([, combien]) => combien >= DE_FRONT).map(([nom]) => nom)))
     },

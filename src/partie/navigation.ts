@@ -692,6 +692,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       let cible = { x: NaN, y: NaN, z: NaN }
       let vu = changements
       let foule = mouvements
+      let lent = false
       let demande = -Infinity
       /** Le dernier trajet demandé n'était pas trouvé au pas suivant. */
       let long = false
@@ -837,9 +838,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           if (nouvelle === reglages.maxSpeed) return
           Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
           if (passage) return
-          agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
+          if (!lent) agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
         },
         hisser(oui) {
+          lent = oui
           if (!passage) agent.updateParameters(oui ? { maxSpeed: 0.3, maxAcceleration: 400 } : { maxSpeed: reglages.maxSpeed, maxAcceleration: reglages.maxAcceleration })
         },
         fendre(oui) {
@@ -911,8 +913,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       }
       const [combien, couverts] = [compter(arretes), compter(tas)]
       for (const ref of new Set([...charges.keys(), ...combien.keys(), ...couverts.keys()])) {
-        const etendue = etendues.get(ref)
-        if (etendue === undefined) continue // il est dans un passage
+        const [etendue, surface] = [etendues.get(ref), surfaceDe.get(ref)]
+        // Il est dans un passage, ou une pièce s'est refermée là : son prix à elle compte.
+        if (etendue === undefined || (surface !== undefined && fermees.has(surface))) {
+          charges.delete(ref)
+          continue
+        }
         const avant = charges.get(ref) ?? { combien: 0, niveau: 0 }
         const lisse = avant.combien + ((combien.get(ref) ?? 0) - avant.combien) / 2
         const cout = 1 + FOULE.plein * Math.min(1, (lisse * FOULE.place) / etendue)

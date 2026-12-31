@@ -45,7 +45,7 @@ export const MEME_NIVEAU = 1.5
 export type Volume = Pick<Pave, 'centre' | 'taille'> & { lacet?: number }
 
 /** Un vecteur au sol tourné de cet angle, dans le sens de `rotation.y` de Three.js. */
-const tourne = (x: number, z: number, angle: number): [number, number] => [Math.cos(angle) * x + Math.sin(angle) * z, Math.cos(angle) * z - Math.sin(angle) * x]
+export const tourne = (x: number, z: number, angle: number): [number, number] => [Math.cos(angle) * x + Math.sin(angle) * z, Math.cos(angle) * z - Math.sin(angle) * x]
 
 /** Le point d'un volume le plus proche de cet endroit. */
 export function auPlusPres([x, y, z]: readonly number[], { centre, taille, lacet = 0 }: Volume): [number, number, number] {
