@@ -1,7 +1,6 @@
 // Le son du jeu, branché selon le contrat des modules (`src/jeu/modules.ts`). Il lit la partie et ne la change jamais.
 import type { ImageDuJeu, Module } from '../jeu/modules.ts'
 import { CHUTE } from '../jeu/mort.ts'
-import { PAROLES, PAROLES_DITES, REPLIQUES, REPLIQUES_DITES } from '../jeu/paroles.ts'
 import { creerRadio } from '../jeu/radio.ts'
 import { boutDe, HAUT_PARLEURS } from '../objets/hautParleurs.ts'
 import { MUSIQUE } from '../objets/musiqueDuVillage.ts'
@@ -11,7 +10,6 @@ import { BANQUE } from './banque.ts'
 import { CHOIX_DU_JEU, creerSuivi, type Pavillon } from './jeu.ts'
 import { creerMoteur, type Moteur } from './moteur.ts'
 import { nasillard } from './nasillard.ts'
-import { creerVoix } from './voix.ts'
 
 /** Millisecondes laissées à ce qui s'éteint avant de suspendre : ce reste sortirait en claquant à la partie suivante. */
 const EXTINCTION = 300
@@ -30,7 +28,6 @@ export async function brancher({ decor }: { decor: Decor }) {
   let suivi: ReturnType<typeof creerSuivi> | undefined
   let radio: ReturnType<typeof creerRadio> | undefined
   const places = sourcesDeMusique(decor)
-  const voix = creerVoix()
   let echecs: string[] = []
   let volume = 1
   let enPause = false
@@ -96,8 +93,6 @@ export async function brancher({ decor }: { decor: Decor }) {
     },
     evenement(evenement: Evenement) {
       if (suivi) attente.push(evenement)
-      if (evenement.type === 'parole') voix.dire(PAROLES[evenement.phrase][0], PAROLES_DITES[evenement.phrase], 'compagnon')
-      if (evenement.type === 'replique') voix.dire(REPLIQUES[evenement.phrase][0], REPLIQUES_DITES[evenement.phrase], evenement.phrase === 'pris' ? 'habitant' : 'sonneur')
     },
     image(image: ImageDuJeu) {
       try {
@@ -110,7 +105,6 @@ export async function brancher({ decor }: { decor: Decor }) {
     },
     nouvellePartie() {
       attente = []
-      voix.taire()
       clearTimeout(adieu)
       adieu = undefined
       // Une difficulté changée ou la mesure lancée juste après la mort : on est toujours en pause.
@@ -122,14 +116,12 @@ export async function brancher({ decor }: { decor: Decor }) {
       enPause = oui
       // Ici et pas à l'image suivante : changer d'onglet met en pause et arrête les images.
       if (!oui) return
-      voix.taire()
       if (!adieu) tourner(false)
       // La chute passée, ou coupée par Échap, l'écran de fin est là. Gagné, le gong y finit.
       else if (!gagnee) seTaire()
     },
     volume(part: number) {
       volume = part
-      voix.volume(part)
       moteur?.volumeGeneral(part)
     },
     /** Pour le diagnostic. */

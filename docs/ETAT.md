@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
+Mis à jour le 2027-01-01. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
 
 ## Où on en est
 
@@ -10,8 +10,8 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 
 | Sujet | Issues | Ce qu'on attend de lui |
 |---|---|---|
-| Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; le quai, plus peuplé ; le coucher de soleil ; le menu de la touche B et la barre de chargement ; la voix du compagnon (sans voix chinoise dans Windows, une voix de remplacement à l'accent faux) |
-| Temple | #123 | à rejouer : comprend-il quoi faire sans aide, la dureté, l'avenue, la rive. Au premier mur, à ciel ouvert, les goules passent par-dessus la porte dès qu'assez de morts s'y entassent, même le mur entier : le veut-il ? La lumière y est d'essai : la définitive se calcule une fois le décor approuvé. Des voix enregistrées restent à lui proposer. La voix chinoise des habitants dépend du navigateur. La musique du quartier ne s'y entend plus : ce silence lui va-t-il ? La goule aquatique, les porteurs de palanquin ou du dragon et le dragon ont la voix de la goule ordinaire : en veut-il d'autres ? |
+| Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; le quai, plus peuplé ; le coucher de soleil ; le menu de la touche B et la barre de chargement |
+| Temple | #123 | à rejouer : comprend-il quoi faire sans aide, la dureté, l'avenue, la rive. Au premier mur, à ciel ouvert, les goules passent par-dessus la porte dès qu'assez de morts s'y entassent, même le mur entier : le veut-il ? La lumière y est d'essai : la définitive se calcule une fois le décor approuvé. La musique du quartier ne s'y entend plus : ce silence lui va-t-il ? La goule aquatique, les porteurs de palanquin ou du dragon et le dragon ont la voix de la goule ordinaire : en veut-il d'autres ? |
 | À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à trois et quatre, jamais mesurée ; à deux, le village lui a paru très dur (31 décembre), avec 50 % d’ennemis en plus ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
 | Corps, explosions, débris | #125 | les morts qui s'empilent, la goule fauchée en pleine course, le marché et les portes qui éclatent, les secousses ; les goules qui choisissent leur chemin au coût, tapent dans la barricade quand la foule les bloque, et montent sur la dune de leurs morts : trop vite, trop tard ? La force des vagues n'a pas été remesurée depuis |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
