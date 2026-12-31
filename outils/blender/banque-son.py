@@ -113,7 +113,6 @@ SONS = {
     # détruit, du bois seulement (porteur : la terre sonnait comme des pas dans le sable) : un gros coup ; il se fend, puis les planches tombent
     'mur-pose-a': [[('couches', [couche('fsd/349268', 0.31, 0, 0.6, 30), couche('fsd/164585', 0.1, -2, 0.15, 60, vitesse=0.8), couche('fsd/353799', 2.29, -4, 0.3, 40, vitesse=0.7, retard=0.6), couche('fsd/353799', 4.2, -7, 0.3, 40, vitesse=0.65, retard=1.15)], 1.9)]],
     'mur-coup-a': [[('couches', [couche('fsd/389798', d, 0, 0.12, 60, vitesse=v), couche('fsd/349267', 0.5, -3, 0.1, 60, vitesse=v), couche('fsd/164585', 0.1, -9, 0.1, 60, vitesse=0.9)], 0.52)] for d, v in ((0.0, 0.7), (0.5, 0.62), (0.0, 0.78))],
-    'mur-casse-a': [[('couches', [couche('fsd/183453', 0.07, 0, 0.35, 40), couche('fsd/164472', 0.1, -2, 0.3, 40, vitesse=0.6, retard=0.18), couche('fsd/349267', 0.5, 2, 0.5, 28, vitesse=0.65, retard=0.42), couche('fsd/164585', 0.1, 0, 0.2, 40, vitesse=0.7, retard=0.42), couche('fsd/349268', 0.31, -1, 0.6, 28, vitesse=0.75, retard=0.68), couche('fsd/349267', 0.93, -7, 0.3, 40, vitesse=0.8, retard=1.2), couche('fsd/349268', 0.57, -10, 0.3, 40, vitesse=0.95, retard=1.55)], 2.1)]],
     # Démonter une barricade ou un mur : les planches qu'on arrache, puis qu'on laisse tomber
     'demontage-a': [[('couches', [couche('fsd/400653', 5.88, 0, 0.9, 40), couche('fsd/349268', 0.31, -2, 0.5, 30, vitesse=0.9, retard=1.1)], 2.0)]],
     # Tourelle : le claquoir de bambou, imité avec de petits coups sur du bois (porteur : « il me va ») ; un coup reçu, bois et métal ;

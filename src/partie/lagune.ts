@@ -168,6 +168,25 @@ interface Jeu {
   balayer(centre: Triplet): void
 }
 
+/**
+ * Près de qui arrive le suivant, et de combien l'écart entre deux arrivées se resserre. `presse` : cet écart pour chacun, 1 d'ordinaire ;
+ * à plusieurs, celui qui est sur le quai en a plus, et les autres pas un de plus.
+ */
+export function creerArrivees<J extends { rang: number }>(presse: (j: J) => number) {
+  const dus = new Map<number, number>()
+  const total = (joueurs: readonly J[]) => joueurs.reduce((n, j) => n + 1 / presse(j), 0)
+  return {
+    presse: (joueurs: readonly J[]) => joueurs.length / total(joueurs),
+    suivant(joueurs: readonly J[]) {
+      const du = (j: J) => dus.get(j.rang) ?? 0
+      for (const j of joueurs) dus.set(j.rang, du(j) + 1 / presse(j))
+      const lui = joueurs.reduce((a, b) => (du(b) > du(a) ? b : a))
+      dus.set(lui.rang, du(lui) - total(joueurs))
+      return lui
+    },
+  }
+}
+
 export function creerLagune(jeu: Jeu) {
   const { etat, equipe, decor, difficulte, navigation, physique, ennemis, hasard, blesser } = jeu
   const lieu = decor.lagune!
@@ -456,7 +475,7 @@ export function creerLagune(jeu: Jeu) {
   }
   const dedans = (p: Ponton, ici: Ici) => ici.x >= p.x[0] && ici.x <= p.x[1] && ici.z >= p.z[0] && ici.z <= p.z[1]
   /** Le béton du quai et de ses ruelles, le seul sol qui porte tout : tout ce qui est à l'ouest de l'eau. */
-  const surLeQuai = (ici: Ici) => lieu.pontons.some((p) => p.charge === Infinity && ici.x <= p.x[1])
+  const surLeQuai = (ici: Ici) => ici.x <= lieu.pontons.find((p) => p.nom === 'quai')!.x[1]
   function accompagner(appuie: (rang: number) => boolean) {
     const c = etatLagune.compagnon
     if (c.etape === 'mort') return
@@ -755,8 +774,7 @@ export function creerLagune(jeu: Jeu) {
   }
 
   let renfort = enPas(ACCALMIE.renfort)
-  /** En coop, chacun a son tour d'être celui près de qui ils arrivent. */
-  let tour = 0
+  const arrivees = creerArrivees<Place>((j) => (surLeQuai(j.joueur) ? ABORDS.presse : 1))
   return {
     etat: etatLagune,
     hisser,
@@ -778,13 +796,13 @@ export function creerLagune(jeu: Jeu) {
     /** L'assaut est repoussé quand il ne reste personne, ni sur les planches ni dans l'eau. */
     finie: () => (crabe ? etatLagune.crabe!.etape === 'mort' : etat.ennemis.length + nageuses.length === 0),
     nageuses: () => nageuses.length,
-    presse: () => (equipe.debouts().some((j) => surLeQuai(j.joueur)) ? ABORDS.presse : 1),
+    presse: () => arrivees.presse(equipe.debouts()),
     /** Fait entrer cet ennemi : à pied, d'une ruelle de la ville ; sinon de l'eau, par un bord. Une goule aquatique nage d'abord. Faux : pas de place à ce pas. */
     entrer({ type, vie }: { type: TypeEnnemi; vie: number }): boolean {
       // Compté sur l'instant : plusieurs peuvent sortir de l'eau au même pas.
       if (ennemis.etat().length >= etat.plafond) return false
       const debouts = equipe.debouts()
-      const pour = debouts[++tour % debouts.length]!
+      const pour = arrivees.suivant(debouts)
       const { joueur } = pour
       if (type === 'aquatique') {
         const loin = bords().filter(({ dedans, haut }) => haut < 0.1 && plan(dedans, joueur) > ABORDS.nageuses[0] && plan(dedans, joueur) < 55)
@@ -794,7 +812,7 @@ export function creerLagune(jeu: Jeu) {
       }
       // Une brute nage mal : elle vient plus souvent du quai.
       const part = (surLeQuai(joueur) ? ABORDS.quai : joueur.x < ABORDS.loinDuQuai ? ABORDS.ville : ABORDS.villeDeLoin) * (type === 'brute' ? 2 : 1)
-      const place = hasard() < part ? ennemis.placeLibre(type, debouts.map((j) => ({ ...j.joueur, lacet: j.lacet })), ruelles, 0) : null
+      const place = hasard() < part ? ennemis.placeLibre(type, debouts.map((j) => ({ ...j.joueur, lacet: j.lacet })), ruelles) : null
       if (place) ennemis.ajouter(type, place, vie)
       else {
         const bord = choisirUnBord(pour, ABORDS.marcheurs)

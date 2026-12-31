@@ -34,7 +34,7 @@ export const ETATS = {
   barbele: ['barbeles', 'barbeles-abimes', 'barbeles-detruits'],
 } as const
 /** Ceux dont les pièces tombent une à une. */
-const FRAGILES = ['barricade-abimee', 'mur-abime', 'tourelle-pied-abime', 'tourelle-fourche-abimee', 'cloison-abimee', 'palissade-abimee', 'tas-caisses-abime', 'porte-fendue', 'briques-fendue', 'briques-tombee', 'bambous-fendue', 'rue-fendue', 'ligne-fendue', 'bouchon-fendue']
+const FRAGILES = ['barricade-abimee', 'tourelle-pied-abime', 'tourelle-fourche-abimee', 'cloison-abimee', 'palissade-abimee', 'tas-caisses-abime', 'porte-fendue', 'briques-fendue', 'briques-tombee', 'bambous-fendue', 'rue-fendue', 'ligne-fendue', 'bouchon-fendue']
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
 const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]!]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier

@@ -11,7 +11,7 @@ import type { Vue } from './touches.ts'
  * Ce que l'affichage de secours dessine, et qu'un module peut prendre à sa charge :
  * - `blocs` : les murs, sols, toits et objets gris du plan, le panier et son câble ;
  * - `lumiere` : la lumière du ciel et du soleil, et le fond uni ;
- * - `cassables`, `barricades` (barricades et murs que le joueur pose, et celui qu'il a en main : `etat.apercu`), `tourelles` (de même), `mines` (`etat.mines`, et celle en main), `barbeles` (de même), `caisses` (scellées : `etat.caisses`), `materiaux` (ceux au sol : `etat.materiaux`), `atelier` (son établi : `decor.atelier`), `scelles` (les accès scellés : `etat.scelles`), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
+ * - `cassables`, `barricades` (les barricades que le joueur pose, et celle qu'il a en main : `etat.apercu`), `tourelles` (de même), `mines` (`etat.mines`, et celle en main), `barbeles` (de même), `caisses` (scellées : `etat.caisses`), `materiaux` (ceux au sol : `etat.materiaux`), `atelier` (son établi : `decor.atelier`), `scelles` (les accès scellés : `etat.scelles`), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
  * - `arme` : l'arme en main ;
  * - `ennemis` : les cylindres ;
  * - `zones` : les fermetures et leurs trois états (`etat.ouvertures.fermetures`), les passages refaits (`etat.ouvertures.passages`) et la cloche (`decor.cloche`) ;

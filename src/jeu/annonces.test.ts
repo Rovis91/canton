@@ -69,5 +69,5 @@ test('une commande, une livraison et une caisse disent ce qu’on y prend', () =
   expect(dit([{ type: 'commande' }])).toBe('Commande partie : elle redescendra après la vague')
   expect(dit([{ type: 'commande' }], { victoire: true }, village.decor, 2)).toBe('Ta commande redescend tout de suite')
   expect(dit([{ type: 'livraison', articles: ['kit', 'chasse', 'kit'] }])).toBe('Livraison prise : Kit de barricade × 2, Fusil de chasse')
-  expect(dit([{ type: 'butin', contenu: 'soins', combien: 12.3 }])).toBe('Pris dans la caisse : des soins, toute la vie revient')
+  expect(dit([{ type: 'butin', contenu: 'soins' }])).toBe('Pris dans la caisse : des soins, toute la vie revient')
 })

@@ -113,8 +113,7 @@ test('ce qui change en jeu : chaque modèle existe, à la bonne taille, et le qu
     expect(Math.max(max.x - min.x, max.z - min.z), sorte).toBeLessThanOrEqual(0.95)
     expect(max.y, `${sorte} : sans fanion, il tient sur une table`).toBeLessThan(0.8)
   }
-  for (const nom of ['mur', 'mur-abime']) expect([boite(nom).min.x, boite(nom).max.x].map((x) => Math.round(x * 100) / 100), nom).toEqual([-1.5, 1.5])
-  for (const nom of ['barricade-detruite', 'mur-detruit']) {
+  for (const nom of ['barricade-detruite']) {
     expect(boite(nom).max.y, nom).toBeLessThan(0.2)
     expect(Math.max(-boite(nom).min.z, boite(nom).max.z), nom).toBeLessThan(0.75)
   }

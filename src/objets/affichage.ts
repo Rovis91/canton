@@ -23,8 +23,8 @@ const ETAT: EtatDesObjets = {
   emplacements: [
     ...Object.keys(XIGUAN.emplacements!).map((nom, i) => ({ nom, volume: XIGUAN.emplacements![nom]!, solidite: 1, touche: false, etat: nom === 'porteDeLaHalle' || nom === 'tasDeLaRue' ? ('vide' as const) : i % 2 ? ('abimee' as const) : ('intacte' as const) })),
     // Les kits, chacun dans ses trois états, sur le quai.
-    ...(['intacte', 'abimee', 'vide'] as const).flatMap((etat, i) =>
-      [47].map((x) => ({ nom: `kit-${x + i}`, volume: { centre: [x + 3.6 * i, 1.5, 13] as Trio, taille: [3, 3, 0.4] as Trio }, solidite: 1, touche: false, etat, posee: true as const })),
+    ...(['intacte', 'abimee', 'vide'] as const).map((etat, i) =>
+      ({ nom: `kit-${i}`, volume: { centre: [47 + 3.6 * i, 1.5, 13] as Trio, taille: [3, 3, 0.4] as Trio }, solidite: 1, touche: false, etat, posee: true as const }),
     ),
     ...(['intacte', 'abimee', 'vide'] as const).map((etat, i) =>
       ({ nom: `vigie-${i}`, sorte: 'tourelle' as const, volume: { centre: [41.5 + 1.4 * i, 0.75, 13] as Trio, taille: [1, 1.5, 1] as Trio }, solidite: 1, touche: false, etat, posee: true as const, regard: { lacet: 2.6 + 0.9 * i, tangage: 0.25 * i }, proche: 14 - 10 * i }),

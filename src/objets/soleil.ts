@@ -1,4 +1,4 @@
-// L'ombre au soleil de ce qui casse ou se pose : barricades, murs, tourelles, palissades, cloisons, tas de caisses. La lumière cuite ne les connaît pas ;
+// L'ombre au soleil de ce qui casse ou se pose : barricades, tourelles, palissades, cloisons, tas de caisses. La lumière cuite ne les connaît pas ;
 // le décor et les rayons de soleil lisent ici ce qu'elles cachent. Une image de profondeur vue du soleil, refaite seulement quand une pièce change.
 // three 0.188, https://threejs.org/docs/pages/DepthTexture.html
 import * as THREE from 'three'

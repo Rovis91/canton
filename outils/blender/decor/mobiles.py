@@ -1,4 +1,4 @@
-# Ce qui change pendant la partie, donc hors de la lumière du quartier : barricade et mur en kit, cassables, bidons, boîte de munitions,
+# Ce qui change pendant la partie, donc hors de la lumière du quartier : barricade en kit, cassables, bidons, boîte de munitions,
 # panier du câble. Chaque modèle est autour de son pied, sa largeur le long de x : 3 m pour un kit, 6 m pour une cloison ou une palissade
 # (le jeu les étire à la largeur de leur baie).
 # Fabrication : fabriquer_mobiles.py.
@@ -149,71 +149,6 @@ def barricade_detruite(d):
         l = 0.35 + 1.3 * n('l') ** 1.4
         q = b.place(-1.0 + 2.0 * n('x'), 0.018 + 0.026 * (k % 4) + 0.0022 * k, 0.5 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 2 * n('i'), ton=TON_NEUF - 0.08 + 0.16 * n('t'))
         debout(q, -0.12, 0.12, -l / 2, l / 2, 0, 0.032, 0.2 * n('h'), 0.14 * n('b'))
-    return o
-
-
-def remblai(r, x0, x1, y0, y1, z, cle):
-    """La terre et les briques qu'on voit là où une planche manque ; z : le nu de la terre, signé du côté qu'on regarde."""
-    s = math.copysign(1, z)
-    t = r.avec(mat='vase', teinte='brun', ton=0.34, usure=0.5)
-    n, m = max(2, round((x1 - x0) / 0.16)), max(2, round((y1 - y0) / 0.12))
-    bosse = lambda a, c: 0.045 * bruit(cle, round(a * n), round(c * m)) * (0 < a < 1 and 0 < c < 1)
-    t.nappe(lambda a, c: ((x0 + (x1 - x0) * a) if s > 0 else (x1 - (x1 - x0) * a), y0 + (y1 - y0) * c, z + s * bosse(a, c)), n, m, x1 - x0, y1 - y0)
-    for k in range(round((x1 - x0) * (y1 - y0) * 14)):
-        x, y = x0 + (x1 - x0) * (0.08 + 0.84 * bruit(cle, k, 'x')), y0 + (y1 - y0) * (0.1 + 0.7 * bruit(cle, k, 'y'))
-        eclat(r.avec(**BRIQUE).place(x, y, z, ry=50 * (bruit(cle, k, 'r') - 0.5), rz=40 * (bruit(cle, k, 'z') - 0.5)), 0.17 + 0.07 * bruit(cle, k, 'l'), 0.07, 0.10, (cle, k))
-
-
-def un_mur(nom, casse):
-    """Un kit : deux panneaux de grosses planches chevillées, l'entre-deux rempli sur place de terre et de briques des gravats."""
-    o = Objet(nom, 0, NEUF)
-    b = Rep(o, mat='bois', teinte='sciage', mousse=0.0, ton=TON_NEUF - 0.04)
-    trous = {1: {(3, -1), (4, -1), (5, -1), (7, 1)}, -1: {(2, 1), (6, -1)}} if casse else {1: set(), -1: set()}    # (rang, côté), par face
-    H, N = 2.93, 10
-    h = H / N
-    for s in (1, -1):
-        b.avec(mat='vase', teinte='brun', ton=0.24, usure=0.5).rect(*(((-1.46, 0, 0.085), (1.46, 0, 0.085), (-1.46, H, 0.085)) if s > 0 else ((1.46, 0, -0.085), (-1.46, 0, -0.085), (1.46, H, -0.085))))
-        for j in range(N):                                   # la terre se voit entre les planches : elles ne joignent pas
-            y, l, e = h * (j + 0.5), h - 0.012 - 0.012 * bruit(nom[:3], s, j, 'l'), 0.05
-            cotes = [c for r, c in trous[s] if r == j]
-            if not cotes:
-                planche(b, -1.5, 1.5, y, s * 0.125, l, e, ('mur', s, j))
-            for c in cotes:                                  # elle a cédé d'un côté du montant : un moignon au bout, le reste tient
-                rompue(b, -c * 1.5, c * 0.12, y, s * 0.125, l, e, ('mr', s, j), 0)
-                rompue(b, c * 1.5, c * 1.12, y, s * 0.125, l, e, ('mm', s, j), 0)
-                remblai(b, min(c * 0.10, c * 1.2), max(c * 0.10, c * 1.2), y - h / 2, y + h / 2, s * 0.09, ('re', s, j))
-        for x in (-1.24, 0, 1.24):                           # les montants, et leurs chevilles
-            b.place(x, 0, s * 0.169, ton=TON_NEUF - 0.10).boite(-0.075, 0.075, 0, 2.97, -0.019, 0.019, 'frgdh', long='y')
-            for j in range(N):
-                b.place(x + 0.03 * (-1) ** j, h * (j + 0.5), s * 0.188, rx=90 * s, ton=TON_NEUF - 0.16).tour([(0.017, 0), (0.015, 0.012), (0, 0.013)], 6)
-    for s in (-1, 1):                                        # les bouts, fermés par des planches debout : deux murs côte à côte se touchent, sans jour
-        b.place(s * 1.478, ton=TON_NEUF - 0.07).boite(-0.022, 0.022, 0, 2.92, -0.098, 0.098, 'frgdh', long='y')
-    t = b.avec(mat='vase', teinte='brun', ton=0.34, usure=0.5)      # le dessus : la terre tassée, des briques prises dedans
-    t.nappe(lambda a, c: (-1.455 + 2.91 * a, 2.87 + 0.07 * bruit('cr', round(a * 14), round(c * 2)) * (0 < a < 1), 0.105 - 0.21 * c), 14, 2, 2.91, 0.21)
-    for k in range(9):
-        eclat(b.avec(**BRIQUE).place(-1.3 + 0.32 * k, 2.90, 0.05 * (-1) ** k, ry=180 * bruit('cb', k)), 0.2, 0.07, 0.11, ('cb', k))
-    if casse:
-        for s, c in ((1, -1), (-1, 1)):                      # ce qui a coulé par la brèche
-            tas(t.place(c * 0.75, 0, s * 0.17), 1.2, 0.36, 0.17, ('co', s), 12, 3)
-            for k in range(4):
-                eclat(b.avec(**BRIQUE).place(c * (0.35 + 0.28 * k), 0.05 + 0.05 * (k % 2), s * (0.20 + 0.05 * bruit('cp', s, k)), ry=180 * bruit('cq', s, k)), 0.21, 0.07, 0.11, ('cp', s, k))
-    o.volume((0, 1.5, 0), (3, 3, 0.4))
-    return o
-
-
-def mur_detruit(d):
-    """La terre étalée, les briques et les planches tombées dessus : on y marche."""
-    o = Objet('mur-detruit', d, NEUF)
-    b = Rep(o, mat='bois', teinte='sciage', mousse=0.0, ton=TON_NEUF - 0.04)
-    tas(b.avec(mat='vase', teinte='brun', ton=0.34, usure=0.5), 3.0, 1.4, 0.17, 'md', 20, 5)
-    for k in range(22):
-        a, r = TAU * bruit('ma', k), math.sqrt(bruit('mr', k))
-        eclat(b.avec(**BRIQUE).place(1.4 * r * math.cos(a), 0.03 + 0.10 * (1 - r), 0.48 * r * math.sin(a), ry=180 * bruit('mb', k), rz=16 * (bruit('mc', k) - 0.5)), 0.15 + 0.09 * bruit('me', k), 0.07, 0.11, ('md', k))
-    for k in range(10):
-        n = lambda q: bruit('mdp', k, q)
-        l = 0.5 + 1.2 * n('l')
-        q = b.place(-0.95 + 1.9 * n('x'), 0.07 + 0.019 * (k % 4) + 0.0018 * k, 0.4 * (n('z') - 0.5), ry=90 + 50 * (n('r') - 0.5), rx=-90 + 5 * (n('i') - 0.5), ton=TON_NEUF - 0.12 + 0.16 * n('t'))
-        debout(q, -0.13, 0.13, -l / 2, l / 2, 0, 0.05, 0.16 * n('h'), 0.12 * n('b'))
     return o
 
 
@@ -634,7 +569,6 @@ def gong_disque(d):
 
 OBJETS = {'barbeles': lambda d: des_barbeles('barbeles', False), 'barbeles-abimes': lambda d: des_barbeles('barbeles-abimes', True), 'barbeles-detruits': barbeles_detruits,
           'barricade': lambda d: une_barricade('barricade', False), 'barricade-abimee': lambda d: une_barricade('barricade-abimee', True), 'barricade-detruite': barricade_detruite,
-          'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
           'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, **CAISSES,
           'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE, **FERMETURES, **AUTRES, **BLINDEE}
@@ -646,7 +580,7 @@ VUES = {
     'Ligne des soldats': ((90, 1.65, 89), (96, 1.3, 89)), 'Trou bouché': ((8, 1.2, 19.6), (8, 0.5, 22)), 'Passage refait': ((60, 6.15, 30.2), (60, 4.4, 36)), 'Cloche du poste': ((84.6, 1.65, 8.9), (85.2, 1.4, 11.75)), 'Arme à prendre': ((99.6, 1.3, 29.0), (99.6, 0.05, 27.4)), 'Réserve de planches': ((12.6, 1.65, 31.2), (11, 0.3, 33)),
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((63.1, 1.3, 81.5), (61.5, 0.45, 83.5)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
-    'Barbelés en kit': ((66.0, 1.65, 17.6), (66.0, 0.45, 13)), 'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((53.4, 2.0, 13.4), (53.4, 0.3, 9.4)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((61.6, 1.75, 89.6), (65, 2.2, 96.4)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
+    'Barbelés en kit': ((66.0, 1.65, 17.6), (66.0, 0.45, 13)), 'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((53.4, 2.0, 13.4), (53.4, 0.3, 9.4)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((61.6, 1.75, 89.6), (65, 2.2, 96.4)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
 }
 fiche = lambda nom, modeles, lieu, temps, source, pourquoi: dict(nom=nom, modeles=modeles, lieu=lieu, temps=temps, pourquoi=pourquoi, source=source)
 _reprises = [f for f in F1 + F2 if set(f['modeles']) & set(OBJETS)]
@@ -656,8 +590,6 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
           "Un kit venu d'en face par le panier : des planches fraîches, sciées à la main. On les cloue espacées, pour tirer entre deux rangs. Il en faut deux pour fermer une porte."),
     fiche('Barbelés en kit', ['barbeles', 'barbeles-abimes', 'barbeles-detruits'], 'où le joueur les pose', 'pendant, après', 'supposé',
           "Le fil est celui des soldats, qui fermait le quai à la foule. En face, on l'a déroulé, puis roulé sur du bambou frais. Il n'arrête personne : il retient, le temps de viser."),
-    fiche('Mur', ['mur', 'mur-abime', 'mur-detruit'], 'où le joueur le pose', 'après', 'supposé',
-          "Le panier n'apporte que les deux panneaux et leurs chevilles. Le sonneur remplit l'entre-deux avec la terre et les briques des façades tombées : le quartier lui sert de rempart."),
     fiche('Vigie', list(VIGIE), 'où le joueur la pose', 'pendant, après', 'supposé',
           "Le bambou est taillé en face. Dedans, des machines d'avant que plus personne ne sait faire : braise, poste de radio, compteurs. Elle sent la radiation des goules, bat son claquoir et tire. Le sonneur boit l'eau de pluie : elle l'ignore."),
     fiche("Aiguilles de l'horloge", list(AIGUILLES), 'le marché couvert', 'avant', 'supposé',
