@@ -15,8 +15,8 @@ const enSolide = ({ centre, taille, lacet = 0, pente = 0, penteNord = 0 }: Bloc)
 
 type EtatDuDecor = Pick<Etat, 'emplacements' | 'bidons'> & { ouvertures?: Pick<Etat['ouvertures'], 'fermetures' | 'passages'> }
 export interface MondeDuJeu extends Omit<Monde, 'avancer'> {
-  /** Goules et débris l'appellent à chaque image ; le premier venu le fait avancer pour les deux, l'autre peut manquer. */
-  avancer(dt: number, qui: 'goules' | 'debris'): void
+  /** Goules et débris l'appellent à chaque image ; le premier venu le fait avancer pour les deux, l'autre peut manquer. `avance` : hors d'une image, il avance toujours. */
+  avancer(dt: number, qui: 'goules' | 'debris' | 'avance'): void
   /** Dresse ce qui est debout dans la partie en ce moment : barricades, cassables, bidons, fermetures, passages refaits ; ôte le reste, et ce qui s'y appuyait tombe. */
   accorder(etat: EtatDuDecor): void
 }
@@ -29,11 +29,11 @@ export function mondeDe(decor: Decor): MondeDuJeu {
   if (deja) return deja
   const monde = creerMonde((garnir(decor).paves as Bloc[]).map(enSolide))
   const dresses = new Map<string, () => void>()
-  let pilote: string | null = null
+  let pilote: 'goules' | 'debris' | null = null
   const neuf: MondeDuJeu = {
     ...monde,
     avancer(dt, qui) {
-      if ((pilote ??= qui) === qui) monde.avancer(dt)
+      if (qui === 'avance' || (pilote ??= qui) === qui) monde.avancer(dt)
     },
     accorder({ emplacements, bidons, ouvertures }) {
       const debout = new Map<string, Volume>()

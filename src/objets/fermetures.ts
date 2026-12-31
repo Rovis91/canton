@@ -90,8 +90,7 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
     remettre() {
       for (const f of fermetures) [f.montre, f.coups, f.recus] = [-1, Infinity, 0]
     },
-    /** Rend vrai si l'une s'est ouverte, fendue ou refermée : l'ombre au soleil est à refaire. */
-    /** `briser` : ce qui en jette les pièces ; sans lui, elle bascule ou s'écrase d'un bloc. */
+    /** Rend vrai si l'une s'est ouverte, fendue ou refermée : l'ombre au soleil est à refaire. `briser` : ce qui en jette les pièces ; sans lui, elle bascule ou s'écrase d'un bloc. */
     image({ fermetures: lues, passages: refaits }: Pick<Etat['ouvertures'], 'fermetures' | 'passages'>, passageVu: string | null, dt: number, temps: number, briser?: (objet: THREE.Object3D) => void): boolean {
       let change = false
       for (const f of fermetures) {
@@ -100,7 +99,7 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
         if (rang !== f.montre) {
           const tombe = rang === 2 && f.montre >= 0
           if (tombe && briser) for (const etats of f.morceaux) briser(etats[1]!)
-          f.chute = tombe && !briser ? 0 : 1
+          f.chute = tombe && (!briser || f.bascule) ? 0 : 1 // le panneau d'une porte tombe d'un bloc au milieu de ses éclats
           f.montre = rang
           f.coups = Infinity
           if (rang < 2) f.recus = 0
@@ -122,7 +121,7 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
           m.position.z = quitte ? 0 : secousse
           const penche = f.bascule ? 0.012 * f.recus : 0
           m.rotation.x = quitte && f.bascule ? penche + (Math.PI / 2 - penche) * f.chute ** 2 : k === rang && rang === 1 ? penche : 0
-          // shortcut: ce qui s'écroule s'écrase sur lui-même, dans la poussière ; des morceaux qui roulent si le porteur le trouve pauvre.
+          // Sans pièces à jeter, ce qui s'écroule s'écrase sur lui-même, dans la poussière.
           m.userData.hauteur ??= m.scale.y
           m.scale.y = (m.userData.hauteur as number) * (quitte && !f.bascule ? 1 - 0.95 * f.chute ** 2 : 1)
         }

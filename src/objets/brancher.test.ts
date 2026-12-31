@@ -654,8 +654,10 @@ test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà 
   expect(porte()[0]!.parent!.position.z).not.toBe(0)
   module.evenement!({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
   montrer(module, avec('ouverte'), 15)
-  // Ses planches tombent là, ses restes demeurent.
+  // Ses planches tombent là, et son panneau d'un bloc ; ses restes demeurent.
+  expect(porte().map((o) => o.name)).toEqual(['porte-fendue', 'porte-fendue'])
   expect(pieces(scene).filter((p) => Math.abs(p.x - x) < taille[0] && Math.abs(p.z - z) < 4).length).toBeGreaterThan(20)
+  montrer(module, avec('ouverte'), 60)
   expect(porte().map((o) => o.name)).toEqual(['porte-tombee', 'porte-tombee'])
   const travees = () => scene.getObjectsByProperty('name', 'travee').filter((o) => o.visible).length
   expect(travees()).toBe(0)

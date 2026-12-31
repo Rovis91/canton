@@ -192,14 +192,15 @@ test('les morts s’empilent : le tas monte, personne n’est dans personne, et 
 test('un corps ôté du dessous, une barricade abattue : ce qui s’y appuyait tombe', async () => {
   await preparerChute()
   const monde = creerMonde([SOL])
-  const oter = monde.dresser({ centre: [0, 0.5, 0], demi: [0.8, 0.5, 0.8], rotation: [0, 0, 0, 1] })
+  const oter = monde.dresser({ centre: [0, 0.5, 0], demi: [1.6, 0.5, 1.6], rotation: [0, 0, 0, 1] })
   const dessus = monde.tomber(description, en([0, 1, 0], 0), [0, 0, 0], {})
   for (let t = 0; t < 8 && !dessus.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
   const haut = bassin(dessus).y
   oter()
   expect(dessus.figee).toBe(false)
   for (let t = 0; t < 8 && !dessus.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
-  if (haut > 0.9) expect(bassin(dessus).y).toBeLessThan(0.6)
+  expect(haut).toBeGreaterThan(1)
+  expect(bassin(dessus).y).toBeLessThan(0.6)
   const second = monde.tomber(description, en([0.1, 0.5, 0], 0), [0, 0, 0], {})
   for (let t = 0; t < 8 && !second.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
   dessus.liberer()

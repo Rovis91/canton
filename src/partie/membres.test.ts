@@ -5,7 +5,7 @@ import { ARMES, PISTOLET } from './arme.ts'
 import { STAND_DE_TIR } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { PAS_SIGNAL, TITUBE, TYPES, creerEnnemis, hauteurDe, type TypeEnnemi } from './ennemis.ts'
-import { PART_ARRACHE, RAMPER, SONNE, UN_SEUL_BRAS, partDuCoup, perd, rampe } from './membres.ts'
+import { PART_ARRACHE, RAMPER, RENVERSE, SONNE, UN_SEUL_BRAS, couche, partDuCoup, perd, rampe } from './membres.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Evenement } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
@@ -224,7 +224,7 @@ test('ce qui survit au souffle recule selon ce qu’il reçoit, son coup perdu ;
     vivre(20)
     const avant = lui().z
     ennemis.souffler(() => degats, [lui().x, 1, avant - 3], arrache)
-    vivre(12)
+    vivre(30) // il glisse de moins en moins vite
     return lui().z - avant
   }
   const [faible, plein, enorme] = [await recul('goule', TITUBE.degats / 4), await recul('goule', TITUBE.degats), await recul('goule', 100 * TITUBE.degats)]
@@ -365,7 +365,7 @@ test('sous la sulfateuse, un estropié n’est ni immortel ni figé : il perd de
     const { ennemis, vivre, tirer } = await seul(type, 300)
     let [recu, membres] = [0, 0]
     for (let i = 0; i < 40 && ennemis.etat().length; i++) {
-      const bas = rampe(ennemis.etat()[0]!)
+      const bas = couche(ennemis.etat()[0]!)
       const touche = tirer(bas ? 0.3 : i % 2 ? auBuste(type) : 0.2, !bas && i % 2 ? auBras(type) : 0, degats)
       recu += touche?.degats ?? 0
       membres = Math.max(membres, ennemis.etat()[0]?.perdus?.length ?? 0)
@@ -374,7 +374,7 @@ test('sous la sulfateuse, un estropié n’est ni immortel ni figé : il perd de
     expect(ennemis.etat(), type).toHaveLength(0)
     expect(recu).toBeGreaterThanOrEqual(300)
     expect(recu).toBeLessThan(300 + 2 * degats)
-    expect(membres).toBeGreaterThan(0)
+    if (TYPES[type].vitesse < RENVERSE.allure) expect(membres).toBeGreaterThan(0) // les plus vives s'étalent d'abord, et la rafale les prend alors par la tête
     expect(membres).toBeLessThanOrEqual(2)
   }
 })
@@ -398,4 +398,87 @@ test('hors du mur, une goule sans jambe reste couchée, même en tombant d’un 
     expect(ennemis.tirer([lui().x, lui().pieds + 0.2, lui().z - 1], [0, 0, 1], 2, 0)).not.toBeNull()
   }
   expect(tombe).toBeGreaterThan(5)
+})
+
+test('fauchée aux jambes en pleine course, une sprinteuse s’étale plus loin, reste touchable à terre, puis se relève et repart ; elle ne tombe qu’une fois', async () => {
+  const { ennemis, lui, vivre, tirer } = await seul('sprinteuse', 1000)
+  vivre(35)
+  const { z } = lui()
+  expect(tirer(0.3, 0, 5)).toMatchObject({ zone: 'jambes', mort: false })
+  expect(lui()).toMatchObject({ renverse: 'fauche', sonne: true, signal: false })
+  vivre(enPas(RENVERSE.terre) - 2)
+  expect(lui().renverse).toBe('fauche')
+  expect(Math.abs(lui().z - z)).toBeGreaterThan(1.2)
+  expect(hauteurDe(lui())).toBe(RAMPER.hauteur)
+  // Une balle à hauteur de buste passe au-dessus ; au ras du sol, elle porte. Montrée la tête vers l'est, c'est là qu'elle se touche.
+  expect(ennemis.tirer([lui().x, lui().pieds + 1.1, lui().z + 3], [0, 0, -1], 20, 0)).toBeNull()
+  const versLEst = new Map([[lui().id, { ecart: [0.5, 0.15, 0] as [number, number, number], rayon: 0.13 }]])
+  const auSol = (cote: number) => ennemis.tirer([lui().x + cote, lui().pieds + 0.15, lui().z + 3], [0, 0, -1], 20, 0, versLEst)
+  expect([auSol(0.5)?.zone, auSol(-0.9)?.zone, auSol(1.2)]).toEqual(['tete', 'jambes', null])
+  vivre(2)
+  expect(lui().renverse).toBe('leve')
+  const couchee = lui().z
+  vivre(enPas(RENVERSE.leve) - 2)
+  expect(lui().z).toBeCloseTo(couchee, 1)
+  vivre(3)
+  expect(lui()).not.toHaveProperty('renverse')
+  vivre(15)
+  const repartie = lui().z
+  vivre(1)
+  expect(Math.abs(lui().z - repartie) / PAS, 'elle court de nouveau').toBeGreaterThan(RENVERSE.allure)
+  expect(tirer(0.3, 0, 5)).toMatchObject({ zone: 'jambes' })
+  expect(lui()).not.toHaveProperty('renverse')
+})
+
+test('à la marche, une balle dans les jambes ne renverse pas ; une explosion proche couche une goule, jamais une brute ni un chien', async () => {
+  for (const type of ['goule', 'brute', 'chien'] as const) {
+    const { ennemis, lui, vivre, tirer } = await seul(type, 10000)
+    vivre(60)
+    if (type !== 'chien') tirer(0.3, 0, 5)
+    expect(lui(), type).not.toHaveProperty('renverse')
+    ennemis.souffler(() => TITUBE.degats, [lui().x + 1, lui().pieds, lui().z], true)
+    expect(lui().renverse, type).toBe(type === 'goule' ? 'souffle' : undefined)
+    const { x } = lui()
+    vivre(30)
+    if (type === 'goule') expect(x - lui().x).toBeCloseTo(TITUBE.recul, 1)
+  }
+})
+
+test('à terre, ni une bousculade ni la hallebarde ne la relèvent plus tôt, et une jambe perdue la laisse ramper', async () => {
+  const { ennemis, lui, vivre } = await seul('goule', 1000)
+  ennemis.souffler(() => TITUBE.degats, [lui().x, 0, lui().z - 1], true)
+  vivre(5)
+  ennemis.repousser(lui(), 2)
+  let pas = 5
+  while (lui().sonne && pas < 400) (vivre(1), pas++)
+  expect(pas).toBe(enPas(RENVERSE.terre + RENVERSE.leve))
+  ennemis.souffler(() => TITUBE.degats, [lui().x, 0, lui().z - 1], true)
+  ennemis.tirer([lui().x, lui().pieds + 0.1, lui().z + 3], [0, 0, -1], 20, 900, new Map([[lui().id, { ecart: [0, 0.15, -0.5], rayon: 0.13 }]]))
+  vivre(enPas(RENVERSE.terre + RENVERSE.leve) + 2)
+  expect(lui()).not.toHaveProperty('renverse')
+  expect(rampe(lui())).toBe(true)
+})
+
+test('un grimpeur tué au mur tombe sur ceux d’en dessous et les renverse, le temps d’arriver à eux', async () => {
+  const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
+  const ennemis = creerEnnemis(await creerNavigation(XIGUAN), physique.lancerRayon, () => 0)
+  const joueur = { x: 49.2, z: 22, pieds: 4.5, lacet: 0 }
+  ennemis.ajouter('echafaudeur', { x: 49.2, z: 17 }, 100)
+  let haut = null
+  for (let pas = 0; pas < 1800 && !haut; pas++) {
+    ennemis.avancer(joueur)
+    const lui = ennemis.etat()[0]!
+    if (lui.passage === 'grimpe' && lui.pieds > 3.3) haut = lui
+  }
+  expect(haut, 'il a grimpé').not.toBeNull()
+  const { x, z, pieds, id } = haut!
+  ennemis.ajouter('goule', { x, z: z - 0.3 }, 100)
+  ennemis.repousser({ x, z }, 1) // elle attend au pied du mur
+  const dessous = () => ennemis.etat().find((e) => e.id !== id)!
+  expect(Math.hypot(dessous().x - x, dessous().z - z), 'au pied du mur').toBeLessThan(RENVERSE.pres)
+  expect(ennemis.tirer([x, pieds + 1, z], [0, 1e-9, 1], 1, 500, new Map([[id, { ecart: [0, 1, 0], rayon: 0.5 }]]))?.mort).toBe(true)
+  let pas = 0
+  while (!dessous().renverse && pas < 120) (ennemis.avancer(joueur), pas++)
+  expect(dessous().renverse).toBe('souffle')
+  expect(pas * PAS).toBeCloseTo(Math.sqrt((pieds - dessous().pieds - TYPES.goule.hauteur) / 4.9), 1)
 })

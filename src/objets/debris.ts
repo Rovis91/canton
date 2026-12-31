@@ -10,8 +10,8 @@ import { defaire, type Piece } from './pieces.ts'
 
 /** Ce qui bouge à la fois, et tout ce qui reste au sol : au-delà, les plus anciennes s'arrêtent, puis s'effacent. */
 export const [EN_VOL, AU_SOL] = [80, 240]
-/** Les plus grandes pièces d'un objet, et pas plus : le reste passe dans la poussière. */
-const PAR_OBJET = 22
+/** Les plus grandes pièces d'un objet, et pas plus : le reste passe dans la poussière. Quand tout cède à la fois, chacun en jette moins, jamais moins que l'autre nombre. */
+const [PAR_OBJET, AU_MOINS] = [22, 4]
 /** Au bout de ce temps une pièce s'arrête où elle est (s) : une sur cinq roulerait sans fin sur une arête. */
 const DUREE = 7
 /** Ce que l'explosion arrache au sol, des morceaux de brique plus petits que `GRAVAT` (m). */
@@ -77,17 +77,28 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
     return [vers.x + h(1.2), 0.75 * force + h(1), vers.z + h(1.2)]
   }
 
+  // Ce qui le portait s'en va : une pièce arrêtée retombe.
+  monde.suivre((proche) => {
+    for (const l of [...lancees]) {
+      if (l.debris) continue
+      lot.getMatrixAt(l.instance, matrice).decompose(place, tour, echelle)
+      if (proche(place)) lancer(l.piece, place, tour, l.echelle, [0, 0, 0], 0, l)
+    }
+  })
   return {
     /** Cet objet cède, là où il est, vers le joueur si rien ne l'a soufflé. */
     briser(objet: THREE.Object3D, etat: Parameters<MondeDuJeu['accorder']>[0] & { joueur?: { x: number; z: number } }) {
       monde.accorder(etat) // ses pièces naissent là où il se dressait : il n'y est plus
       objet.updateWorldMatrix(true, true)
+      const chacun = Math.floor((EN_VOL - lancees.filter((l) => l.debris).length) / 4)
       objet.traverse((m) => {
-        for (const piece of pieces.get(m.name)?.slice(0, PAR_OBJET) ?? []) {
+        for (const piece of pieces.get(m.name)?.slice(0, Math.min(PAR_OBJET, Math.max(AU_MOINS, chacun))) ?? []) {
           matrice.copy(m.matrixWorld).decompose(place, tour, echelle)
           // Ses points sont déjà en mètres : il ne reste que l'étirement du groupe.
           echelle.divide(m.scale)
           place.copy(piece.centre).multiply(echelle).applyQuaternion(tour).add(vecteurDe(matrice))
+          // Un morceau retourné : la pièce garde sa forme à l'endroit, sans quoi sa lumière viendrait de l'autre côté.
+          echelle.set(Math.abs(echelle.x), Math.abs(echelle.y), Math.abs(echelle.z))
           const pousse = vers.set((etat.joueur?.x ?? 0) - place.x, 0, (etat.joueur?.z ?? 0) - place.z).setLength(0.5 + 0.35 * Math.max(0, place.y)).toArray()
           lancer(piece, place, tour, echelle, derniere && derniere.age < SOUFFLE ? soufflee(place, derniere) : [pousse[0] + h(0.5), h(0.4), pousse[2] + h(0.5)], derniere && derniere.age < SOUFFLE ? 7 : 1.2)
         }
@@ -100,7 +111,7 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
         lot.getMatrixAt(l.instance, matrice).decompose(place, tour, echelle)
         if (place.distanceTo(derniere.point) > 1.2 * rayon || !monde.libre([x, y + 0.3, z], [place.x, place.y + 0.2, place.z])) continue
         const vitesse = soufflee(place, derniere)
-        if (l.debris) l.debris.corps.setLinvel({ x: vitesse[0], y: vitesse[1], z: vitesse[2] }, true)
+        if (l.debris) l.debris.relancer(vitesse)
         else lancer(l.piece, place.setY(place.y + 0.05), tour, l.echelle, vitesse, 7, l)
       }
       const petites = pieces.get(gravats)?.filter((p) => p.taille < GRAVAT) ?? []

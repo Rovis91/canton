@@ -15,8 +15,8 @@ const CALME = 0.5
  * gigotait sans fin (16 morts d'essai sur 72 allaient jusqu'au délai). Les butées restent : sans elles, le corps se vrille à terre.
  */
 const FREIN = 0.6
-/** Presque arrêté : sa vitesse moyenne (m/s). */
-const LENT = 0.12
+/** Presque arrêté : sa `vitesse` (m/s), seul par terre ou mêlé à d'autres morts. Freiné trop tôt, un corps du tas resterait raide en travers. */
+const [LENT_SEUL, LENT_EN_TAS] = [0.2, 0.12]
 /** Au-delà de ce temps d'appui (s), ce qui bouge encore ne s'affaisse plus : un membre gigote. */
 const S_AFFAISSE = 4
 /** Ce frein ne retient pas ce qui descend plus que cela : un corps dont l'appui se dérobe continue de tomber. */
@@ -24,7 +24,7 @@ const FREIN_DE_CHUTE = 2
 /** Sans rien toucher pendant ce temps, il tombe : ni frein ni délai avant qu'il porte de nouveau. Un rebond est plus court. */
 const EN_L_AIR = 0.15
 /** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
-const FIN_DES_TOURS = 2
+const FIN_DES_TOURS = 1
 export const DELAI_CHUTE = 8
 /** Quoi qu'il arrive, même tombé hors du décor, il ne se calcule pas plus longtemps. */
 const FIN = 15
@@ -34,6 +34,8 @@ const LIBRE = [0.2, 1] as const
 const SOCLES = 200
 /** Deux corps plus proches que cela (m, de bassin à bassin) peuvent se porter l'un l'autre. */
 const VOISINS = 1.7
+/** Ce qui ramène vers sa place un vivant renversé (m/s² par mètre d'écart) : le frottement du sol le retient à une vingtaine de centimètres. Valeur de goût. */
+const RAPPEL = 22
 const Y = new Vector3(0, 1, 0)
 
 // Qui touche qui, 16 bits : le décor, ce qui est figé, les débris, puis un rang par corps qui tombe. Un corps touche tout sauf son
@@ -69,6 +71,8 @@ export interface Chute {
   formes(): (Forme & { os: string })[]
   /** Il bouge de nouveau, avec ces vitesses en plus, par os meneur (m/s). */
   reveiller(poussees?: Record<string, Triplet>): void
+  /** Tire tout le corps, sans le tordre, pour que son ventre reste près de ce point du sol, pendant dt secondes. */
+  attirer(x: number, z: number, dt: number): void
   /** Son image ne bougera plus : il porte encore les autres, et c'est tout. */
   abandonner(): void
   /** Il quitte le monde ; ceux qu'il portait tombent. */
@@ -85,7 +89,7 @@ export interface Eclat {
   tour: Triplet
 }
 
-type Morceau = { membres: RAPIER.RigidBody[]; pose: number; lent: number; enLAir: number; repos: boolean; repere: { instant: number; poses: (readonly [RAPIER.Vector, RAPIER.Rotation])[] } }
+type Morceau = { membres: RAPIER.RigidBody[]; pose: number; lent: number; enLAir: number; mele: boolean; repos: boolean; repere: { instant: number; poses: (readonly [RAPIER.Vector, RAPIER.Rotation])[] } }
 interface Interne extends Chute {
   apresUnPas(): void
   bassin(): RAPIER.Vector
@@ -100,7 +104,8 @@ const aBouge = ({ membres, repere }: Morceau) =>
     const [t, r, [t0, r0]] = [c.translation(), c.rotation(), repere.poses[rang]!]
     return Math.hypot(t.x - t0.x, t.y - t0.y, t.z - t0.z) > 0.015 || Math.abs(r.x * r0.x + r.y * r0.y + r.z * r0.z + r.w * r0.w) < Math.cos(RAD)
   })
-const vitesse = ({ membres }: Morceau) => membres.reduce((s, c) => s + Math.hypot(...Object.values(c.linvel()) as Triplet), 0) / membres.length
+/** Celle que la moitié de ses membres ne dépassent pas : un bras que les butées de son épaule font tournoyer n'empêche pas de freiner un corps déjà posé. */
+const vitesse = ({ membres }: Morceau) => membres.map((c) => Math.hypot(...(Object.values(c.linvel()) as Triplet))).sort((a, b) => a - b)[Math.floor((membres.length - 1) / 2)]!
 const freiner = ({ membres }: Morceau, avance: number, tours: number, bloque: boolean) => {
   for (const c of membres) (c.setLinearDamping(avance), c.setAngularDamping(tours), c.lockRotations(bloque, false))
 }
@@ -121,9 +126,11 @@ export function creerMonde(solides: Solide[]) {
   const socles: RAPIER.RigidBody[][] = []
   const debris: { corps: RAPIER.RigidBody; age: number }[] = []
   let reste = 0
+  const suivis: ((proche: (la: RAPIER.Vector) => boolean) => void)[] = []
 
   /** Ceux qui s'appuient peut-être là se remettent à tomber. */
-  const ebranler = (proche: (bassin: RAPIER.Vector) => boolean) => {
+  const ebranler = (proche: (la: RAPIER.Vector) => boolean) => {
+    for (const suivre of suivis) suivre(proche)
     for (const chute of [...figees]) if (figees.has(chute) && proche(chute.bassin())) chute.reveiller()
   }
   const aCote = ({ x, y, z }: RAPIER.Vector) => (b: RAPIER.Vector) => Math.hypot(b.x - x, b.y - y, b.z - z) < VOISINS
@@ -176,8 +183,8 @@ export function creerMonde(solides: Solide[]) {
     }
     const morceaux: Morceau[] = [...new Set(meneurs.values())].map((meneur) => {
       const membres = [...corps].filter(([os]) => meneurs.get(os) === meneur).map(([, c]) => c)
-      // `pose` : depuis quand il porte sur quelque chose ; `lent` : dont le temps passé presque arrêté ; `enLAir` : depuis quand il ne touche plus rien (s).
-      return { membres, pose: 0, lent: 0, enLAir: 0, repos: false, repere: { instant: 0, poses: relever(membres) } }
+      // `pose` : depuis quand il porte sur quelque chose ; `lent` : dont le temps passé presque arrêté ; `enLAir` : depuis quand il ne touche plus rien (s) ; `mele` : il a touché un autre mort.
+      return { membres, pose: 0, lent: 0, enLAir: 0, mele: false, repos: false, repere: { instant: 0, poses: relever(membres) } }
     })
     const duMembre = new Map(morceaux.flatMap((m) => m.membres.map((c) => [c.handle, m] as const)))
     const [milieu, tous] = [corps.get('bassin') ?? [...corps.values()][0]!, [...corps.values()]]
@@ -188,11 +195,15 @@ export function creerMonde(solides: Solide[]) {
       const touche = new Map<Morceau, number>()
       for (const forme of formes) {
         const morceau = duMembre.get(forme.parent()!.handle)!
-        if (morceau.repos || touche.get(morceau) === 2) continue
+        if (morceau.repos || (morceau.mele && touche.get(morceau) === 2)) continue
         monde.contactPairsWith(forme, (autre) => {
           const fixe = !autre.parent()?.isDynamic()
-          if (touche.get(morceau) === 2 || (!fixe && touche.has(morceau))) return
-          monde.contactPair(forme, autre, (contact) => void (contact.numContacts() > 0 && touche.set(morceau, fixe ? 2 : 1)))
+          if (morceau.mele && (touche.get(morceau) === 2 || (!fixe && touche.has(morceau)))) return
+          monde.contactPair(forme, autre, (contact) => {
+            if (contact.numContacts() === 0) return
+            if (touche.get(morceau) !== 2) touche.set(morceau, fixe ? 2 : 1)
+            morceau.mele ||= !!autre.parent() // le décor n'a pas de corps, un mort arrêté si
+          })
         })
       }
       return touche
@@ -224,7 +235,7 @@ export function creerMonde(solides: Solide[]) {
           if (m.enLAir <= EN_L_AIR) m.pose += PAS_CHUTE
           else if (m.pose) (m.pose = m.lent = 0), freiner(m, ...LIBRE, false)
           // Tant qu'il s'affaisse, rien ne le retient : freiné trop tôt, il resterait raide en travers du tas.
-          if (m.pose) m.lent = Math.max(0, m.lent + (vitesse(m) < LENT || m.pose > S_AFFAISSE ? PAS_CHUTE : -PAS_CHUTE))
+          if (m.pose) m.lent = Math.max(0, m.lent + (vitesse(m) < (m.mele ? LENT_EN_TAS : LENT_SEUL) || m.pose > S_AFFAISSE ? PAS_CHUTE : -PAS_CHUTE))
           if (m.lent > FREIN) {
             const frein = Math.exp(3 * (m.lent - FREIN))
             freiner(m, Math.min(frein, FREIN_DE_CHUTE), 3 * frein, m.lent > FIN_DES_TOURS)
@@ -264,9 +275,20 @@ export function creerMonde(solides: Solide[]) {
         if (figees.delete(chute)) ebranler(aCote(milieu.translation()))
         for (const m of morceaux) {
           freiner(m, ...LIBRE, false)
-          Object.assign(m, { pose: 0, lent: 0, enLAir: 0, repos: false, repere: { instant: temps, poses: relever(m.membres) } })
+          Object.assign(m, { pose: 0, lent: 0, enLAir: 0, mele: false, repos: false, repere: { instant: temps, poses: relever(m.membres) } })
         }
         partir()
+      },
+      attirer(x, z, dt) {
+        if (!enChute.has(chute)) return
+        const la = (corps.get('ventre') ?? milieu).translation()
+        const [dx, dz] = [x - la.x, z - la.z]
+        // Au-delà d'un mètre, pas plus fort : il glisse vers sa place, il n'y vole pas.
+        const force = (RAPPEL * dt) / Math.max(1, Math.hypot(dx, dz))
+        for (const c of tous) {
+          const v = c.linvel()
+          c.setLinvel({ x: v.x + dx * force, y: v.y, z: v.z + dz * force }, true)
+        }
       },
       abandonner() {
         if (parti) return
@@ -299,6 +321,8 @@ export function creerMonde(solides: Solide[]) {
       const loin = Math.hypot(x, y, z) || 1e-6
       return !monde.castRay(new RAPIER.Ray({ x: de[0], y: de[1], z: de[2] }, { x, y, z }), Math.max(0, 1 - 0.1 / loin), true, undefined, groupes(0xffff, DECOR))
     },
+    /** À prévenir quand un appui s'en va, avec ce qui dit si un point est assez près pour en dépendre : les débris arrêtés ne sont plus dans ce monde. */
+    suivre: (faire: (typeof suivis)[number]) => void suivis.push(faire),
     /** Ce qui se dresse dans le décor pendant la partie ; rend de quoi l'ôter : ce qui s'y appuyait tombe. */
     dresser(solide: Solide): () => void {
       const forme = bloc(solide)
@@ -325,6 +349,11 @@ export function creerMonde(solides: Solide[]) {
         corps,
         get age() {
           return lui.age
+        },
+        /** Il repart avec cette vitesse, comme s'il venait de naître. */
+        relancer([x, y, z]: Triplet) {
+          corps.setLinvel({ x, y, z }, true)
+          lui.age = 0
         },
         oter() {
           const la = debris.indexOf(lui)
