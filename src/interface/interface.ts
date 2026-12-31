@@ -673,6 +673,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       bloc.querySelector<HTMLElement>('u')!.style.width = jauge10(c.armure)
     })
     const crabe = lagune?.crabe && lagune.crabe.etape !== 'mort' ? lagune.crabe : null
+    // Au village seulement : le dragon du temple se sert du même bloc.
     if (lagune) siChange('crabe', crabe ? `${jauge10(crabe.vie)} ${crabe.ficelles.map(jauge10)}` : '', () => {
       const bloc = $('.crabe')
       bloc.hidden = !crabe
