@@ -24,7 +24,7 @@ export interface Reglages {
 export interface Prise {
   /** Les réglages en cours, relus à chaque affichage. */
   reglages: Readonly<Reglages>
-  difficultes: Record<string, { nom: string; derniere?: number }>
+  difficultes: Record<string, { nom: string; derniere?: number; vagues?: readonly { boss?: boolean }[] }>
   regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]): void
   /** « Jouer », « Reprendre » ou « Rejouer », dans le geste du joueur : la souris peut être capturée. */
   jouer(): void
@@ -131,8 +131,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const usure = `<div class="p papier"></div><div class="p ecaille"></div>`
   const composer = (fond: string, gauche: string, droite: string) => `${fond}<div class="p cote">${gauche}</div>${usure}<div class="p cote droite">${droite}</div>`
 
-  /** « sur 15 », quand la partie a une dernière vague. */
-  const surCombien = () => (difficultes[reglages.difficulte]?.derniere ? ` sur ${difficultes[reglages.difficulte]!.derniere}` : '')
+  /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). */
+  const surCombien = () => {
+    const { derniere, vagues } = difficultes[reglages.difficulte] ?? {}
+    return derniere ? ` sur ${derniere - (vagues?.at(-1)?.boss ? 1 : 0)}` : ''
+  }
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
 
@@ -371,7 +374,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       return
     }
     // Un tas à portée passe avant : l'appui le ramasse.
-    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || (etat?.liste?.point !== 'panier' && etat?.liste?.point !== 'atelier')) return
+    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || (etat?.liste?.point !== 'panier' && etat?.liste?.point !== 'atelier')) return
     e.stopImmediatePropagation()
     e.preventDefault()
     if (etat.liste.point === 'atelier') ouvrirAtelier()
@@ -436,7 +439,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       $<SVGElement>('.armure .reste').style.strokeDasharray = `${part} 200`
     })
     compteur('argent', nombre(argent), `Argent : ${nombre(argent)}`)
-    const { nom, balles, reserve } = arme.portees[arme.enMain]!
+    // Les mains vides : la mailloche, sans rien à compter.
+    const { nom, balles, reserve } = arme.portees[arme.enMain] ?? { nom: null, balles: 0, reserve: 0 }
     const recharge = arme.recharge > 0
     const montrees = recharge ? 0 : balles
     // Un kit en main prend la place de l'arme : son signe, et combien il en reste.
@@ -444,6 +448,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     siChange('balles', apercu ? apercu.sorte : `${nom} ${montrees}`, () => {
       $('.balles').classList.toggle('kit', !!enMain)
       if (enMain) return void ($('.balles').innerHTML = enMain.signe)
+      if (!nom) return void ($('.balles').innerHTML = '')
       const { chargeur } = ARMES[nom]
       // Sur le trait de pinceau, à gauche du compte : au plus 132 points de haut et 215 de large.
       const [colonnes, haut, ecart] = chargeur > 30 ? [15, 28, 4] : chargeur > 8 ? [10, 40, 6] : [4, 62, 6]
@@ -453,8 +458,9 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     // Une tourelle qu'on déplace ne dépense pas de kit : rien à compter.
     if (apercu?.deplace) compteur('chargeur', '', 'Tourelle en main')
     else if (enMain) compteur('chargeur', String(enMain.reste), `${enMain.nom} en main, ${enMain.reste} en poche`)
+    else if (!nom) compteur('chargeur', '', 'Mailloche : F pour frapper')
     else compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
-    const vide = !apercu && !recharge && balles === 0
+    const vide = !apercu && !!nom && !recharge && balles === 0
     siChange('vide', String(vide), () => $('.coin.droit').classList.toggle('vide', vide))
     siChange('avoirs', JSON.stringify([kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, reserveDeCocktails]), () => {
       $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${([['Kits de barricade', PLANCHES, kits], ['Kits de mur', MUR, kitsMur], ['Kits de tourelle', TOURELLE, kitsTourelle], ['Mines', MINE, kitsMine], ['Barbelés', BARBELES, kitsBarbele], ['Grenades', GRENADE, reserveDeGrenades], ['Cocktails', COCKTAIL, reserveDeCocktails]] as const).map(([nom, signe, n]) => (n ? compte(nom, signe, n) : '')).join('')}`
@@ -496,7 +502,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (!joue) return
       dessinerJeu(etat)
       const { moment, vague, panier, liste } = etat
-      const repos = moment !== 'intermede' ? '' : !vague ? 'Le gong t’attend sur la place' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : panier.balles ? 'Des balles t’attendent au pied de la grue' : ''
+      const repos = moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : ''))

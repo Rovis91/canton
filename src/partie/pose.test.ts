@@ -102,14 +102,15 @@ test('aucune limite de nombre : tant qu’il a un kit, il pose', () => {
 })
 
 test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
-  for (const [ou, depart, [x, z]] of [
-    ['la rue', { x: 60.5, z: 10.5, pieds: 0 }, [60.5, 13.5]],
-    ['le pont', { x: 85, z: 72, pieds: ETAGE }, [87.5, 72]],
-    ['la terrasse', { x: 60.5, z: 25.5, pieds: ETAGE }, [63.5, 25.5]],
+  // Le pont n'a que 2,4 m de large : une pièce de 3 m n'y tient qu'à peu près en long.
+  for (const [ou, depart, [x, z], angles] of [
+    ['la rue', { x: 60.5, z: 10.5, pieds: 0 }, [60.5, 13.5], 12],
+    ['le pont', { x: 81.5, z: 72, pieds: ETAGE }, [84, 72], 2],
+    ['la terrasse', { x: 60.5, z: 25.5, pieds: ETAGE }, [63.5, 25.5], 12],
   ] as const) {
     const partie = await creerPartie({ decor: XIGUAN, difficulte: B, ennemis: [], kits: 1, depart })
     jouer(partie, 5)
-    for (let k = 0; k < 12; k++) expect(refus(partie, x, z, k * QUART), `${ou}, ${k * 15} degrés`).toBeNull()
+    for (let k = 0; k < angles; k++) expect(refus(partie, x, z, k * QUART), `${ou}, ${k * 15} degrés`).toBeNull()
     partie.liberer()
   }
 })
@@ -205,23 +206,22 @@ test('de deux pièces côte à côte, l’une tombée, on passe par sa moitié e
   navigation.liberer()
 })
 
-test('des pièces contre les deux faces d’une cloison du quartier : le plan se refait, et la cloison tient quand elles tombent', async () => {
+test('des pièces contre les deux faces d’un tas du quartier : le plan se refait, et le tas tient quand elles tombent', async () => {
   const navigation = await creerNavigation(XIGUAN)
-  for (const nom of ['cloisonDeLAuberge', 'cloisonDesAteliers', 'palissadeDeLaHalle', 'palissadeDesLogis']) {
-    const { centre: [x, , z], taille } = XIGUAN.emplacements![nom]!
-    const enX = taille[0] > taille[2]
-    const la = (long: number, travers: number) => (enX ? { x: x + long, y: 0, z: z + travers } : { x: x + travers, y: 0, z: z + long })
+  for (const nom of Object.keys(XIGUAN.cassables!)) {
+    const { centre: [x, , z] } = XIGUAN.emplacements![nom]!
+    const [ici, la] = [{ x, y: 0, z: z - 4 }, { x, y: 0, z: z + 4 }]
+    navigation.fermer(nom, false)
+    const direct = navigation.chemin(ici, la)!
     navigation.fermer(nom, true)
-    const detour = navigation.chemin(la(1.5, -4), la(1.5, 4))!
-    const pieces = Object.fromEntries([[-1.51, -0.42], [-1.51, 0.42], [1.51, -0.42], [1.51, 0.42]].map(([long, travers], i): [string, Volume] => {
-      const p = la(long!, travers!)
-      return [`pose-${i}`, { centre: [p.x, 1.5, p.z], taille: [...PIECE], lacet: enX ? 0 : Math.PI / 2 }]
-    }))
+    const detour = navigation.chemin(ici, la)!
+    expect(detour, nom).toBeGreaterThan(direct + 0.2)
+    const pieces = Object.fromEntries([-1.22, 1.22].map((dz, i): [string, Volume] => [`pose-${i}`, { centre: [x, 1.5, z + dz], taille: [...PIECE] }]))
     navigation.refaire(pieces)
     for (const piece of Object.keys(pieces)) navigation.fermer(piece, false)
-    expect(navigation.chemin(la(1.5, -4), la(1.5, 4))!, nom).toBeGreaterThan(detour - 1)
+    expect(navigation.chemin(ici, la)!, nom).toBeGreaterThan(detour - 0.3)
     navigation.fermer(nom, false)
-    expect(navigation.chemin(la(1.5, -4), la(1.5, 4))!, nom).toBeLessThan(9)
+    expect(navigation.chemin(ici, la)!, nom).toBeLessThan(detour)
     navigation.refaire({})
   }
   navigation.liberer()
@@ -289,7 +289,7 @@ test('à la limite de portée d’une pièce, ou debout sur un objet, la goule a
   ] as [string, { x: number; z: number; pieds: number }, [number, number, number][]][]) {
     const loin = (e: { x: number; z: number }) => Math.hypot(e.x - depart.x, e.z - depart.z)
     arriverPar(COINS_DU_QUARTIER.toSorted((a, b) => loin(a) - loin(b))[0]!)
-    const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...FRAGILES, vagues: [{ goules: 3, brutes: 0, cadence: 1 }] }, kits: 3, depart })
+    const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...FRAGILES, vagues: [{ goules: 3, brutes: 0, cadence: 1 }] }, kits: 3, depart })
     jouer(partie, 30)
     for (const [x, z, lacet] of pieces) poser(partie, x, z, lacet)
     expect(partie.etat.emplacements.filter((e) => e.posee), ou).toHaveLength(pieces.length)
@@ -626,7 +626,7 @@ test('arrêtée devant une pièce, la goule la laisse dès que le joueur en sort
   const depart = { x: 45, z: 23.2, pieds: 0.85 }
   const loin = (e: { x: number; z: number }) => Math.hypot(e.x - depart.x, e.z - depart.z)
   arriverPar(COINS_DU_QUARTIER.toSorted((a, b) => loin(a) - loin(b))[0]!)
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }, kits: 2, depart })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...B, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }, kits: 2, depart })
   jouer(partie, 30)
   poser(partie, 45.86, 23.2, 6 * QUART)
   jouer(partie, 40, { ecourter: true })

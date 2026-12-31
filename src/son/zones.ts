@@ -21,7 +21,7 @@ export const GROUPES: Groupe[] = [
   { nom: 'La place du marché', taille: 'dehors', matiere: 'dur', zones: ['place'] },
   { nom: 'Le restaurant', taille: 'salle', matiere: 'bois', zones: ['resto'] },
   { nom: 'L’auberge', taille: 'salle', matiere: 'bois', zones: ['hotel'] },
-  { nom: 'Les chambres de l’auberge', taille: 'salle', matiere: 'doux', zones: ['chambres'] },
+  { nom: 'Les chambres de l’auberge', taille: 'salle', matiere: 'doux', zones: ['chambres', 'palier'] },
   { nom: 'Les rues', taille: 'rue', matiere: 'dur', zones: [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `street_${n}`) },
   { nom: 'Les terrasses et les ponts', taille: 'dehors', matiere: 'dur', zones: ['toit', 'terrasse', 'balcon', 'Ouest', 'Est', 'Nord'] },
 ]

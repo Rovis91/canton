@@ -1,6 +1,6 @@
 // Les goules dans le jeu, à la place des cylindres : le contrat des modules est dans src/jeu/modules.ts. Lit la partie, ne la change jamais.
 // Une réserve de corps : un ennemi qui apparaît en prend un et l'habille à son tour d'apparence (variantes.ts), il le garde jusqu'à sa mort,
-// puis il reste au sol ; quand la réserve est vide, le plus ancien mort rend le sien.
+// puis il reste au sol. Les plus anciens morts, une fois immobiles, sont figés là pour toute la partie (morts.ts) et rendent leur corps.
 import * as THREE from 'three'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -16,6 +16,7 @@ import { GRAPPIN } from '../partie/grappin.ts'
 import { MAX_ENNEMIS } from '../partie/navigation.ts'
 import { rampe, type Membre } from '../partie/membres.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
+import type { Gisant } from '../partie/revenants.ts'
 import { PAS, enPas } from '../partie/pas.ts'
 import { HAUTEUR_JOUEUR } from '../partie/physique.ts'
 import { EVEIL, LEVER } from '../partie/revenants.ts'
@@ -33,12 +34,16 @@ import { allure, choisir, type Allure } from './jeu.ts'
 import { arrache, couper, detacherMembre, elancer, eventre, facon, fendre, moignons, tasDeBoyaux, type Coupe, type Fendu } from './membres.ts'
 import { detacher, lacher, neGarder, sans } from './plomb.ts'
 import { creerChaine, creerCorde, creerToile, dessous, enBoite, type Boite, type Toile } from './toile.ts'
+import { seLever, type PoseDOs } from './lever.ts'
+import { creerMorts, preparerMorts } from './morts.ts'
 import { ramper } from './rampe.ts'
 import { creerTirage, individu, parmi, tirage as numeroTire, type Individu } from './tirage.ts'
 import { CORPS, PAR_CORPS, rangApparence, tailler, tirerApparences, type NomCorps } from './variantes.ts'
 
-/** Corps gardés, vivants et morts ensemble : trente ennemis au plus sont debout ; dix morts restent au sol. */
-const RESERVE = MAX_ENNEMIS + 10
+/** Les derniers morts gardent leur corps, donc tout leur détail vus de près. */
+const DERNIERS_MORTS = 10
+/** Corps préparés d'avance, vivants et derniers morts ensemble : trente ennemis au plus sont debout. */
+const RESERVE = MAX_ENNEMIS + DERNIERS_MORTS
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
 const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss,chien}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
@@ -129,7 +134,7 @@ const REPERTOIRE = {
 const A_TERRE = { coups: [['rampe/signal', 'rampe/frappe']], touche: ['rampe/touche'] }
 /** Ce qui tressaille d'un mort qui va se relever. */
 const REMUE = ['bras_g', 'cou', 'jambe_d', 'avantbras_d', 'poitrine', 'jambe_g', 'avantbras_g', 'bras_d']
-/** Le temps (s) qu'il met à s'effondrer, et combien de morceaux, membres perdus et tas de boyaux, restent au sol. */
+/** Le temps (s) qu'il met à s'effondrer, et combien de morceaux, membres perdus et tas de boyaux, attendent au sol avant d'être figés à leur tour. */
 const [EFFONDRE, MORCEAUX_AU_SOL] = [0.35, 20]
 
 /** La chair à vif d'une coupe : le rang de sa matière et de sa teinte dans style.json. */
@@ -166,8 +171,9 @@ interface Forme {
   fendus: { pres: Fendu; loin: Fendu }
   /** Pour un grimpeur, jusqu'au mur depuis l'axe de son corps (m). */
   mur: number
-  /** Un point clair de son image des creux, au visage. */
+  /** Un point clair de son image des creux, au visage ; de celle de loin. */
   creux: [number, number]
+  creuxDeLoin: [number, number]
   /** La chair à vif de ces coupes, et d'un ventre ouvert. */
   chair(coupes: Coupe[], ouvert: boolean): THREE.BufferGeometry
   pres: THREE.Material
@@ -183,18 +189,13 @@ interface Couche {
   reste: number | null
 }
 
-/** Un os, dans les axes de celui qui le porte. */
-interface PoseDOs {
-  position: THREE.Vector3
-  rotation: THREE.Quaternion
-}
 /** Un corps de la réserve : une copie du squelette, qui prend tour à tour la forme de chaque ennemi. */
 interface Corps {
   racine: THREE.Object3D
   os: Map<string, THREE.Bone>
   /** Le tour de chaque os au repos : la chute déplace les os, un corps réemployé les retrouve. */
   repos: { os: THREE.Bone; rotation: THREE.Quaternion }[]
-  ombre: THREE.Object3D
+  ombre: THREE.Mesh
   /** Le corps détaillé et celui de loin : un seul des deux se dessine. */
   pres: THREE.SkinnedMesh
   loin: THREE.SkinnedMesh
@@ -225,10 +226,10 @@ interface Corps {
   perdus: readonly Membre[]
   rampe: boolean
   effondre: number
-  /** Un revenant qui se relève : la pose où il gisait, celle de ses mouvements à la dernière image, et ce qui lui reste (s) pour passer de l'une à l'autre. */
-  leve: { de: PoseDOs[]; vers: PoseDOs[]; reste: number } | null
-  /** Ses os tels qu'il gît, une fois qu'il remue. */
-  gisant: PoseDOs[] | null
+  /** Un revenant qui se relève : ce qui donne sa pose (lever.ts), celle de ses mouvements à la dernière image, et ce qui lui reste (s) avant d'y être. */
+  leve: { poser: ReturnType<typeof seLever>; vers: PoseDOs[]; reste: number } | null
+  /** Ses os tels qu'il gît, une fois qu'il remue, et de quel côté chacun tressaille sans entrer dans le sol. */
+  gisant: { poses: PoseDOs[]; cotes: number[] } | null
   /** Baissée dans un petit trou, ou à terre : ce qu'elle reprend en se relevant (`baisser`). */
   relevee: { choix: Corps['choix']; vitesses: Corps['vitesses'] } | null
   /** Un pêcheur, ou le boss à son grappin : son geste en cours, depuis combien de secondes, et sa cadence. */
@@ -259,7 +260,9 @@ async function habiller(nom: string, commun: ReturnType<typeof chargerCommun>) {
   ])
   racine.updateMatrixWorld(true)
   const peau = peauDe(racine)
-  return { racine, clips, peau, donnees: racine.getObjectByName('squelette')!.userData, matiere: creerMatiere(couches, moyennes, { lumiere, pasUv: racine.userData.pasUv, sondes, lisse: true }) }
+  const creer = () => creerMatiere(couches, moyennes, { lumiere, pasUv: racine.userData.pasUv, sondes, lisse: true })
+  // La même pour les morts figés, à part : partagée, elle changerait de programme plusieurs fois par image.
+  return { racine, clips, peau, donnees: racine.getObjectByName('squelette')!.userData, matiere: creer(), figee: creer() }
 }
 type Lu = Awaited<ReturnType<typeof habiller>>
 
@@ -281,9 +284,12 @@ function mettreEnForme(nom: NomCorps, pres: Lu, loin: Lu, axes: Repos, combien: 
   const fendus = { pres: fendre(pres.peau.geometry, repos.noms, repos.parent), loin: fendre(loin.peau.geometry, repos.noms, repos.parent) }
   const rayons: Record<string, number> = JSON.parse(pres.donnees.rayons)
   // Un point du visage : ailleurs, l'ombre des habits noircirait la chair.
-  const [attaches, creux] = [pres.peau.geometry.getAttribute('skinIndex'), pres.peau.geometry.getAttribute('uv1')]
-  const visage = Array.from({ length: attaches.count }, (_, i) => i).find((i) => attaches.getX(i) === repos.noms.indexOf('tete')) ?? 0
-  const clair: [number, number] = [creux.getX(visage), creux.getY(visage)]
+  const auVisage = ({ peau: { geometry } }: Lu): [number, number] => {
+    const [attaches, creux] = [geometry.getAttribute('skinIndex'), geometry.getAttribute('uv1')]
+    const visage = Array.from({ length: attaches.count }, (_, i) => i).find((i) => attaches.getX(i) === repos.noms.indexOf('tete')) ?? 0
+    return [creux.getX(visage), creux.getY(visage)]
+  }
+  const clair = auVisage(pres)
   const etoffe = (lu: Lu, { geometrie }: Fendu) => ({ geometrie, pieces: JSON.parse(lu.donnees.pieces), os, taille: repos.jambe / 0.79 })
   return {
     nom, repos, places, inverses,
@@ -291,7 +297,7 @@ function mettreEnForme(nom: NomCorps, pres: Lu, loin: Lu, axes: Repos, combien: 
     fendus,
     mur: pres.donnees.mur ?? 0,
     chair: (coupes, ouvert) => moignons(coupes, ouvert, repos.noms, repos.parent, repos.place, rayons, CHAIR, clair),
-    creux: clair,
+    creux: clair, creuxDeLoin: auVisage(loin),
     apparences: tirerApparences(nom, combien).map((a) => ({ pres: tailler(etoffe(pres, fendus.pres), a), loin: tailler(etoffe(loin, fendus.loin), a) })),
     pres: pres.matiere, loin: loin.matiere,
   }
@@ -308,7 +314,7 @@ const CENTRE_TETE = 0.5
 export async function brancher({ scene, camera, moteur, decor }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
   const noms = Object.values(CORPS).flat()
-  const [lus] = await Promise.all([Promise.all(noms.map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)]))), preparerChute()])
+  const [lus] = await Promise.all([Promise.all(noms.map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)]))), preparerChute(), preparerMorts()])
   const modele = lus[0]![0]
   const axes = lireRepos(modele.peau.skeleton)
   const formes = Object.fromEntries(
@@ -343,11 +349,19 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const tous = [...reserve]
   for (const { racine } of tous) scene.add(racine)
   // Les programmes de la carte graphique se préparent ici, pas à la première goule qui apparaît, ni à la première feuille de plomb, sans squelette, qui tombe.
-  const { racine, pres } = reserve[0]!
+  const { racine, pres, loin, ombre } = reserve[0]!
   const feuille = new THREE.Mesh(pres.geometry, formes.boss[0]!.pres)
   racine.add(feuille).visible = true
   await moteur.compileAsync(racine, camera, scene)
   racine.remove(feuille).visible = false
+  /** Tous les morts figés. */
+  const figes = creerMorts(ombre)
+  scene.add(figes.objet)
+  const figees = new Map(lus.flat().map(({ matiere, figee }) => [matiere as THREE.Material, figee as THREE.Material]))
+  racine.updateMatrixWorld(true)
+  figes.garder([{ maillage: loin }], figees.get(loin.material as THREE.Material)!, racine.position, null, camera.position)
+  await moteur.compileAsync(figes.objet, camera, scene)
+  figes.vider()
 
   /** Les filets qui ont quitté l'épaule : chacun sa peau et la corde qui le tient à la main de son pêcheur. */
   const { pres: matiereDuFilet, creux } = formes.pecheur[0]!
@@ -547,7 +561,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const bassin = corps.os.get('bassin')!
     const la = bassin.getWorldPosition(new THREE.Vector3())
     const sens = bassin.getWorldQuaternion(new THREE.Quaternion())
-    corps.racine.position.set(x, pieds, z).add(corps.decale)
+    corps.racine.position.set(x, pieds, z)
     // Déjà tourné vers le joueur : sinon le corps couché pivoterait d'un coup.
     corps.cap = corps.racine.rotation.y = Math.atan2(etat.joueur.x - x, etat.joueur.z - z)
     corps.racine.updateMatrixWorld(true)
@@ -556,19 +570,51 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const de = relire(corps)
     animer(corps, type, id, revenu!)
     if (perdus) perdre(corps, perdus, etat, false)
-    corps.leve = { de, vers: relire(corps), reste: LEVER }
+    const { forme, individu: { miroir } } = corps
+    corps.leve = { poser: seLever(de, forme.repos, axes, forme.places, miroir ? 'g' : 'd', corps.rampe ? 'rampe' : type === 'echafaudeur' ? 'quatre pattes' : 'debout'), vers: relire(corps), reste: LEVER }
+  }
+  /** Un mort couché là dès le début de la partie : il s'écroule avant qu'on le voie. */
+  function coucher({ ennemi, type, x, z, pieds }: Gisant, etat: Etat) {
+    const corps = prendre(type, ennemi)
+    debout.delete(ennemi)
+    gisants.set(ennemi, corps)
+    corps.racine.position.set(x, pieds, z)
+    corps.cap = corps.racine.rotation.y = 2.4 * ennemi
+    tomber(corps, 0, pousser('buste', [0, 0, -1], 0, 'balle'), etat, [])
+    for (let t = 0; t < 4 && !corps.chute!.figee; t += 1 / 30) corps.chute!.avancer(1 / 30)
+    poserLaChute(corps)
   }
   /** Ses membres tressaillent, de plus en plus fort : il va se relever. */
   function remuer(corps: Corps, eveil: number) {
     corps.chute?.liberer()
     corps.chute = null
-    corps.gisant ??= relire(corps)
+    /** Ce que `REMUE` tourne de cet os, plus ou moins fort. */
+    const tressaillir = (os: THREE.Bone, rang: number, repos: THREE.Quaternion, secousse: number) => os.quaternion.copy(repos).multiply(tour.setFromEuler(angles.set(secousse, 0.4 * secousse, (rang % 2 ? 0.6 : -0.6) * secousse)))
+    if (!corps.gisant) {
+      const poses = relire(corps)
+      const cotes = corps.repos.map(({ os }, i) => {
+        const rang = REMUE.indexOf(os.name)
+        if (rang < 0) return 0
+        /** La hauteur de ce qui pend le plus bas à cet os. */
+        const bas = (secousse: number) => {
+          tressaillir(os, rang, poses[i]!.rotation, secousse).normalize()
+          os.updateWorldMatrix(true, true)
+          let y = Infinity
+          os.traverse((o) => (y = Math.min(y, vecteur.setFromMatrixPosition(o.matrixWorld).y)))
+          return y
+        }
+        const cote = bas(0.5) < bas(-0.5) ? -1 : 1
+        os.quaternion.copy(poses[i]!.rotation)
+        return cote
+      })
+      corps.gisant = { poses, cotes }
+    }
     const [t, fort] = [eveil * PAS, Math.min(1, eveil / enPas(EVEIL))]
     for (const [i, { os }] of corps.repos.entries()) {
       const rang = REMUE.indexOf(os.name)
       if (rang < 0) continue
-      const secousse = (0.15 + 0.4 * fort) * Math.max(0, Math.sin(t * (4 + rang) + 1.7 * rang)) ** 3
-      os.quaternion.copy(corps.gisant[i]!.rotation).multiply(tour.setFromEuler(angles.set(secousse, 0.4 * secousse, (rang % 2 ? 0.6 : -0.6) * secousse)))
+      const secousse = corps.gisant.cotes[i]! * (0.15 + 0.4 * fort) * Math.max(0, Math.sin(t * (4 + rang) + 1.7 * rang)) ** 3
+      tressaillir(os, rang, corps.gisant.poses[i]!.rotation, secousse)
     }
   }
 
@@ -747,16 +793,30 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       // Ce qui y pend encore se réduit à un point : seule reste la chair à vif, du côté du corps.
       corps.os.get(membre)!.scale.setScalar(1e-4)
     }
-    borner()
     if (!rampe(corps) || corps.rampe) return
     baisser(corps, false)
     corps.rampe = true
     corps.effondre = EFFONDRE
     baisser(corps, true, 'rampe')
   }
-  /** Les plus vieux morceaux laissent leur place. */
-  function borner() {
-    for (const { feuille } of auSolSeuls.splice(0, Math.max(0, auSolSeuls.length - MORCEAUX_AU_SOL))) oterDuSol(feuille)
+  /** Fige le plus ancien mort ou morceau qui ne bouge plus, s'il y en a assez : un seul par image, sans à-coup. */
+  function figer() {
+    // Un corps vu avec tout son détail attend : on le verrait en changer.
+    const rang = morts.length > DERNIERS_MORTS ? morts.findIndex((corps) => !corps.chute && !corps.pres.visible) : -1
+    if (rang >= 0) {
+      const [corps] = morts.splice(rang, 1) as [Corps]
+      const { loin, plaies, racine, ombre, forme } = corps
+      racine.updateMatrixWorld(true)
+      figes.garder([{ maillage: loin }, ...(plaies.visible ? [{ maillage: plaies, creux: forme.creuxDeLoin }] : [])], figees.get(forme.loin)!, loin.getWorldPosition(vecteur).clone(), ombre, camera.position)
+      liberer(corps)
+      return
+    }
+    const seul = auSolSeuls.length > MORCEAUX_AU_SOL ? auSolSeuls.findIndex(({ avancer }) => !avancer) : -1
+    if (seul < 0) return
+    const [{ feuille }] = auSolSeuls.splice(seul, 1) as [(typeof auSolSeuls)[number]]
+    feuille.updateMatrixWorld(true)
+    figes.garder([{ maillage: feuille }], figees.get(feuille.material as THREE.Material)!, feuille.position, null, camera.position)
+    oterDuSol(feuille)
   }
   /** Ce qui tombe d'un ventre ouvert, et où va le coup qui l'a ouvert. */
   function vider(corps: Corps, [x, , z]: Triplet, ennemi: number) {
@@ -765,7 +825,6 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     feuille.renderOrder = APRES_LES_TACHES
     scene.add(feuille)
     auSolSeuls.push({ feuille, avancer: lacher({ feuille, face: new THREE.Vector3(0, ennemi % 2 ? 1 : -1, 0), vers: new THREE.Vector3(x, 0, z) }, solSous) })
-    borner()
   }
   function oterDuSol(feuille: THREE.Mesh) {
     scene.remove(feuille)
@@ -919,6 +978,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
 
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
+      for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
       for (const [rang, ennemi] of etat.ennemis.entries()) {
         const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)
         const deja = debout.get(ennemi.id) // lu avant de le ranimer : même loin, sa première image compte
@@ -985,7 +1045,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         corps.ombre.visible = !auMur
         const cible = geste.cap === 'joueur' || !d ? Math.atan2(etat.joueur.x - ennemi.x, etat.joueur.z - ennemi.z) : (geste.cap ?? corps.cap)
         const ecart = Math.atan2(Math.sin(cible - corps.cap), Math.cos(cible - corps.cap))
-        corps.cap = deja ? corps.cap + ecart * (1 - Math.exp(-10 * ecoule)) : cible
+        // Se relevant, il garde celui qu'il avait : ses pieds et ses mains, posés, tourneraient avec lui.
+        if (!corps.leve) corps.cap = deja ? corps.cap + ecart * (1 - Math.exp(-10 * ecoule)) : cible
         corps.racine.rotation.y = corps.cap
         // Un geste joué une fois va à son bout avant de rendre la main.
         const { haut, bas } = corps
@@ -1017,17 +1078,9 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         for (const r of [corps.secousses.buste, corps.secousses.tete]) detendre(r, corps.retard)
         tenir(corps)
         if (corps.leve) {
-          const { de, reste } = corps.leve
           corps.leve.reste -= corps.retard
-          // Un pas depuis la pose d'avant, et non depuis celle du gisant : un os presque à l'opposé de son arrivée, qui bouge, changerait de côté d'un coup.
-          const couche = (temps: number) => THREE.MathUtils.smoothstep(temps / LEVER, 0, 1)
-          const pas = 1 - couche(corps.leve.reste) / couche(reste)
-          for (const [i, { os }] of corps.repos.entries()) {
-            const { position, rotation } = de[i]!
-            os.position.copy(position.lerp(os.position, pas))
-            os.quaternion.copy(rotation.slerp(os.quaternion, pas))
-          }
           if (corps.leve.reste <= 0) corps.leve = null
+          else remettre(corps, corps.leve.poser(1 - corps.leve.reste / LEVER, relire(corps)))
         }
         corps.retard = 0
       }
@@ -1046,6 +1099,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       dessinerFilets(etat, part, ecoule)
       dessinerGrappin(avant, etat, part, ecoule)
       if (ecoule > 0) for (const tombee of [...tombees, ...auSolSeuls]) if (tombee.avancer && !tombee.avancer(ecoule)) tombee.avancer = null
+      figer()
       detailler()
     },
 
@@ -1117,8 +1171,10 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const ouvert = !evenement.revient && eventre({ ...evenement, zone }, comment)
         if (coupes.length || ouvert) arracher(corps, manquent, ouvert)
         if (ouvert) vider(corps, evenement.direction, evenement.ennemi)
-        // Celui qui se relèvera tombe sur place : c'est là que la partie le relève, et sa course l'emporterait à cinq mètres.
-        tomber(corps, evenement.zone && !evenement.revient ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...pousser(zone, sens, cote, comment), ...elancer(coupes, sens) }, etat, manquent)
+        // Celui qui se relèvera tombe sur place : c'est là que la partie le relève, et sa course l'emporterait à cinq mètres ; poussé moitié moins, il n'a qu'un pas à faire pour y revenir.
+        const poussees = pousser(zone, sens, cote, comment)
+        if (evenement.revient) for (const poussee of Object.values(poussees)) for (const axe of [0, 1, 2]) poussee[axe]! /= 2
+        tomber(corps, evenement.zone && !evenement.revient ? Math.min(corps.allure.vitesse, ELAN) : 0, { ...poussees, ...elancer(coupes, sens) }, etat, manquent)
       }
     },
 
@@ -1145,6 +1201,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
       grappin.visible = false
       revient = 0
       for (const { feuille } of [...tombees.splice(0), ...auSolSeuls.splice(0)]) oterDuSol(feuille)
+      figes.vider()
       melanger()
     },
   }

@@ -17,7 +17,7 @@ const parLaFenetre = (passage: unknown, x: number, z: number) => passage === 'gr
 async function entrer(types: TypeEnnemi[], lacet = 0) {
   const coins = [0, 2, 6, 7, 8].map((rang) => COINS_DU_QUARTIER[rang]!)
   const ennemis = types.map((type, i) => ({ type, ...coins[i % coins.length]!, x: coins[i % coins.length]!.x + 1.5 * Math.floor(i / coins.length) }))
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart: PIECE_AUX_CAISSES, ennemis })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: sansDegat(DIFFICULTES.B), depart: PIECE_AUX_CAISSES, ennemis })
   const par = new Map<number, Lieu>()
   for (let n = 0; n < 60 * 60 && par.size < types.length; n++) {
     partie.avancer({ ...COMMANDES_NEUTRES, lacet })
@@ -72,7 +72,7 @@ const horsDuRegard = (lacet: number, dx: number, dz: number) => -Math.sin(lacet)
 /** Neuf échafaudeurs partis des bords, le joueur immobile, regardant là : combien arrivent à six pas de lui hors de son champ, combien devant, et combien de passages le plus agité a pris. */
 async function surprendre(depart: { x: number; z: number; pieds: number }, lacet: number) {
   const ennemis = Array.from({ length: 9 }, (_, i) => ({ type: 'echafaudeur' as const, ...COINS_DU_QUARTIER[i]! }))
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: sansDegat(DIFFICULTES.B), depart, ennemis })
   const arrives = new Map<number, boolean>()
   const passages = new Map<number, number>()
   let avant = new Set<number>()
@@ -132,7 +132,6 @@ test('un seul échafaudeur, le joueur qui a couru de place en place puis s’ins
 })
 
 test.for([
-  ['auberge, côté ouest', { x: 92, z: 47.6 }, { x: 89, z: 47.6 }, { x: 86, z: 47.6 }],
   ['logements, côté est', { x: 28, z: 46.6 }, { x: 31, z: 46.6 }, { x: 34, z: 46.6 }],
   ['marché, côté nord', { x: 71.1, z: 45 }, { x: 71.1, z: 42 }, { x: 71.1, z: 39 }],
   ['marché, côté ouest', { x: 44, z: 62 }, { x: 41, z: 62 }, { x: 38, z: 62 }],

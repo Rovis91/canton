@@ -17,7 +17,7 @@ import { XIGUAN } from './xiguan.ts'
 vi.mock('./apparition.ts', async (vrai) => imposer(await vrai()))
 
 const { B } = DECORS.xiguan.difficultes
-const [NORD, SUD, OUEST, EST] = [0, Math.PI, Math.PI / 2, -Math.PI / 2]
+const [NORD, OUEST, EST] = [0, Math.PI / 2, -Math.PI / 2]
 const PAS_DE_MECHE = enPas(B.bidon.meche)
 const avancer = (partie: Partie, secondes: number, commandes: Partial<Commandes> = {}) => {
   for (let pas = 0; pas < Math.round(secondes / PAS); pas++) partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
@@ -35,10 +35,6 @@ const DROIT = { hasard: () => 0 }
 // --- Dans le quartier : chaque cassable, à 3 m devant le joueur, et le point de l'autre côté ---
 
 const CASSABLES = [
-  ['cloisonDeLAuberge', 'cloison', { x: 86, z: 55 }, EST],
-  ['cloisonDesAteliers', 'cloison', { x: 34, z: 32 }, OUEST],
-  ['palissadeDeLaHalle', 'palissade', { x: 98, z: 20 }, SUD],
-  ['palissadeDesLogis', 'palissade', { x: 34, z: 51 }, OUEST],
   ['tasDuQuai', 'tas', { x: 30, z: 16 }, NORD],
   ['tasDeLaPlace', 'tas', { x: 54, z: 100 }, OUEST],
   ['tasDeLaCour', 'tas', { x: 22, z: 74 }, NORD],
@@ -48,12 +44,12 @@ const versLAvant = (lacet: number) => ({ x: -Math.sin(lacet), z: -Math.cos(lacet
 /** De combien le joueur a avancé depuis ce point, dans cette direction. */
 const avancee = (partie: Partie, ici: { x: number; z: number }, lacet: number) => (partie.etat.joueur.x - ici.x) * versLAvant(lacet).x + (partie.etat.joueur.z - ici.z) * versLAvant(lacet).z
 
-test('le quartier a huit cassables debout et quatre bidons posés ; une nouvelle partie les remet tous', async () => {
+test('le quartier a quatre cassables debout et ses bidons posés ; une nouvelle partie les remet tous', async () => {
   expect(Object.keys(XIGUAN.cassables!)).toEqual(CASSABLES.map(([nom]) => nom))
   for (const essai of [1, 2]) {
     const partie = await creerPartie({ decor: XIGUAN, ennemis: [] })
     for (const [nom, sorte] of CASSABLES) expect(emplacement(partie, nom), `${nom}, partie ${essai}`).toMatchObject({ cassable: sorte, etat: 'intacte', solidite: B.cassables[sorte] })
-    expect(partie.etat.bidons.map((b) => b.etat)).toEqual(['pose', 'pose', 'pose', 'pose'])
+    expect(partie.etat.bidons.map((b) => b.etat)).toEqual(Object.keys(XIGUAN.bidons!).map(() => 'pose'))
     // Aucun emplacement fixe : le joueur pose ses barricades où il veut.
     expect(partie.etat.emplacements.filter((e) => !e.cassable)).toEqual([])
     // La première partie casse un tas et fait exploser un bidon : la seconde n'en garde rien.
@@ -111,28 +107,34 @@ test('C27 : fermé aux ennemis tant qu’il est debout, chaque passage se rouvre
   navigation.liberer()
 })
 
-test('C28 : une goule derrière la cloison des ateliers la casse, le détour est plus long ; derrière la palissade des logis elle fait le tour', async () => {
-  // Dans les ateliers, derrière la cloison ; le joueur dans la rue, devant.
-  const casse = await creerPartie({ decor: XIGUAN, difficulte: B, depart: { x: 34, z: 32 }, ennemis: [{ type: 'goule', x: 27, z: 32 }] })
-  for (let pas = 0; pas < 40 / PAS && emplacement(casse, 'cloisonDesAteliers').etat !== 'vide'; pas++) casse.avancer(COMMANDES_NEUTRES)
-  expect(emplacement(casse, 'cloisonDesAteliers').etat).toBe('vide')
-  expect(casse.etat.journal.vagues[0]!.casses).toEqual([{ nom: 'cloisonDesAteliers', cause: 'ennemi' }])
-  casse.liberer()
-  // Dans les logis, derrière la palissade : la fenêtre des logis, sans barricade, est à quelques mètres.
-  const tour = await creerPartie({ decor: XIGUAN, difficulte: B, depart: { x: 34, z: 51 }, ennemis: [{ type: 'goule', x: 27, z: 51 }] })
-  let coup = false
-  for (let pas = 0; pas < 40 / PAS && !coup; pas++) {
-    tour.avancer(COMMANDES_NEUTRES)
-    coup = du(tour, 'coup').length > 0
+test('C28 : le seul passage fermé par un tas, la goule le casse ; un autre passage tout près, elle fait le tour', async () => {
+  const mur = (x: number, large: number): Pave => ({ type: 'mur', centre: [x, 2, 0], taille: [large, 4, 0.4] })
+  const terrain = (murs: Pave[]): Decor => ({
+    paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [20, 1, 20] }, ...murs],
+    depart: { x: 0, z: 4 },
+    emplacements: { tas: { centre: [0, 0.6, 0], taille: [2, 1.2, 2] } },
+    cassables: { tas: 'tas' },
+    surfaces: { tas: { min: [-1.7, -0.5, -1.7], max: [1.7, 2, 1.7] } },
+  })
+  const jouer = async (decor: Decor) => {
+    const partie = await creerPartie({ decor, difficulte: B, ennemis: [{ type: 'goule', x: 0, z: -4 }] })
+    let coup = false
+    for (let pas = 0; pas < 40 / PAS && !coup && emplacement(partie, 'tas').etat !== 'vide'; pas++) {
+      partie.avancer(COMMANDES_NEUTRES)
+      coup = du(partie, 'coup').length > 0
+    }
+    const { etat } = emplacement(partie, 'tas')
+    const { casses } = partie.etat.journal.vagues[0]!
+    partie.liberer()
+    return { coup, etat, casses }
   }
-  expect(coup).toBe(true)
-  expect(emplacement(tour, 'palissadeDesLogis')).toMatchObject({ etat: 'intacte', solidite: B.cassables.palissade })
-  tour.liberer()
+  expect(await jouer(terrain([mur(-5.5, 9), mur(5.5, 9)]))).toMatchObject({ etat: 'vide', casses: [{ nom: 'tas', cause: 'ennemi' }] })
+  expect(await jouer(terrain([mur(-5.5, 9), mur(7, 6)]))).toMatchObject({ coup: true, etat: 'intacte', casses: [] })
 })
 
 test('C30 : un cassable détruit ne revient pas à l’intermède suivant', async () => {
   // La vague 1 est vide : finie au pas où elle commence.
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, ...B.vagues] }, depart: { x: 30, z: 16 }, ...DROIT })
   tirer(partie, 4, -0.3)
   expect(emplacement(partie, 'tasDuQuai').etat).toBe('vide')
   avancer(partie, 0.6, { ecourter: true })
@@ -142,41 +144,41 @@ test('C30 : un cassable détruit ne revient pas à l’intermède suivant', asyn
   partie.liberer()
 })
 
-test('C48 : chaque bidon est en terrain ouvert, de quoi passer pour une brute tout autour, et les ennemis en font le tour ; chaque cassable est sur leur sol', async () => {
+test.for(Object.entries(XIGUAN.bidons!))('C48, %s : en terrain ouvert, de quoi passer pour une brute tout autour, et les ennemis en font le tour ; chaque cassable est sur leur sol', { timeout: 60_000 }, async ([nom, { centre: [x, , z], taille }]) => {
   const navigation = await creerNavigation(garnir(XIGUAN))
   const pres = { x: 0.05, y: 0.5, z: 0.05 }
-  for (const [nom, { centre: [x, , z], taille }] of Object.entries(XIGUAN.bidons!)) {
-    // Rien d'autre que le sol sous lui et autour de lui.
-    const libre = taille[0] + 4 * TYPES.brute.rayon
-    const dedans = XIGUAN.paves.filter((p) => p.centre[1] + p.taille[1] / 2 > 0.01 && p.centre[1] - p.taille[1] / 2 < 2.2 && Math.abs(x - p.centre[0]) < (p.taille[0] + libre) / 2 && Math.abs(z - p.centre[2]) < (p.taille[2] + libre) / 2)
-    expect(dedans, nom).toEqual([])
-    for (let k = 0; k < 16; k++) {
-      const [sin, cos] = [Math.sin((k * Math.PI) / 8), Math.cos((k * Math.PI) / 8)]
-      expect(navigation.sol({ x: x + 0.5 * sin, y: 0, z: z + 0.5 * cos }, pres), nom).toBeNull()
-      expect(navigation.sol({ x: x + 1.7 * sin, y: 0, z: z + 1.7 * cos }, pres), nom).not.toBeNull()
-      const tout_droit = 5, tour = navigation.chemin({ x: x - 2.5 * sin, y: 0, z: z - 2.5 * cos }, { x: x + 2.5 * sin, y: 0, z: z + 2.5 * cos })!
-      expect(tour, nom).toBeGreaterThan(tout_droit)
-      expect(tour, nom).toBeLessThan(tout_droit + 1.5)
-    }
-    // Personne ne naît contre lui, même la brute, et une pièce posée contre lui ou dessus ne rend pas son sol.
-    expect(Math.min(...navigation.places.filter((p) => p.y < 1).map((p) => distanceAuVolume(p, XIGUAN.bidons![nom]!))), nom).toBeGreaterThanOrEqual(TYPES.brute.rayon - 0.05)
-    for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) for (const lacet of [0, Math.PI / 4, Math.PI / 2]) {
-      navigation.refaire({ piece: { centre: [x + dx, 1.5, z + dz], taille: [3, 3, 0.4], lacet } })
-      for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
-    }
-    navigation.refaire({})
+  // Rien d'autre que le sol sous lui et autour de lui.
+  const libre = taille[0] + 4 * TYPES.brute.rayon
+  const dedans = XIGUAN.paves.filter((p) => p.centre[1] + p.taille[1] / 2 > 0.01 && p.centre[1] - p.taille[1] / 2 < 2.2 && Math.abs(x - p.centre[0]) < (p.taille[0] + libre) / 2 && Math.abs(z - p.centre[2]) < (p.taille[2] + libre) / 2)
+  expect(dedans, nom).toEqual([])
+  for (let k = 0; k < 16; k++) {
+    const [sin, cos] = [Math.sin((k * Math.PI) / 8), Math.cos((k * Math.PI) / 8)]
+    expect(navigation.sol({ x: x + 0.5 * sin, y: 0, z: z + 0.5 * cos }, pres), nom).toBeNull()
+    expect(navigation.sol({ x: x + 1.7 * sin, y: 0, z: z + 1.7 * cos }, pres), nom).not.toBeNull()
+    const tout_droit = 5, tour = navigation.chemin({ x: x - 2.5 * sin, y: 0, z: z - 2.5 * cos }, { x: x + 2.5 * sin, y: 0, z: z + 2.5 * cos })!
+    expect(tour, nom).toBeGreaterThan(tout_droit)
+    expect(tour, nom).toBeLessThan(tout_droit + 1.5)
   }
-  for (const nom of Object.keys(XIGUAN.cassables!)) {
-    const [x, , z] = XIGUAN.emplacements![nom]!.centre
-    expect(navigation.sol({ x, y: 0, z }, { x: 0.3, y: 0.5, z: 0.3 }), nom).not.toBeNull()
+  // Personne ne naît contre lui, même la brute, et une pièce posée contre lui ou dessus ne rend pas son sol.
+  expect(Math.min(...navigation.places.filter((p) => p.y < 1).map((p) => distanceAuVolume(p, XIGUAN.bidons![nom]!))), nom).toBeGreaterThanOrEqual(TYPES.brute.rayon - 0.05)
+  for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) for (const lacet of [0, Math.PI / 4, Math.PI / 2]) {
+    navigation.refaire({ piece: { centre: [x + dx, 1.5, z + dz], taille: [3, 3, 0.4], lacet } })
+    for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
+  }
+  navigation.refaire({})
+  for (const tas of Object.keys(XIGUAN.cassables!)) {
+    const [a, , c] = XIGUAN.emplacements![tas]!.centre
+    expect(navigation.sol({ x: a, y: 0, z: c }, { x: 0.3, y: 0.5, z: 0.3 }), tas).not.toBeNull()
   }
   navigation.liberer()
-}, 60_000)
+})
 
 test('dans le quartier, goules et brutes lancées droit sur un bidon le contournent sans s’arrêter, debout ou explosé, et rejoignent le joueur', async () => {
   for (const [nom, { centre: [x, , z] }] of Object.entries(XIGUAN.bidons!)) for (const explose of [false, true]) {
     // Le joueur d'un côté, les ennemis de l'autre, le bidon entre eux.
-    const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 6, z }, ennemis: [{ type: 'goule', x: x + 6, z }, { type: 'brute', x: x + 8, z: z + 0.5 }, { type: 'goule', x: x + 7.5, z: z - 1 }], ...DROIT })
+    // La rue de l'auberge n'a que 10 m de large : là, ils viennent dans sa longueur.
+    const la = (loin: number, cote: number) => (nom === 'bidonDeLaRue' ? { x: x + cote, z: z + loin } : { x: x + loin, z: z + cote })
+    const partie = await creerPartie({ decor: XIGUAN, depart: la(-6, 0), ennemis: [{ type: 'goule', ...la(6, 0) }, { type: 'brute', ...la(8, 0.5) }, { type: 'goule', ...la(7.5, -1) }], ...DROIT })
     if (explose) partie.etat.bidons.find((b) => b.nom === nom)!.etat = 'explose'
     const arrives = new Set<number>()
     for (let pas = 0; pas < 60 * 15 && arrives.size < 3; pas++) {
@@ -217,7 +219,7 @@ test('dans le quartier, une balle allume le bidon de la rue de l’auberge : il 
   expect(bidon(partie, 'bidonDeLaRue').etat).toBe('allume')
   avancer(partie, 2)
   expect(bidon(partie, 'bidonDeLaRue').etat).toBe('explose')
-  expect(partie.etat.bidons.filter((b) => b.etat === 'pose')).toHaveLength(3)
+  expect(partie.etat.bidons.filter((b) => b.etat === 'pose')).toHaveLength(Object.keys(XIGUAN.bidons!).length - 1)
   // À 14 m, le joueur n'a rien ; il passe là où le bidon se tenait.
   expect(partie.etat.vie).toBe(100)
   expect(partie.etat.journal.vagues[0]!.casses).toEqual([{ nom: 'bidonDeLaRue', cause: 'balle' }])
@@ -264,6 +266,18 @@ const surLeBidon = (partie: Partie, nom: 'A' | 'B') => {
   const j = partie.etat.joueur
   return { lacet: Math.atan2(j.x - x, j.z - z), tangage: Math.atan2(y - (j.pieds + HAUTEUR_YEUX), Math.hypot(j.x - x, j.z - z)) }
 }
+
+test('de loin, une balle qui frôle un bidon l’allume ; à bout portant ou loin de lui, non', async () => {
+  const [bx, by, bz] = XIGUAN.bidons!.bidonDeLaPlace!.centre
+  for (const [loin, ecart, attendu] of [[18, 0.9, true], [18, 2.2, false], [3, 0.9, false]] as const) {
+    const partie = await creerPartie({ decor: XIGUAN, difficulte: B, ennemis: [], ouvert: true, depart: { x: bx, z: bz + loin } })
+    partie.avancer(COMMANDES_NEUTRES)
+    const { x, z, pieds, yeux } = partie.etat.joueur
+    partie.avancer({ ...COMMANDES_NEUTRES, viser: true, tir: true, lacet: Math.atan2(x - bx, z - bz) + Math.atan2(ecart, loin), tangage: Math.atan2(by - pieds - yeux, loin) })
+    expect(partie.etat.bidons.find((b) => b.nom === 'bidonDeLaPlace')!.etat === 'allume', `${loin} m, à ${ecart} m`).toBe(attendu)
+    partie.liberer()
+  }
+})
 
 test('C29 : un bidon touché donne son signal une seconde entière, puis explose ; une autre balle ne change rien', async () => {
   const partie = await creerPartie({ decor: TERRAIN, difficulte: B, ennemis: [], ...DROIT })

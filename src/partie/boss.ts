@@ -15,8 +15,6 @@ export const BOSS = {
   parPlaque: 0.75,
   /** Les secondes de son signal : deux fois celui d'une goule. */
   signal: 0.8,
-  /** Il entre avant les dernières goules de sa vague : son escorte. */
-  escorte: 6,
 } as const
 
 /** La plaque qui couvre cette zone, frappée de ce côté : `de`, un point au sol depuis son axe ; `cap`, vers où il est tourné. */

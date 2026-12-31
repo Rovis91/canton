@@ -46,8 +46,15 @@ _Éviter_ : landmark, point d'intérêt
 
 **Halle** : le marché couvert à mezzanine, au centre du quartier. La « halle aux poissons » du quai est un autre bâtiment, toujours nommé en entier.
 
-**Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, celles du plan, qui portent l'acoustique.
+**Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, une de celles qui s'ouvrent une à une (`src/partie/xiguan.ts`, `ZONES`). Le plan a aussi les siennes, plus petites, qui portent l'acoustique.
 _Éviter_ : pour la surface d'un point d'achat (dire « carré »), pour un morceau du maillage (dire « surface marquée »)
+
+**Fermeture** : ce qui sépare deux zones : porte, volets, rue barrée, ligne de soldats, trou bouché, baie, claies. Close, fendue quand sa zone va s'ouvrir, puis ouverte. Le joueur ne la casse pas. Trois modes : **percée**, que les ennemis enfoncent à la vague de sa zone ; **barrée**, que le joueur ouvre de l'intérieur ; ou qui ne s'ouvre jamais.
+_Éviter_ : barricade (celle du joueur), cassable
+
+**Éboulement** : un pan effondré qui barre une rue pour toute la partie.
+
+**Passage à fabriquer** : un pont rompu dont le joueur refait le milieu avec du bois ; ce qui reste de chaque côté est un moignon.
 
 **Liaison** : un passage entre deux zones : une porte, un escalier, un pont, le débouché d'une rue.
 
@@ -95,12 +102,8 @@ _Éviter_ : enceinte, sono, mégaphone
 **Raison d'être** : ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, de quel temps (`docs/EPOQUE.md`).
 _Éviter_ : raison diégétique, lore
 
-**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Trois sortes : cloison fine, palissade, tas de caisses.
+**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Dans le quartier : les tas de caisses.
 _Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la pose)
-
-**Cloison fine** : le cassable le plus fragile, qui ferme une porte du plan : cassée, elle ouvre un raccourci.
-
-**Palissade** : le cassable le plus solide, en pieux, qui ferme une porte du plan.
 
 **Tas de caisses** : un cassable en terrain ouvert, dont les ennemis font le tour.
 _Éviter_ : caisse (le bloc du plan, qui ne se casse pas)
@@ -113,7 +116,7 @@ _Éviter_ : baril, tonneau
 **Câble** : la tyrolienne tendue de l'autre rive au mur de l'entrepôt, par où le joueur arrive. Le panier a le sien, qui descend à la grue du quai.
 _Éviter_ : tyrolienne (à garder pour parler au porteur), téléphérique
 
-**Panier** : le point d'achat du quartier, au pied de la grue. Il remonte dès que la commande est payée, au plus tard quand la vague commence, et la rapporte quand elle finit, avec des balles de pistolet.
+**Panier** : le point d'achat du quartier, au pied de la grue. Il remonte dès que la commande est payée, au plus tard quand la vague commence, et la rapporte quand elle finit.
 _Éviter_ : boutique, magasin
 
 **Commande au panier** : ce que le joueur demande par le panier. Elle s'écrit sur un ticket et se paie d'un coup. À ne pas confondre avec les Commandes. Ce que le panier rapporte se dit « livraison du panier » ; « livraison » seul reste la remise d'une étape au porteur.
@@ -207,7 +210,7 @@ _Éviter_ : sprinter, coureuse
 
 **Pêcheur au filet** : la goule qui reste à distance et lance un filet qui ralentit.
 
-**Boss** : l'ennemi unique de la dernière vague, le soldat aux braises.
+**Boss** : le seul ennemi de la seizième et dernière vague, le soldat aux braises. Un **séisme** l'annonce et rase les constructions du joueur.
 
 **Grappin** : le crochet que le boss lance au joueur pour le ramener peu à peu à lui ; assez de dégâts au boss font lâcher prise.
 _Éviter_ : crochet, filet (celui du pêcheur)
@@ -240,16 +243,16 @@ _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
 **Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au boss.
 
-**Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser.
+**Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
 
 **Replacement** : le retour à une place, comme une apparition, d'un ennemi bloqué, resté presque immobile sans attaquer ni attendre son tour.
 
 **Cadavre** : le corps d'un ennemi tué. Il reste, avec son volume, et fait partie du décor.
 
-**Arme payante** : une arme commandée au panier, toutes sauf le pistolet. Celle du pistolet est comptée aussi dans le quartier, où le panier la complète ; pas dans l'arène.
+**Arme payante** : une arme commandée au panier, toutes sauf le pistolet. La **paire** : un pistolet dans chaque main.
 _Éviter_ : seconde arme, arme principale, arme secondaire
 
-**Munitions lâchées** : la boîte qu'un ennemi tué laisse parfois au sol, pour le pistolet et les armes payantes portées.
+**Munitions lâchées** : la boîte qu'un ennemi tué laisse parfois au sol, dans l'arène seulement.
 _Éviter_ : loot, drop, butin
 
 **Mailloche** : le maillet du gong, qui sert aussi au corps à corps.
@@ -266,7 +269,7 @@ _Éviter_ : session, monde, simulation
 **Vague** : un groupe d'ennemis annoncé par son numéro ; elle finit quand le dernier est tué.
 _Éviter_ : round, manche, niveau
 
-**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe le **gong**, sur la place du marché.
+**Intermède** : le répit avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe la **cloche** du quai, ou le **gong** de la place.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
 **Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche.

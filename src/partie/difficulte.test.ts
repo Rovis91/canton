@@ -74,17 +74,20 @@ test('C33 : de A à C, pour chaque vague écrite, le total des points de vie des
 
 const { difficultes: QUARTIER } = DECORS.xiguan
 test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S19, S29, quartier, préréglage %s : quinze vagues écrites, de plus en plus dures et sans saut, et la partie se gagne à la dernière ; personne n’a tout acheté avant la vague 10', ([, d]) => {
-  expect([d.vagues.length, d.derniere]).toEqual([15, 15])
-  const points = d.vagues.map((_, i) => pointsDeVie(d, i + 1))
+  expect([d.vagues.length, d.derniere]).toEqual([16, 16])
+  // La seizième est le boss, seul (#122).
+  expect(d.vagues[15]).toMatchObject({ goules: 0, brutes: 0, boss: true })
+  const points = d.vagues.slice(0, 15).map((_, i) => pointsDeVie(d, i + 1))
   for (const [i, p] of points.entries()) if (i > 0) expect(p / points[i - 1]!, `vague ${i + 1}`).toBeGreaterThanOrEqual(1)
-  // Aucune ne demande plus d'une moitié de plus que la précédente.
-  for (let i = 1; i < 15; i++) expect(points[i]! / points[i - 1]!, `vague ${i + 1}`).toBeLessThan(1.5)
+  // Aucune ne demande plus d'une moitié de plus que la précédente, une fois passées les trois où l'on apprend (#113).
+  for (let i = 4; i < 15; i++) expect(points[i]! / points[i - 1]!, `vague ${i + 1}`).toBeLessThan(1.5)
   const gains = d.vagues.slice(0, 9).reduce((s, v) => s + d.prime + v.goules * d.ennemis.goule.gain + v.brutes * d.ennemis.brute.gain, d.argentDeDepart)
   const { chasse, assaut, mainsSures, cuirEpais, bricoleur } = d.prix
   expect(gains).toBeLessThan(chasse + assaut + mainsSures + cuirEpais + bricoleur)
 })
 
-test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, préréglage %s : les cinq dernières vagues ont chacune leur visage', ([, d]) => {
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, préréglage %s : les cinq dernières vagues avant le boss ont chacune leur visage', ([, tout]) => {
+  const d = { ...tout, vagues: tout.vagues.slice(0, 15) }
   const [nuee, brutes, goules, sansReprise, derniere] = d.vagues.slice(10) as [Vague, Vague, Vague, Vague, Vague]
   const part = (v: Vague) => v.brutes / (v.goules + v.brutes)
   const arrivee = (v: Vague) => (v.goules + v.brutes) * v.cadence
@@ -99,20 +102,21 @@ test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S29, quartier, pr�
   expect(derniere.brutes).toBeGreaterThan(sansReprise.brutes)
 })
 
-test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, préréglage %s : des sprinteuses dès la vague 4, des échafaudeurs dès la 6, à la place de goules ; ni le nombre d’ennemis ni l’argent d’une vague ne montent', ([, d]) => {
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('S17, quartier, préréglage %s : des sprinteuses dès la vague 4, un ou deux échafaudeurs dès la 3, à la place de goules ; ni le nombre d’ennemis ni l’argent d’une vague ne montent', ([, d]) => {
   const { goule, sprinteuse, echafaudeur } = d.ennemis
   expect(echafaudeur).toEqual(sprinteuse)
   expect(sprinteuse.vie).toBeLessThan(goule.vie)
   expect(sprinteuse.degats).toBe(goule.degats)
   const argent = (numero: number, v: Vague) => composerVague({ ...d, vagues: d.vagues.map((w, i) => (i === numero - 1 ? v : w)) }, numero).ennemis.map((e) => d.ennemis[e.type].gain).reduce((s, g) => s + g, 0)
-  for (const [i, v] of d.vagues.entries()) {
+  for (const [i, v] of d.vagues.slice(0, 15).entries()) {
     const numero = i + 1
     const vives = compte(d, numero, 'sprinteuse')
     if (numero < 4) expect(vives, `vague ${numero}`).toBe(0)
     else expect(vives, `vague ${numero}`).toBeGreaterThan(0)
     // Les échafaudeurs (#87), après elles, sauf à leur nuée : une petite part des goules, au même prix.
     const grimpeurs = compte(d, numero, 'echafaudeur')
-    if (numero < 6 || numero === 11) expect(grimpeurs, `vague ${numero}`).toBe(0)
+    if (numero < 3 || numero === 11) expect(grimpeurs, `vague ${numero}`).toBe(0)
+    else if (numero < 5) expect([1, 2], `vague ${numero}`).toContain(grimpeurs)
     else expect(grimpeurs, `vague ${numero}`).toBeGreaterThan(0)
     expect(compte(d, numero, 'goule') + vives + grimpeurs + compte(d, numero, 'pecheur') + compte(d, numero, 'chien')).toBe(v.goules)
     expect(argent(numero, v)).toBeLessThanOrEqual(argent(numero, { ...v, sprinteuses: 0, echafaudeurs: 0, chiens: 0 }))
@@ -138,9 +142,8 @@ test('#103, quartier : de clément à rude, chaque ennemi est nettement plus dur
     for (const type of ['goule', 'brute', 'pecheur'] as const) expect(dur.ennemis[type].vitesse, type).toBeGreaterThan(doux.ennemis[type].vitesse ?? TYPES[type].vitesse)
     for (const [article, prix] of Object.entries(dur.prix)) expect(prix, article).toBeGreaterThan(doux.prix[article as keyof typeof doux.prix])
     for (const piece of ['mur', 'tourelle', 'mine', 'barbele'] as const) expect(dur[piece].prix, piece).toBeGreaterThan(doux[piece].prix)
-    expect(dur.chanceMunitions).toBeLessThan(doux.chanceMunitions)
     expect(dur.prime).toBeLessThan(doux.prime)
-    for (let numero = 1; numero <= 15; numero++) expect(pointsDeVie(dur, numero), `vague ${numero}`).toBeGreaterThan(1.4 * pointsDeVie(doux, numero))
+    for (let numero = 2; numero <= 15; numero++) expect(pointsDeVie(dur, numero), `vague ${numero}`).toBeGreaterThan(1.4 * pointsDeVie(doux, numero))
   }
   // Clément garde les allures d'origine.
   for (const e of Object.values(A!.ennemis)) expect(e.vitesse).toBeUndefined()
@@ -164,10 +167,10 @@ test('le préréglage sans dégât ne change que les dégâts des ennemis', () =
   expect({ ...inoffensif, ennemis: B.ennemis }).toEqual(B)
 })
 
-test.for(Object.entries(QUARTIER) as [string, Difficulte][])('retours du 27 décembre, quartier, préréglage %s : des goules seules aux vagues 1 à 3, des brutes dès la 7 et pas avant, et une dizaine de vagues qui montent de cinq ennemis au plus', ([, d]) => {
-  for (const numero of [1, 2, 3]) expect(new Set(composerVague(d, numero).ennemis.map((e) => e.type)), `vague ${numero}`).toEqual(new Set(['goule']))
-  expect(d.vagues.map((v) => v.brutes > 0).indexOf(true)).toBe(6)
+test.for(Object.entries(QUARTIER) as [string, Difficulte][])('retours du 27 décembre, quartier, préréglage %s : des goules seules aux vagues 1 et 2, une brute dès la 3, plusieurs dès la 7 au plus tôt, et une dizaine de vagues qui montent de six ennemis au plus', ([, d]) => {
+  for (const numero of [1, 2]) expect(new Set(composerVague(d, numero).ennemis.map((e) => e.type)), `vague ${numero}`).toEqual(new Set(['goule']))
+  expect(d.vagues.slice(0, 6).map((v) => v.brutes)).toEqual([0, 0, 1, 1, 1, 1])
   const nombres = d.vagues.map((v) => v.goules + v.brutes)
-  for (let i = 1; i < 10; i++) expect(nombres[i]! - nombres[i - 1]!, `vague ${i + 1}`).toBeLessThanOrEqual(5)
+  for (let i = 1; i < 10; i++) expect(nombres[i]! - nombres[i - 1]!, `vague ${i + 1}`).toBeLessThanOrEqual(6)
 })
 

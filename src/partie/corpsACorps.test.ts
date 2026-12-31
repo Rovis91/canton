@@ -1,8 +1,8 @@
 import { afterEach, expect, test } from 'vitest'
-import { COUP } from './corpsACorps.ts'
-import type { Decor } from './decor.ts'
+import { COUP, bronze } from './corpsACorps.ts'
+import type { Decor, Volume } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES, HAUTEUR_YEUX, creerPartie, type Commandes, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 import { creerRobotJoueur } from './robots.ts'
 import { XIGUAN } from './xiguan.ts'
@@ -76,7 +76,7 @@ test('tuer au corps à corps paie comme une balle et se dit dans l’événement
 })
 
 test('dans le quartier, un coup sur le gong appelle la vague ; à côté, rien, et pendant la vague il ne fait que sonner', async () => {
-  partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong })
+  partie = await creerPartie({ decor: XIGUAN, ouvert: true, depart: devantLeGong })
   pas({}, 5)
   // Dos au gong.
   expect(pas({ frapper: true }).map((e) => e.type)).toEqual(['corpsACorps'])
@@ -90,15 +90,44 @@ test('dans le quartier, un coup sur le gong appelle la vague ; à côté, rien, 
 })
 
 test('dans le quartier, rien ne vient tant qu’on ne sonne pas : dix minutes sans toucher à rien ne changent ni la vie, ni l’argent, ni le panier', { tags: ['long'] }, async () => {
-  partie = await creerPartie({ decor: XIGUAN })
+  partie = await creerPartie({ decor: XIGUAN, ouvert: true })
   const { compteARebours, vie, argent, panier } = structuredClone(partie.etat)
   pas({}, enPas(600))
   expect(partie.etat).toMatchObject({ moment: 'intermede', vague: 0, compteARebours, vie, argent, panier, ennemis: [] })
 })
 
+/** Le regard de ces pieds vers ce point. */
+const vers = ({ x, z, pieds }: { x: number; z: number; pieds: number }, [cx, cy, cz]: readonly number[]) => ({ lacet: Math.atan2(x - cx!, z - cz!), tangage: Math.atan2(cy! - pieds - HAUTEUR_YEUX, Math.hypot(cx! - x, cz! - z)) })
+test.for([['gong', -12], ['cloche', -6]] as const)('une balle dans le bronze, de loin, sonne et appelle la vague : %s ; une rafale ne sonne qu’une fois, à côté ou derrière un mur rien', async ([nom, dz]) => {
+  const volume: Volume = XIGUAN[nom]!
+  const cible = bronze(volume, nom === 'cloche').centre
+  const ici = { x: volume.centre[0], z: volume.centre[2] + dz, pieds: 0 }
+  // La première vague est vide : elle finit aussitôt, la rafale dure encore, et la seconde ne doit pas partir.
+  const vide = { goules: 0, brutes: 0, cadence: 1 }
+  const creer = (decor: Decor = XIGUAN) => creerPartie({ decor, ouvert: true, depart: ici, seconde: 'assaut', difficulte: { ...DIFFICULTES.B, vagues: [vide, vide, vide] }, hasard: () => 0.5 })
+  const sons = (evenements: { type: string }[]) => evenements.filter((e) => e.type === 'gong' || e.type === 'vague').map((e) => e.type)
+  partie = await creer()
+  pas({}, 10)
+  const vise = vers(ici, cible)
+  // À travers le portique, sous le bronze : rien.
+  expect(sons(pas({ ...vise, tangage: vise.tangage - 0.13, tir: true }, 5))).toEqual([])
+  pas({}, 60)
+  const rafale = pas({ ...vise, tir: true }, 100)
+  expect(rafale.filter((e) => e.type === 'tir').length).toBeGreaterThan(5)
+  expect(sons(rafale)).toEqual(['gong', 'vague'])
+  expect(rafale.find((e) => e.type === 'gong')).toEqual({ type: 'gong', point: volume.centre, ...(nom === 'cloche' && { cloche: true }) })
+  // Un autre tir, plus tard, en est un autre.
+  pas({}, 200)
+  expect(sons(pas({ ...vise, tir: true }, 5))).toEqual(['gong', 'vague'])
+  partie.liberer()
+  partie = await creer({ ...XIGUAN, paves: [...XIGUAN.paves, { type: 'mur', centre: [ici.x, 2, ici.z - Math.sign(dz) * 2], taille: [3, 4, 0.2] }] })
+  pas({}, 10)
+  expect(sons(pas({ ...vise, tir: true }, 60))).toEqual([])
+})
+
 test('après une vague non plus : dix minutes de calme, puis le coup de gong ; sonner ne rapporte rien', { tags: ['long'] }, async () => {
   const vide = { goules: 0, brutes: 0, cadence: 1 }
-  partie = await creerPartie({ decor: XIGUAN, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
+  partie = await creerPartie({ decor: XIGUAN, ouvert: true, depart: devantLeGong, difficulte: { ...DIFFICULTES.B, vagues: [vide, { ...vide, goules: 1 }] } })
   const { compteARebours, argent } = partie.etat
   pas({ lacet: Math.PI, frapper: true })
   pas({}, enPas(600))
@@ -134,8 +163,8 @@ test('portée, dégâts et délai viennent de la difficulté', async () => {
 })
 
 test('le coup ne traverse pas un cassable debout, et interrompt le rechargement', async () => {
-  const [x, , z] = XIGUAN.emplacements!.cloisonDesAteliers!.centre
-  partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 1, z }, ennemis: [{ type: 'brute', x: x + 1, z }] })
+  const [x, , z] = XIGUAN.emplacements!.tasDuQuai!.centre
+  partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 1.5, z }, ennemis: [{ type: 'brute', x: x + 1.5, z }] })
   pas({ tir: true })
   pas({ recharger: true }, 5)
   expect(partie.etat.arme.recharge).toBeGreaterThan(0)
@@ -147,7 +176,7 @@ test('le coup ne traverse pas un cassable debout, et interrompt le rechargement'
 
 test('le robot économe appelle la première vague au gong', async () => {
   const robot = await creerRobotJoueur('econome', DIFFICULTES.B, 1, XIGUAN)
-  partie = await creerPartie({ decor: XIGUAN, graine: 1 })
+  partie = await creerPartie({ decor: XIGUAN, ouvert: true, graine: 1 })
   const vus: string[] = []
   for (let n = 0; n < enPas(60) && !partie.etat.vague; n++) {
     partie.avancer(robot.commandes(partie.etat))
@@ -162,7 +191,7 @@ test('de chacun de ses recoins, le campeur sonne avant une minute et demie, mêm
   for (let graine = 0; graine < XIGUAN.robots!.recoins.length; graine++) {
     // Tout lui est offert et rien ne se vend : sans patience, il commanderait sans fin.
     const robot = await creerRobotJoueur('campeur', { ...DIFFICULTES.B, prix: { ...DIFFICULTES.B.prix, chasse: 0 } }, graine, XIGUAN)
-    partie = await creerPartie({ decor: XIGUAN, graine, difficulte: { ...DIFFICULTES.B, argentDeDepart: 0 } })
+    partie = await creerPartie({ decor: XIGUAN, ouvert: true, graine, difficulte: { ...DIFFICULTES.B, argentDeDepart: 0 } })
     for (let n = 0; n < enPas(90) && !partie.etat.vague; n++) partie.avancer(robot.commandes(partie.etat))
     expect(partie.etat.vague, `recoin ${graine}`).toBe(1)
     robot.liberer()

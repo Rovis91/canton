@@ -4,17 +4,17 @@ Mis à jour le 2026-12-30. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet, chiens et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, le gong sur la place, quinze vagues et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, pêcheurs au filet, chiens et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, un quartier qui s'ouvre zone par zone, une cloche au quai et un gong sur la place, quinze vagues, un boss seul à la seizième et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
 
-Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Personne n'a joué une vague 15 entière. Rien n'est publié : la mise en ligne attend son mot.
+Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Le 30 au soir, il a joué une partie entière et rendu vingt et un retours, puis neuf autres dans la nuit, écrits dans #122 : ils sont sur `main`. Rien n'est publié : la mise en ligne attend son mot.
 
 | En cours | Issue | Qui | Reste à faire |
 |---|---|---|---|
-| Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu : les tas ne donnent plus qu'une tourelle par partie, deux avec les quatre accès ouverts ; le panier garde un maximum par commande |
-| Bidons mieux placés, quatre sortes de caisses, places de matériaux | #110 | le porteur | à juger en jeu |
+| Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu ; le panier garde un maximum par commande |
+| Bidons mieux placés, places de matériaux | #110 | le porteur | à juger en jeu |
 | Un ennemi apparaît toujours caché par un mur | #112 | le porteur | à juger en jeu |
 | Le chien, septième ennemi | #111 | le porteur | le voir et l'écouter en jouant : ses bruits n'ont été écoutés par personne, la fluidité n'est pas mesurée |
-| Ouvrir le quartier zone par zone : la structure choisie devient le jeu normal | #113 | `canton-zones` | spec, tickets, puis code, seule, une fois le chien réuni. Les bols alignés de la place s'ôtent dans ce lot ; un seul calcul de lumière, à la fin |
+| Quartier par zones et ses vingt et un retours : percées qu'on voit tomber, portes à débarrer du côté de leur barre et reconnaissables à leur affiche, barils touchés de loin, passages montrés en transparence, un seul article de munitions, trois sortes de caisses, recettes baissées, geste des deux pistolets, morts qui restent, boss seul après un séisme | #113, #122 | le porteur | à rejouer : la flèche, le rythme jusqu'à la onzième vague, la vie du boss (2 500, 5 000, 7 500), les recettes, dont la tourelle, baissée de bien plus de moitié |
 | Ramasser avec E, fabriquer sans argent et pendant les vagues, écran de l'atelier, direction des coups | #106 | le porteur | à juger en jeu : les prix en matériaux, la place de l'écran en plein combat, la lisibilité des arcs |
 | Apparition partout derrière le joueur, sang dessiné | #107 | le porteur | à juger en jeu ; lui dire que les revenants se relèvent où ils sont tombés, même près de lui |
 | Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange | #108 | le porteur | à juger en jeu : l'avant-poste reste sombre vu de la terrasse ; la fluidité n'est pas mesurée (le modèle du quartier pèse 12,2 Mo, 10,7 avant) |
@@ -70,7 +70,7 @@ En jeu :
 - Au sprint, tourner en rond permet de tenir longtemps aux premières vagues : signal d'arrêt « promenade infinie », pas rejugé depuis la sprinteuse.
 - Joueur vers (55 ; 86) : des ennemis à son contact ne le frappent pas, et repartent derrière lui.
 - Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
-- Un revenant tué dans le dos glisse parfois, jusqu'à 2,5 m, pendant qu'il se relève.
+- Un revenant qui se relève se touche là où la partie le met, parfois à 1 m de là où on le voit ; il y vient à pas posés, en 2,2 s.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
 - Une explosion s'arrête aux barreaux des rambardes, une balle passe.
 - Une explosion ne regarde que le milieu du corps : derrière un tas de 1,2 m, le joueur est épargné. À lui faire juger.

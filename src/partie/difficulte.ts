@@ -1,8 +1,6 @@
 // Les trois préréglages de difficulté (spec E2, « Préréglages de difficulté » et « Vagues ») : des tables, que le porteur compare
 // en jeu. Tout ce qui s'y trouve est valeur de sensation : les tests le lisent ici, jamais dans une copie.
 import type { ArticleAPrix } from './achats.ts'
-import { BOSS } from './boss.ts'
-import { PISTOLET } from './arme.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
 import { ACCES } from './scelles.ts'
@@ -18,7 +16,7 @@ export interface Vague {
   pecheurs?: number
   /** De même, celles qui sont des chiens (#111) : ce nombre, jamais plus, ni par le facteur ni par les accès ouverts. */
   chiens?: number
-  /** Le boss y entre avec ses dernières goules (#89). */
+  /** Le boss y vient en dernier ; au quartier, seul (#89, #122). */
   boss?: boolean
   /** Secondes entre deux apparitions. */
   cadence: number
@@ -79,7 +77,7 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, boss: { vie: 700, degats: 35, gain: 0 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, boss: { vie: 2500, degats: 35, gain: 0 } },
     vagues: [
       vague(6, 0, 2),
       vague(9, 0, 1.8),
@@ -95,7 +93,7 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 50, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
+    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 10, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
     chanceMunitions: 0.2,
     barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 100, solidite: 800 },
@@ -106,7 +104,7 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, boss: { vie: 1500, degats: 52, gain: 0 } },
+    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, boss: { vie: 5000, degats: 52, gain: 0 } },
     vagues: [
       vague(8, 0, 1.8),
       vague(12, 0, 1.5),
@@ -122,7 +120,7 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 35,
     argentDeDepart: 110,
-    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 75, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
+    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 14, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
     chanceMunitions: 0.1,
     barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 140, solidite: 900 },
@@ -133,7 +131,7 @@ export const DIFFICULTES = {
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, boss: { vie: 2200, degats: 58, gain: 0 } },
+    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, boss: { vie: 7500, degats: 58, gain: 0 } },
     vagues: [
       vague(10, 0, 1.5),
       vague(15, 0, 1.3),
@@ -149,7 +147,7 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 20,
     argentDeDepart: 100,
-    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 90, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
+    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 16, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
     chanceMunitions: 0.05,
     barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
     mur: { prix: 170, solidite: 800 },
@@ -180,12 +178,11 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const communes = remplacer(Array<TypeEnnemi>(nombre).fill('goule'), 'sprinteuse', Math.round(sprinteuses * plus))
   const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
   const petites = remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus))
-  const escorte = boss ? petites.splice(-BOSS.escorte) : []
   // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
-  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : []), ...escorte]
+  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(Math.round(brutes * plus)).fill('brute'), ...(boss ? (['boss'] as const) : [])]
   const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })
   const ennemis = types.map(ennemi)
-  // Avant le boss et son escorte, qui finissent la vague.
+  // Avant le boss, qui finit la vague.
   const milieu = boss ? types.indexOf('boss') : types.length
   const enPlus = milieu && Math.max(1, Math.round(types.length * ACCES.ennemis))
   const rang = (i: number) => Math.floor(((i + 0.5) * milieu) / enPlus)
@@ -193,17 +190,6 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   // De la fin au début : les rangs d'avant ne bougent pas.
   for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...Array.from({ length: ouverts }, () => ennemi(enPlusDe(types[rang(i)]!))))
   return { cadence, ennemis }
-}
-
-/** Trente chargeurs : au-delà, ce sont les armes payantes qui tiennent la vague. */
-const BALLES_AU_PLUS = 30 * PISTOLET.chargeur
-/**
- * Les balles de pistolet avec lesquelles le joueur doit pouvoir commencer cette vague : le panier complète sa réserve jusque-là, sans rien
- * lui faire payer (porteur, 2026-12-27). De quoi abattre toute la vague en manquant un tir sur deux, par chargeurs entiers.
- */
-export function ballesPourLaVague(difficulte: Difficulte, numero: number, ouverts = 0) {
-  const vie = composerVague(difficulte, numero, ouverts).ennemis.reduce((somme, ennemi) => somme + ennemi.vie, 0)
-  return Math.min(BALLES_AU_PLUS, Math.ceil((2 * vie) / PISTOLET.degats / PISTOLET.chargeur) * PISTOLET.chargeur)
 }
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */

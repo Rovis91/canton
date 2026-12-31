@@ -11,6 +11,8 @@ export interface Tas {
   /** Hauteur du sol dessous, et du tas au-dessus de ce sol (0 sans elle). */
   pieds: number
   haut?: number
+  /** Ce qu'il donne ; 1 sans lui. */
+  lot?: number
 }
 /**
  * Combien de tas de chaque matériau attendent dans le quartier au début de la partie ; pris, aucun ne revient (#109). Valeur de départ, à régler en jouant.
@@ -20,13 +22,14 @@ export const TAS_PAR_MATERIAU = 16
 /** Jusqu'où on prend un tas, en mètres : assez pour le fond d'une table. */
 export const PORTEE_DU_TAS = 1.6
 
-/** Les tas de la partie, au sort : tous ceux qui ont une place. Un secteur n'en reçoit un de plus que si aucun autre, moins servi, n'accepte ce matériau ; le matériau le moins accepté se place d'abord. */
+/** Les tas de la partie : les réserves de planches, puis le reste au sort : tous ceux qui ont une place. Un secteur n'en reçoit un de plus que si aucun autre, moins servi, n'accepte ce matériau ; le matériau le moins accepté se place d'abord. */
 export function repandre(places: NonNullable<Decor['materiaux']>, hasard: () => number): Tas[] {
-  const libres = Object.entries(places).map(([nom, place]) => ({ nom, ...place, sort: hasard() })).sort((a, b) => a.sort - b.sort)
+  const reserves = Object.entries(places).flatMap(([nom, { x, z, pieds, haut = 0, lot }]): Tas[] => (lot ? [{ nom, sorte: 'bois', x, z, pieds, haut, lot }] : []))
+  const libres = Object.entries(places).filter(([, { lot }]) => !lot).map(([nom, place]) => ({ nom, ...place, sort: hasard() })).sort((a, b) => a.sort - b.sort)
   const pour = (sorte: Materiau) => libres.filter(({ sortes }) => !sortes || sortes.includes(sorte))
   const combien = Object.fromEntries(MATERIAUX.map((sorte) => [sorte, pour(sorte).length]))
   const servis: Record<string, number> = {}
-  return MATERIAUX.toSorted((a, b) => combien[a]! - combien[b]!).flatMap((sorte) => {
+  return reserves.concat(MATERIAUX.toSorted((a, b) => combien[a]! - combien[b]!).flatMap((sorte) => {
     const tas: Tas[] = []
     while (tas.length < TAS_PAR_MATERIAU) {
       const place = pour(sorte).sort((a, b) => (servis[a.secteur] ?? 0) - (servis[b.secteur] ?? 0))[0]
@@ -37,5 +40,5 @@ export function repandre(places: NonNullable<Decor['materiaux']>, hasard: () => 
       tas.push({ nom, sorte, x, z, pieds, haut })
     }
     return tas
-  })
+  }))
 }

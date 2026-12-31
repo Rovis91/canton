@@ -13,9 +13,10 @@
 // qui fait autrement est refusé par une erreur, à étendre le jour où le porteur en dessine un.
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
 // que soit sa hauteur ; les bords d'étage restent ceux du plan. À revoir si les mesures de la carte (C11, C37) trouvent une sortie.
+import { PISTOLET } from './arme.ts'
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
 import objetsDuDecor from '../../outils/blender/decor/emplacements.json' with { type: 'json' }
-import { GRILLE, type Boite, type Decor, type Endroit, type Lieu, type Nature, type Pave, type Scelle, type SorteDeCassable, type Surface, type TypePave, type Volume } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Endroit, type Fermeture, type Lieu, type Nature, type Passage, type Pave, type Scelle, type SorteDeFermeture, type Surface, type TypePave, type Volume, type ZoneOuvrable } from './decor.ts'
 import { RAYON_LARGE } from './navigation.ts'
 
 export type Plan = typeof planDuPorteur
@@ -145,10 +146,10 @@ function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave
  * chaque groupe de sols du plan (ses blocs s'appellent `<groupe>_<rang>`), chaque rue et chaque pont appartient à un lieu.
  */
 export const LIEUX: Record<Lieu, string[]> = {
-  'quai et halle aux poissons': ['quai', 'depot', 'toit', 'poisson', 'street_0', 'street_1', 'street_2', 'street_3', 'street_7'],
+  'quai et halle aux poissons': ['quai', 'depot', 'toit', 'poisson', 'street_0', 'street_1', 'street_2', 'street_3', 'street_7', 'Nord'],
   'place du marché': ['place', 'resto', 'hotel', 'chambres', 'terrasse', 'street_8', 'street_9', 'street_10'],
   'cour au banian': ['cour', 'atelier', 'logis', 'etage', 'balcon', 'street_5'],
-  'marché et mezzanine': ['marche', 'mezz', 'Ouest', 'Est', 'Nord', 'street_4', 'street_6'],
+  'marché et mezzanine': ['marche', 'mezz', 'Ouest', 'Est', 'street_4', 'street_6'],
 }
 /**
  * La nature d'un sol du plan, par sa sorte.
@@ -211,8 +212,6 @@ const poteau = (id: string, x: number, z: number, cote: number, haut = SOUS_PLAN
 /** À la taille du modèle « etal-carrele » (outils/blender/decor/quartier.py), autour de son milieu. */
 const etalCarrele = (id: string, x: number, z: number) => piece(id, 'stall', [x - 1.5, 0, z - 0.55], [3, 0.92, 1.1])
 const toit = (id: string, bas: number, x: [number, number], z: [number, number]) => piece(id, 'roof', [x[0], bas, z[0]], [x[1] - x[0], PLANCHER, z[1] - z[0]])
-/** Sous un pont maçonné : une poutre le long de chaque rive, 0,5 m sous le tablier, et un pilier à mi-portée sous chacune. */
-const POUTRE = SOUS_PLANCHER - 0.5
 /** Le plancher mené jusqu'au nu extérieur du mur du bas, là où aucun mur d'étage ne le fait : le seuil d'une brèche, un bord ouvert. */
 const seuil = (id: string, x: number, z: number, large: number, long: number) => piece(id, 'wall', [x, SOUS_PLANCHER - 0.01, z], [large, PLANCHER + 0.01, long])
 
@@ -221,6 +220,17 @@ const seuil = (id: string, x: number, z: number, large: number, long: number) =>
  * et doit y passer, comme par les deux fenêtres) et son épaisseur.
  */
 const PLANCHE = { z: 54.4, large: 1.6, epaisseur: 0.12 }
+/**
+ * Les trois traversées sont tombées (#113) : il en reste un moignon de chaque côté, et le joueur refait la travée du milieu avec du bois. Ce que chaque moignon avance
+ * au-dessus du vide règle le saut : au sprint, le pont de l'auberge se franchit ; les deux autres demandent l'élan de plusieurs sauts enchaînés.
+ */
+const MOIGNON = { Nord: 0.7, Ouest: 0.6, Est: 1.6 }
+const moignons = (id: keyof typeof MOIGNON, x: [number, number], z: [number, number], enX: boolean, epaisseur = PLANCHER): Bloc[] => {
+  const long = MOIGNON[id]
+  const bout = (rang: number, dx: [number, number], dz: [number, number]) => piece(`${id}_${rang}`, 'bridge', [dx[0], ETAGE - epaisseur, dz[0]], [dx[1] - dx[0], epaisseur, dz[1] - dz[0]])
+  return enX ? [bout(0, [x[0], x[0] + long], z), bout(1, [x[1] - long, x[1]], z)] : [bout(0, x, [z[0], z[0] + long]), bout(1, x, [z[1] - long, z[1]])]
+}
+const PONTS = { Nord: { x: [57, 63], z: [32, 42] }, Ouest: { x: [31.21, 41], z: [PLANCHE.z, PLANCHE.z + PLANCHE.large] }, Est: { x: [79, 89], z: [69, 75] } } satisfies Record<string, { x: [number, number]; z: [number, number] }>
 
 /**
  * Les escaliers du plan font 5 à 8 m de large : « beaucoup trop larges, ça fait des blocs de béton » (porteur, 2026-12-26). Chacun garde
@@ -298,7 +308,13 @@ const REFAITS: Record<string, Bloc[]> = {
   rail_225: [],
   rail_226: [],
   wall_247: [murHaut('wall_247', 30.79, 41, 0.42, PLANCHE.z - 41), murHaut('wall_247_1', 30.79, PLANCHE.z + PLANCHE.large, 0.42, 59 - PLANCHE.z - PLANCHE.large)],
-  Ouest: [piece('Ouest', 'bridge', [31.21, ETAGE - PLANCHE.epaisseur, PLANCHE.z], [9.79, PLANCHE.epaisseur, PLANCHE.large])],
+  Ouest: moignons('Ouest', PONTS.Ouest.x, PONTS.Ouest.z, true, PLANCHE.epaisseur),
+  Nord: moignons('Nord', PONTS.Nord.x, PONTS.Nord.z, false),
+  Est: moignons('Est', PONTS.Est.x, PONTS.Est.z, true),
+  rail_228: [],
+  rail_229: [],
+  rail_231: [],
+  rail_232: [],
   // Le mur ouest de la mezzanine s'ouvre devant la planche et se referme sur l'ancienne ouverture du pont.
   wall_236: [murHaut('wall_236', 40.79, 42, 0.42, PLANCHE.z - 42), murHaut('wall_236_1', 40.79, PLANCHE.z + PLANCHE.large, 0.42, 67 - PLANCHE.z - PLANCHE.large)],
   // La terrasse de l'auberge : ses murs sans rien dessous deviennent des garde-corps.
@@ -348,9 +364,6 @@ const AJOUTS: Bloc[] = [
   seuil('seuil_planche', 30.79, PLANCHE.z, 0.42, PLANCHE.large),
   // Ce qui porte : les piliers de la terrasse de l'auberge.
   ...[89.3, 95.25, 101.2].flatMap((x, i) => [70.75, 76.2].map((z, k) => poteau(`post_terrasse_${i}${k}`, x, z, 0.5))),
-  // Le pont de l'auberge et le pont de l'entrepôt, maçonnés.
-  ...[69, 74.6].flatMap((z, i) => [piece(`poutre_est_${i}`, 'post', [79, POUTRE, z], [10, 0.5, 0.4]), poteau(`pilier_est_${i}`, 83.75, z - i * 0.1, 0.5, POUTRE)]),
-  ...[57, 62.6].flatMap((x, i) => [piece(`poutre_nord_${i}`, 'post', [x, POUTRE, 32], [0.4, 0.5, 10]), poteau(`pilier_nord_${i}`, x - i * 0.1, 36.75, 0.5, POUTRE)]),
   // Les plafonds : un toit plat sur les trois bâtiments sans étage, un toit sur les trois étages fermés. Chacun couvre ses murs.
   toit('toit_atelier', SOUS_PLANCHER, [5.79, 31.21], [21.79, 41.21]),
   toit('toit_resto', SOUS_PLANCHER, [8.79, 34.21], [86.79, 109.21]),
@@ -409,6 +422,7 @@ export function retoucher(plan: Plan): Plan {
   const parts = [
     ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^[A-D]_\d+$/.test(b.id) ? marche(b) : b]).flatMap(percer),
     ...AJOUTS,
+    ...EBOULEMENTS,
     ...OBJETS,
   ]
   // 1 cm plus bas que le plancher : vu d'en dessous, au-dessus d'une porte, le bandeau ne partage aucune face avec lui.
@@ -422,8 +436,6 @@ export function retoucher(plan: Plan): Plan {
   }
 }
 
-/** Une barricade du quartier : 3 m de haut, 0,4 m d'épaisseur, de la largeur de son ouverture. */
-const [HAUTEUR_BARRICADE, EPAISSEUR_BARRICADE] = [3, 0.4]
 /** Les quatre ouvertures que le robot campeur ferme, de deux pièces côte à côte, posées juste devant leur mur. Le joueur, lui, pose où il veut. */
 const EN_TRAVERS = Math.PI / 2
 const BARRAGES = {
@@ -432,25 +444,9 @@ const BARRAGES = {
   porteDuRestaurant: [{ x: 33.4, z: 96.5, lacet: EN_TRAVERS }, { x: 33.4, z: 99.5, lacet: EN_TRAVERS }],
   porteDeLaHalle: [{ x: 89.6, z: 34, lacet: EN_TRAVERS }, { x: 89.6, z: 37, lacet: EN_TRAVERS }],
 }
-const dansLEpaisseur = (de: number, a: number, marge: number): [number, number] => (de === a ? [de - marge, a + marge] : [de, a])
-/** Le volume d'une barricade, ou la surface marquée de son passage : l'ouverture grossie de `marge` dans son épaisseur. */
-const boite = ({ de, a, niveau }: { de: [number, number]; a: [number, number]; niveau: number }, marge: number, bas: number, haut: number) => ({
-  min: [dansLEpaisseur(de[0]!, a[0]!, marge)[0], niveau + bas, dansLEpaisseur(de[1]!, a[1]!, marge)[0]] as [number, number, number],
-  max: [dansLEpaisseur(de[0]!, a[0]!, marge)[1], niveau + haut, dansLEpaisseur(de[1]!, a[1]!, marge)[1]] as [number, number, number],
-})
 const volume = ({ min, max }: Boite): Volume => ({ centre: [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], taille: [max[0] - min[0], max[1] - min[1], max[2] - min[2]] })
 
-/**
- * Les cassables (spec E4, « Objets cassables » ; places proposées au porteur, question 6, décidées sans lui le 2026-12-25) :
- * deux cloisons fines et deux palissades, chacune dans une porte du plan, à la taille d'une barricade ; cassées, la carte est
- * celle du plan. Quatre tas de caisses de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : leur centre [x, z].
- */
-const FERMETURES: Record<string, { sorte: SorteDeCassable; aLEcran: string } & { de: [number, number]; a: [number, number]; niveau: number }> = {
-  cloisonDeLAuberge: { sorte: 'cloison', aLEcran: 'cloison de l’auberge', de: [89, 52], a: [89, 58], niveau: 0 },
-  cloisonDesAteliers: { sorte: 'cloison', aLEcran: 'cloison des ateliers', de: [31, 29], a: [31, 35], niveau: 0 },
-  palissadeDeLaHalle: { sorte: 'palissade', aLEcran: 'palissade de la halle aux poissons', de: [95, 23], a: [101, 23], niveau: 0 },
-  palissadeDesLogis: { sorte: 'palissade', aLEcran: 'palissade des logis', de: [31, 48], a: [31, 54], niveau: 0 },
-}
+/** Les cassables (spec E4, « Objets cassables ») : quatre tas de caisses de 2 m sur 2 m et 1,2 m de haut, en terrain ouvert : leur centre [x, z]. */
 const TAS: Record<string, { aLEcran: string; centre: [number, number] }> = {
   tasDuQuai: { aLEcran: 'caisses du quai', centre: [30, 12] },
   tasDeLaPlace: { aLEcran: 'caisses de la place', centre: [50, 100] },
@@ -480,12 +476,15 @@ const CAISSES = Object.fromEntries(
  */
 const BIDONS: Record<string, [number, number]> = {
   bidonDuQuai: [35.5, 11.5],
-  /** Devant la porte nord du marché. */
-  bidonDuMarche: [59.6, 38.9],
+  /** À côté de la porte nord du marché, hors de sa chute : elle tombe sur quatre mètres. */
+  bidonDuMarche: [53, 38.9],
   /** Entre la porte sud du marché et le gong. */
   bidonDeLaPlace: [61.5, 83.5],
   /** Où la rue croise celle du pont de l'auberge. */
   bidonDeLaRue: [82.2, 66.8],
+  /** Là où l'on se bat le plus (porteur, #113) : un de plus sur la place, un dans la cour. */
+  bidonDeLEst: [85.5, 93],
+  bidonDeLaCour: [27.5, 69],
 }
 
 /**
@@ -510,7 +509,16 @@ const MATERIAUX: Record<string, [number, number, number, number?][]> = {
   halleAuxPoissons: [[98.5, 37.5, 0], [110.5, 36.5, 0], [93.5, 26.32, 0, CARREAUX], [108.3, 31.88, 0, CARREAUX], [106.7, 26.72, 0, CARREAUX], [105.8, 31.6, 0, CARREAUX], [109.2, 27, 0, CARREAUX], [95.5, 32, 0]],
   auberge: [[106.5, 54, 0], [98, 62.5, 0], [109.35, 57.2, 0, TABLE], [109, 63.5, 0]],
   aubergeHaute: [[95.2, 48.6, ETAGE], [103.5, 63, ETAGE], [94.5, 45.65, ETAGE, TABLE], [90, 62, ETAGE]],
-  rueDeLAuberge: [[87, 46.5, 0], [107, 79, 0], [88.36, 49.4, 0, TABLE], [109.5, 71.5, 0]],
+  rueDeLAuberge: [[87, 48.5, 0], [107, 79, 0], [88.36, 49.4, 0, TABLE], [109.5, 71.5, 0]],
+}
+/**
+ * Les réserves de planches (#113), et ce que chacune donne : celle des ateliers complète la passerelle, celle du marché paie la planche, celle des logements le pont
+ * de l'auberge. La règle, tenue par zones.quartier.test.ts : avant les ateliers, tout ramasser ne paie pas la passerelle ; avec eux, si.
+ */
+const RESERVES: Record<string, [number, number, number, number]> = {
+  ateliers: [11, 33, 0, 10],
+  mezzanine: [43.5, 58.5, ETAGE, 5],
+  logements: [24.5, 50, 0, 8],
 }
 /** Les quatre accès scellés (#103), un par coin du quartier : [x, z] au bord du sol pour une porte, au milieu pour une bouche. */
 const bouche = (x: number, z: number): Scelle => ({ sorte: 'egout', volume: { centre: [x, 0.03, z], taille: [1.6, 0.06, 1.6] } })
@@ -527,9 +535,108 @@ const SCELLES: Record<string, Scelle> = {
   porteDeLaPlace: porte(96, 103, -Math.PI / 2),
 }
 
+/** Les zones (#113), dans l'ordre où elles s'ouvrent. Une rue que deux zones se partagent est coupée à ces z : là se dresse une fermeture ou un éboulement. */
+const ZONES: Record<string, ZoneOuvrable> = {
+  quai: { vague: 1, sols: { quai: null, street_0: null, street_1: null, street_3: null, street_2: [22, 25] } },
+  halle: { vague: 2, sols: { poisson: null, street_2: [25, 32], street_4: null, street_7: null, street_5: [42, 43], street_6: [42, 45] } },
+  entrepot: { vague: 3, sols: { depot: null, toit: null, Nord: null } },
+  ateliers: { vague: 4, sols: { atelier: null } },
+  marche: { vague: 5, dedans: true, sols: { marche: null, mezz: null, Ouest: null, Est: null, street_5: [43, 64], street_6: [45, 81] } },
+  logements: { vague: 6, dedans: true, sols: { logis: null, etage: null } },
+  cour: { vague: 7, sols: { cour: null, street_5: [64, 81], street_9: null } },
+  restaurant: { vague: 8, sols: { resto: null } },
+  place: { vague: 9, sols: { place: null } },
+  // On y tombe de la terrasse : sans `dedans`, qui y saute au calme n'en sortirait plus.
+  auberge: { vague: 10, dedans: true, sols: { hotel: null, street_8: null, street_10: null } },
+  // On y monte par l'escalier du canal, ou par le pont : avant l'heure si on le refait.
+  etage: { vague: 11, dedans: true, sols: { chambres: null, terrasse: null, palier: null } },
+}
+/** Une rue barrée : son épaisseur, sa hauteur ; jusqu'où un corps ne passe pas par-dessus, plus haut que tout mur. */
+const RUE = { epais: 1.6, haut: 2.8, plafond: 9 }
+const EPAISSEUR_MUR = 0.42
+/** Ce qui ferme cette ouverture, d'un coin [x, z] à l'autre, du sol au plafond ; une rue, à hauteur d'homme, et rien ne passe par-dessus. */
+const fermer = (sorte: SorteDeFermeture, entre: [string, string], cle: 'percee' | 'jamais' | string, [x0, z0]: [number, number], [x1, z1]: [number, number], [bas, haut] = [0, SOUS_PLANCHER]): Fermeture => {
+  const rue = sorte === 'rue' || sorte === 'ligne'
+  const epais = rue ? RUE.epais : EPAISSEUR_MUR
+  const bloc = (de: number, a: number): Volume => ({ centre: [(x0 + x1) / 2, (de + a) / 2, (z0 + z1) / 2], taille: [x1 - x0 || epais, a - de, z1 - z0 || epais] })
+  return { sorte, entre, ...(cle === 'percee' || cle === 'jamais' ? { mode: cle } : { mode: 'barree', cle }), volume: bloc(bas, rue ? RUE.haut : haut), ...(rue && { dessus: bloc(RUE.haut, RUE.plafond) }) }
+}
+/** Un petit trou rebouché : il se débouche du dedans. */
+const auTrou = (mur: keyof typeof TROUS, entre: [string, string], x: number, z: number): Fermeture => {
+  const { large, haut } = TROUS[mur]!
+  return fermer('bouchon', entre, entre[1], mur === 'wall_37' ? [x, z - large / 2] : [x - large / 2, z], mur === 'wall_37' ? [x, z + large / 2] : [x + large / 2, z], [0, haut])
+}
+const ETAGE_HAUT: [number, number] = [ETAGE, ETAGE + MUR_HAUT]
+/**
+ * Tout ce qui sépare deux zones. Une seule oubliée, et la zone s'atteint avant l'heure : zones.quartier.test.ts les éprouve toutes. Le troisième mot dit comment elle s'ouvre
+ * (#122) : une percée par zone, enfoncée par ceux qui y sont enfermés ; les autres se débarrent du côté de la zone nommée, là où leur barre est dessinée, ou restent là
+ * toute la partie. Une porte barrée s'ouvre depuis la zone qui vient de s'ouvrir : c'est un raccourci vers celle d'où l'on vient.
+ */
+const FERMETURES: Record<string, Fermeture> = {
+  halleNord: fermer('porte', ['quai', 'halle'], 'percee', [95, 23], [101, 23]),
+  entrepotNord: fermer('porte', ['quai', 'entrepot'], 'percee', [56, 19], [63, 19]),
+  entrepotTrou: auTrou('wall_37', ['quai', 'entrepot'], 76, 29),
+  entrepotSud: fermer('porte', ['halle', 'entrepot'], 'entrepot', [51, 32], [57, 32]),
+  ateliersNord: fermer('briques', ['quai', 'ateliers'], 'percee', [14, 22], [20, 22]),
+  ateliersTrou: auTrou('wall_22', ['quai', 'ateliers'], 8, 22),
+  ateliersEst: fermer('porte', ['halle', 'ateliers'], 'ateliers', [31, 29], [31, 35]),
+  marcheNord: fermer('porte', ['halle', 'marche'], 'percee', [55, 42], [64, 42]),
+  rueOuest: fermer('rue', ['halle', 'marche'], 'jamais', [31, 43], [41, 43]),
+  rueEst: fermer('rue', ['halle', 'marche'], 'jamais', [79, 46], [89, 46]),
+  logementsNord: fermer('bambous', ['ateliers', 'logements'], 'percee', [19, 41], [25, 41]),
+  logementsTrou: auTrou('wall_28', ['ateliers', 'logements'], 10, 41),
+  logementsEst: fermer('porte', ['marche', 'logements'], 'logements', [31, 48], [31, 54]),
+  logementsSud: fermer('porte', ['logements', 'cour'], 'cour', [20, 59], [26, 59]),
+  logementsBaie: fermer('bambous', ['logements', 'cour'], 'logements', [21, 59], [27, 59], ETAGE_HAUT),
+  marcheOuest: fermer('porte', ['marche', 'cour'], 'percee', [41, 69], [41, 75]),
+  restaurantNord: fermer('porte', ['cour', 'restaurant'], 'percee', [16, 87], [23, 87]),
+  restaurantTrou: auTrou('wall_53', ['cour', 'restaurant'], 29, 87),
+  restaurantEst: fermer('porte', ['restaurant', 'place'], 'place', [34, 95], [34, 101]),
+  rueDeLaCour: fermer('rue', ['cour', 'place'], 'jamais', [34, 81.8], [41, 81.8]),
+  passageDeLaCour: fermer('rue', ['cour', 'place'], 'jamais', [34, 81], [34, 87]),
+  marcheSud: fermer('porte', ['marche', 'place'], 'place', [56, 81], [64, 81]),
+  mezzanine: fermer('bambous', ['marche', 'place'], 'marche', [41, 81], [79, 81], ETAGE_HAUT),
+  rueDuSud: fermer('rue', ['marche', 'place'], 'percee', [79, 81.8], [89, 81.8]),
+  aubergeNord: fermer('porte', ['halle', 'auberge'], 'auberge', [96, 45], [102, 45]),
+  aubergeOuest: fermer('porte', ['marche', 'auberge'], 'percee', [89, 52], [89, 58]),
+  lignes: fermer('ligne', ['place', 'auberge'], 'auberge', [96, 81], [96, 97]),
+  palier: fermer('bambous', ['auberge', 'etage'], 'percee', [102.2, 70], [108, 70], ETAGE_HAUT),
+}
+/** Les passages à fabriquer : la travée du milieu, d'un moignon à l'autre, assez large pour une brute, et son prix en bois (la règle : materiaux.ts). */
+const travee = (id: keyof typeof PONTS, bois: number, enX: boolean, large: number, epaisseur = 0.2): Passage => {
+  const { x, z } = PONTS[id]
+  const long = (enX ? x[1] - x[0] : z[1] - z[0]) - 2 * MOIGNON[id]
+  return { bois, volume: { centre: [(x[0] + x[1]) / 2, ETAGE - epaisseur / 2, (z[0] + z[1]) / 2], taille: enX ? [long, epaisseur, large] : [large, epaisseur, long] } }
+}
+const PASSAGES: Record<string, Passage> = {
+  passerelle: travee('Nord', 14, false, 2.4),
+  planche: travee('Ouest', 5, true, PLANCHE.large, PLANCHE.epaisseur),
+  pontDeLAuberge: travee('Est', 9, true, 2.4),
+}
+/**
+ * Ce qui barre une rue pour toute la partie (#113) : le tour du marché et celui de l'entrepôt ne sont plus des boucles. Des façades couchées à l'ouest ; à l'est, les murs que l'armée a
+ * montés quand elle a fermé le quartier (#122) : entre la halle et l'entrepôt, et le long du canal, sous la terrasse de l'auberge. Ce qu'on voit, plein ;
+ * au-dessus, rien que des corps qu'on arrête, comme à une rue barrée.
+ */
+const EBOULEMENTS: Bloc[] = [
+  piece('eboulement_nord_ouest', 'wall', [31, 0, 24], [13, 2.8, 2]),
+  piece('eboulement_ouest', 'wall', [31, 0, 63], [10, 2.8, 2]),
+  piece('eboulement_cour', 'wall', [31, 0, 59], [1.6, 2.8, 4]),
+  piece('muraille_ruelle', 'wall', [76, 0, 31], [13, 3.2, 0.42]),
+  piece('muraille_terrasse', 'wall', [88.79, 0, 65.2], [0.42, SOUS_PLANCHER - 0.01, 11.6]),
+  piece('muraille_canal', 'wall', [88.79, 0, 76.8], [0.42, 3.2, 4.42]),
+  piece('muraille_sud', 'wall', [89.21, 0, 80.8], [6.79, 3.2, 0.42]),
+]
+
 const carre = (x: number, z: number, niveau = 0): Surface => ({ x: [x - GRILLE / 2, x + GRILLE / 2], z: [z - GRILLE / 2, z + GRILLE / 2], niveau })
 
 const bati = decorDuPlan(retoucher(PLAN))
+/** Au-dessus d'un éboulement qui ne monte pas au plafond : un corps n'y passe pas, une balle et le regard si. */
+const surLesEboulements = EBOULEMENTS.filter((b) => b.size[1]! < 4).map((b): Pave => ({ ...pave('mur', [b.min[0]!, b.size[1]!, b.min[2]!], [b.size[0]!, RUE.plafond - b.size[1]!, b.size[2]!]), ajoure: true }))
+/** Une travée refaite est un pont, pour le son : tant qu'elle manque, personne ne se tient à cette hauteur. */
+const surLesPonts = Object.entries(PONTS).map(([zone, { x, z }]): Endroit => ({ x, z, niveau: ETAGE, lieu: zone === 'Nord' ? 'quai et halle aux poissons' : 'marché et mezzanine', nature: 'pont', zone }))
+/** Le palier de l'escalier du canal n'est pas un sol du plan : sans lui, on n'y serait nulle part. */
+const palier: Endroit = { x: [102, 108], z: [65, 70], niveau: ETAGE, lieu: 'place du marché', nature: 'terrasse', zone: 'palier' }
 /** Le panier du câble, posé au pied de la grue sous sa flèche, et le câble qui l'y descend (dessiné seulement). */
 const panier = pave('borne', [63.1, 0, 6.2], [1, 0.8, 1])
 const cable = pave('pilier', [63.56, 0.8, 6.66], [0.08, 12.2, 0.08])
@@ -555,6 +662,21 @@ const estrade = (() => {
  * Le gong (#84), sur son portique, au milieu de l'estrade, le disque face au nord : on le voit dès la sortie du marché.
  * Ajouré : on voit à travers le portique, donc aucune goule ne naît derrière lui sous les yeux du joueur. Les balles passent aussi.
  */
+/**
+ * La cloche d'alarme du poste de l'armée, sur le quai (#113, porteur : « lancer les vagues depuis le quai ») : le gong est sur la place, fermée
+ * jusqu'à la neuvième vague. Entre les sacs de sable, tournée vers l'eau.
+ */
+const cloche = { ...pave('borne', [85.2, 0, 11.75], [0.8, 2.3, 0.4]), ajoure: true as const, lacet: Math.PI }
+/**
+ * Le pistolet du soldat mort, dans la halle, avec de quoi tenir la deuxième vague ; et le second, au restaurant, pour en avoir un dans chaque main (#113, porteur :
+ * « on récupère la première arme […] et de façon facultative une deuxième »).
+ */
+const PISTOLETS: NonNullable<Decor['pistolets']> = {
+  soldat: { x: 99.6, z: 27.4, pieds: 0, balles: 9 * PISTOLET.chargeur, depart: true },
+  restaurant: { x: 16.6, z: 103.6, pieds: 0, haut: 0.76, balles: 2 * PISTOLET.chargeur },
+}
+/** Les goules de la première vague, couchées parmi les morts du quai, à plus de 20 m de la cloche. */
+const COUCHES = [[56.5, 11.5], [50, 7.5], [57.5, 16]]
 const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.5, 0.7]), ajoure: true as const, lacet: Math.PI }
 
 /**
@@ -564,30 +686,31 @@ const gong = { ...pave('borne', [ESTRADE.x - 1.1, ESTRADE.haut, 96.05], [2.2, 3.
 export const XIGUAN: Decor = {
   nom: 'Xiguan',
   ...bati,
-  paves: [...bati.paves, ...estrade, panier, gong],
+  paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong, cloche],
+  endroits: [...bati.endroits!, ...surLesPonts, palier],
   dessin: [...bati.dessin!, ...estrade, panier, cable],
   // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
   depart: { x: 61, z: 8.5 },
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
+  cloche,
+  pistolets: PISTOLETS,
+  couches: COUCHES.map(([x, z]) => ({ x: x!, z: z! })),
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
-  // La surface marquée déborde du passage de la demi-épaisseur d'une barricade et du rayon du plus large des ennemis.
-  surfaces: {
-    ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, boite(ouverture, EPAISSEUR_BARRICADE / 2 + RAYON_LARGE, -0.5, 2)])),
-    ...Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)])),
-  },
-  emplacements: {
-    ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, ouverture]) => [nom, volume(boite(ouverture, EPAISSEUR_BARRICADE / 2, 0, HAUTEUR_BARRICADE))])),
-    ...Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, volume(tas(centre, 0, 0, HAUTEUR_TAS))])),
-  },
-  cassables: { ...Object.fromEntries(Object.entries(FERMETURES).map(([nom, { sorte }]) => [nom, sorte])), ...Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])) },
+  // La surface marquée déborde du tas du rayon du plus large des ennemis.
+  surfaces: Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)])),
+  emplacements: Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, volume(tas(centre, 0, 0, HAUTEUR_TAS))])),
+  cassables: Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])),
+  zones: ZONES,
+  fermetures: FERMETURES,
+  passages: PASSAGES,
   bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
   trous: retoucher(PLAN).parts.filter((b) => b.id.endsWith('_trou')).map(({ min, size }) => {
     const enX = size[0]! < size[2]!
     return { x: min[0]! + size[0]! / 2, z: min[2]! + size[2]! / 2, axe: enX ? ('x' as const) : ('z' as const), epaisseur: size[enX ? 0 : 2]! }
   }),
   caisses: CAISSES,
-  materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut ? { haut } : { sortes: i ? ['bois', 'ferraille'] : ['bois'] }) }]))),
+  materiaux: Object.fromEntries([...Object.entries(RESERVES).map(([secteur, [x, z, pieds, lot]]) => [`planches_${secteur}`, { x, z, pieds, secteur, lot }] as const), ...Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut ? { haut } : { sortes: i ? ['bois', 'ferraille'] : ['bois'] }) }] as const))]),
   // Au fond du restaurant, dos au mur sud (porteur, 2026-12-28 : « parce qu'en fait personne n'y va jamais »).
   atelier: { volume: { centre: [20.6, 0.475, 108.25], taille: [2.4, 0.95, 0.8], lacet: Math.PI }, carre: carre(20.6, 105.8) },
   scelles: SCELLES,
@@ -597,7 +720,7 @@ export const XIGUAN: Decor = {
   aLEcran: {
     titre: 'Xiguan',
     dans: 'le quartier',
-    emplacements: Object.fromEntries([...Object.entries(FERMETURES), ...Object.entries(TAS)].map(([nom, { aLEcran }]) => [nom, aLEcran])),
+    emplacements: Object.fromEntries(Object.entries(TAS).map(([nom, { aLEcran }]) => [nom, aLEcran])),
   },
   // Ce que les robots savent du quartier (spec E4, « Simulation de référence »). La boucle fait le tour du marché couvert par
   // les quatre rues qui le bordent. Les recoins du campeur : le côté abrité de chaque emplacement de barricade, puis le

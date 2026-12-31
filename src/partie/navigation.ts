@@ -96,8 +96,8 @@ export interface Agent {
 }
 
 export interface Navigation {
-  /** Les places où un ennemi peut apparaître, une tous les 1,5 m sur tout leur sol, étages compris, assez loin des murs pour le plus large. Une pièce posée peut en couvrir. */
-  places: readonly Point[]
+  /** Les places où un ennemi peut apparaître, une tous les 1,5 m sur tout leur sol ouvert, étages compris, assez loin des murs pour le plus large. Une pièce posée peut en couvrir. */
+  readonly places: readonly Point[]
   /** Un ennemi de plus, posé sur le maillage à cette hauteur. Une apparition refusée est une erreur, jamais un ennemi fantôme. */
   ajouter(x: number, y: number, z: number, rayon: number, vitesse: number, hauteur: number, allure?: Allure): Agent
   /** Avance tous les agents d'un pas. */
@@ -110,6 +110,11 @@ export interface Navigation {
    * `murs` : les noms de celles qu'une percée peut éviter.
    */
   refaire(posees: Record<string, Volume>, murs?: string[]): void
+  /**
+   * Ôte ces volumes du sol des ennemis, fermetures debout et passages pas encore fabriqués (#113), et refait le maillage : ce qu'ils séparent du départ
+   * n'a plus ni place d'apparition, ni passage hors du sol. Ils ne sont pas à casser : aucune percée ne les traverse. Une liste vide : tout est ouvert.
+   */
+  barrer(absents: Volume[]): void
   /**
    * Longueur du plus court chemin entre deux points, ou null s'il n'y en a pas de complet.
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes. Sans allure dite, au sol seulement.
@@ -180,7 +185,7 @@ const reliefs = new WeakMap<Pave[], ReturnType<typeof allocHeightfield>>()
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
  * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse ; `posees[i]` porte l'aire `numeros[i]`.
  * 62 surfaces au plus dans le décor : l'aire tient sur 6 bits, 0 et 63 sont prises.
- * `bidons` : le sol dessous n'est pas praticable, même après l'explosion.
+ * `bidons` : le sol dessous n'est pas praticable, même après l'explosion ; de même sous une fermeture, ou sur un passage qui n'existe pas encore.
  * `passages` rend les passages hors du sol, cherchés sur le maillage qui ne les a pas encore.
  */
 function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], numeros: number[] = [], bois: (Volume | undefined)[] = [], bidons: Volume[] = [], passages: (sol: NavMesh) => Lien[] = () => []): { maillage: NavMesh; liens: Lien[] } {
@@ -236,7 +241,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], numero
     filterLowHangingWalkableObstacles(ctx, rc.walkableClimb, champ)
     filterLedgeSpans(ctx, rc.walkableHeight, rc.walkableClimb, champ)
     filterWalkableLowHeightSpans(ctx, rc.walkableHeight, champ)
-    if (posees.length) {
+    if (posees.length || bidons.length) {
       reliefs.set(paves, champ)
       garde = true
     }
@@ -386,23 +391,32 @@ interface Maillage {
   inscrites?: Set<string>
 }
 
-/** `duDecor` : les passages du décor, déjà cherchés ; un décor n'en change pas, seules les pièces posées en ferment ou en ajoutent. */
-function mailler(decor: Decor, posees: Record<string, Volume> = {}, murs: string[] = [], duDecor?: Lien[]): Maillage {
-  const { paves, surfaces = {}, emplacements = {}, bidons = {} } = decor
+const sols = new WeakMap<Decor, Pave[]>()
+/** Les pavés où l'on marche, passages à fabriquer compris ; la même liste à chaque appel, `reliefs` s'y fie. */
+function marcher(decor: Decor): Pave[] {
+  if (!decor.passages) return decor.paves
+  if (!sols.has(decor)) sols.set(decor, [...decor.paves, ...Object.values(decor.passages).map(({ volume: { centre, taille } }): Pave => ({ type: 'dalle', centre, taille }))])
+  return sols.get(decor)!
+}
+
+/** `duDecor` : les passages du décor, déjà cherchés, tout ouvert ; les pièces posées en ferment ou en ajoutent, et `absents` (`Navigation.barrer`) en ferme. */
+function mailler(decor: Decor, posees: Record<string, Volume> = {}, murs: string[] = [], duDecor?: Lien[], absents: Volume[] = []): Maillage {
+  const paves = marcher(decor)
+  const { surfaces = {}, emplacements = {}, bidons = {} } = decor
   const noms = Object.keys(surfaces)
   const numeros = numeroter(Object.values(posees), Object.keys(posees).map((nom) => murs.includes(nom)), noms.length + 1)
   /** La surface qui porte ce numéro ici : parmi les pièces qui le partagent, la plus proche. */
   const surfaceEn = (aire: number, centre: Point) =>
     noms[aire - 1] ?? Object.entries(posees).filter((_, i) => numeros[i] === aire).map(([nom, volume]) => ({ nom, loin: distanceAuVolume(centre, volume) })).sort((a, b) => a.loin - b.loin)[0]?.nom
   let places: Point[] = []
-  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), numeros, noms.map((nom) => emplacements[nom]), Object.values(bidons), (sans) => {
+  const { maillage, liens } = generer(paves, Object.values(surfaces), Object.values(posees), numeros, noms.map((nom) => emplacements[nom]), [...Object.values(bidons), ...absents], (sans) => {
     const { bords, serres, sol, places: trouvees } = borner(sans, decor)
     places = trouvees
     const pieces = Object.values(posees)
     // Un cassable debout ferme les passages qui le traversent, et se grimpe comme une pièce posée.
     const dresses = Object.values(emplacements)
     duDecor ??= [...chercherLiens(bords, [...paves, ...dresses], sol, ['saut']), ...chercherLiens([...bords, ...serres], [...paves, ...dresses], sol, ['grimpe']), ...chercherLiens(dresses.flatMap(bordsDUnePiece), [...paves, ...dresses], sol, ['grimpe']), ...liensDesTrous(decor.trous, sol)]
-    return [...duDecor.filter((l) => resteLibre(l, pieces)), ...(pieces.length ? chercherLiens(pieces.flatMap(bordsDUnePiece), [...paves, ...dresses, ...pieces], sol, ['grimpe']) : [])]
+    return [...duDecor.filter((l) => resteLibre(l, pieces) && (!absents.length || (resteLibre(l, absents) && sol(l.de) && sol(l.vers)))), ...(pieces.length ? chercherLiens(pieces.flatMap(bordsDUnePiece), [...paves, ...dresses, ...pieces], sol, ['grimpe']) : [])]
   })
   const polygones: Maillage['polygones'] = []
   const tuile = maillage.getTile(0) // le maillage tient en une seule tuile
@@ -474,18 +488,28 @@ function glisser(ici: Point, { de, vers }: Lien, vitesse: number) {
 }
 
 let recastPret: Promise<void> | undefined
-// Un maillage par décor, calculé une fois et gardé pour toute la durée du programme : les parties n'en créent que le groupe de navigation.
-const maillages = new WeakMap<Decor, Maillage>()
+// Un maillage par décor et par état de ses fermetures, calculé une fois et gardé pour toute la durée du programme : les parties n'en créent que le groupe de navigation.
+const maillages = new WeakMap<Decor, Map<string, Maillage>>()
+function duDecor(decor: Decor, absents: Volume[] = []): Maillage {
+  if (!maillages.has(decor)) maillages.set(decor, new Map())
+  const faits = maillages.get(decor)!
+  const cle = absents.map(({ centre }) => centre.join()).sort().join(' ')
+  if (!faits.has(cle)) faits.set(cle, absents.length ? mailler(decor, {}, [], duDecor(decor).liens, absents) : mailler(decor))
+  return faits.get(cle)!
+}
 
 export async function creerNavigation(decor: Decor): Promise<Navigation> {
   await (recastPret ??= init())
-  if (!maillages.has(decor)) maillages.set(decor, mailler(decor))
-  let partage = maillages.get(decor)!
+  /** Celui du décor tel qu'il est ouvert, sans pièce posée ; et celui de cette partie. */
+  let base = duDecor(decor)
+  let partage = base
+  let absents: Volume[] = []
   let { maillage, requete, polygones } = partage
   let surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
   const fermees = new Set<string>()
   /** Les surfaces que `fermer` connaît : celles du décor, puis les barricades posées. */
   let posees: string[] = []
+  let volumes: Record<string, Volume> = {}
   let murs: string[] = []
   // Trois filtres par allure : le détour refuse les surfaces fermées, le deuxième les traverse, le dernier les traverse aussi, les murs en dernier.
   const filtrer = (drapeaux: number, exclus = 0) => {
@@ -534,7 +558,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   /** Libère le maillage propre à cette partie, s'il y en a un : celui du décor est gardé pour les suivantes. */
   const liberer = () => {
     groupe.destroy()
-    if (partage === maillages.get(decor)) return
+    if (partage === base) return
     requete.destroy()
     maillage.destroy()
   }
@@ -576,8 +600,24 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     return success ? point : null
   }
 
+  function refaire() {
+    const entrer = [...vivants].map((passer) => passer())
+    liberer()
+    base = duDecor(decor, absents)
+    partage = posees.length ? mailler(decor, volumes, murs, duDecor(decor).liens, absents) : base
+    ;({ maillage, requete, polygones } = partage)
+    surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
+    groupe = grouper()
+    partants.clear()
+    partage.inscrites = undefined
+    changements++
+    for (const e of entrer) e()
+  }
+
   return {
-    places: partage.places,
+    get places() {
+      return base.places
+    },
     sol(ou, demiBoite, aTravers = false) {
       inscrire()
       const { success, point } = requete.findClosestPoint(ou, { filter: aTravers ? ALLURES.marche.traverse : detour, halfExtents: demiBoite })
@@ -788,22 +828,17 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       partage.inscrites = undefined
       changements++
     },
-    refaire(volumes, mursPoses = []) {
-      const entrer = [...vivants].map((passer) => passer())
-      liberer()
+    refaire(pieces, mursPoses = []) {
       for (const nom of posees) fermees.delete(nom)
-      posees = Object.keys(volumes)
+      volumes = pieces
+      posees = Object.keys(pieces)
       murs = mursPoses
       for (const nom of posees) fermees.add(nom)
-      const duDecor = maillages.get(decor)!
-      partage = posees.length ? mailler(decor, volumes, murs, duDecor.liens) : duDecor
-      ;({ maillage, requete, polygones } = partage)
-      surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
-      groupe = grouper()
-      partants.clear()
-      partage.inscrites = undefined
-      changements++
-      for (const e of entrer) e()
+      refaire()
+    },
+    barrer(ceux) {
+      absents = ceux
+      refaire()
     },
     chemin: (de, vers, aTravers = false, allure = 'marche') => trajet(de, vers, ALLURES[allure][aTravers ? 'traverse' : 'detour'])?.longueur ?? null,
     trajet: (de, vers, allure = 'marche') => trajet(de, vers, ALLURES[allure].detour)?.points ?? null,

@@ -4,10 +4,10 @@
 import * as THREE from 'three'
 import { type Decor, type Pave, type SorteDeCassable, type TypePave, type Volume } from '../partie/decor.ts'
 import { TYPES, type TypeEnnemi } from '../partie/ennemis.ts'
-import type { NomArme } from '../partie/arme.ts'
+import { armeEnMain, type NomArme } from '../partie/arme.ts'
 import { FILET } from '../partie/filet.ts'
 import { PAS } from '../partie/pas.ts'
-import { type Etat } from '../partie/partie.ts'
+import { SEISME, type Etat } from '../partie/partie.ts'
 import { COCKTAIL } from '../grenade/grenade.ts'
 import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
@@ -245,7 +245,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const arme = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.13, 0.4), new THREE.MeshLambertMaterial({ color: 0x33383c }))
   arme.position.set(0.2, -0.2, -0.45)
   camera.add(arme)
-  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4] }
+  let armeTenue = false
+  const PROPORTIONS: Record<NomArme, [number, number, number]> = { pistolet: [1, 1, 1], paire: [1, 1, 1], chasse: [1.5, 1, 1.5], assaut: [1, 1.3, 1.8], sulfateuse: [1.6, 1.6, 2.4] }
 
   // Le corps à corps : une mailloche qui balaie la vue de droite à gauche, le temps du geste.
   const mailloche = new THREE.Group()
@@ -264,6 +265,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const gong = new THREE.Group()
   let finDuGong = 0
   const DUREE_GONG = 2500
+  let finDuSeisme = 0
   const disque = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 28), new THREE.MeshBasicMaterial({ color: 0x9c7434 }))
   if (decor.gong) {
     const { centre: [x, y, z], taille: [l, h] } = decor.gong
@@ -321,6 +323,19 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const formeCercle = new THREE.BoxGeometry(0.84, 0.12, 0.84).translate(0, 0.25, 0)
   const matieresDesTas = Object.fromEntries(Object.entries({ bois: 0x8a6a3c, ferraille: 0x6f757a, poudre: 0x2c2a2a }).map(([sorte, color]) => [sorte, new THREE.MeshBasicMaterial({ color })]))
   const [matiereEtabli, matiereScelle, matiereDescelle] = [0x5a4a30, 0x4a4038, 0x0c0a08].map((color) => new THREE.MeshBasicMaterial({ color }))
+  // Le secours des zones : ce qui ferme, un bloc, plus sombre quand il est fendu, ôté une fois tombé ; une travée refaite ; la cloche. Et les pistolets à prendre.
+  const boite = ({ centre, taille, lacet = 0 }: Volume, color: number) => {
+    const bloc = new THREE.Mesh(formeCaisse, new THREE.MeshLambertMaterial({ color }))
+    bloc.position.set(...centre)
+    bloc.scale.set(...taille)
+    bloc.rotation.y = lacet
+    scene.add(bloc)
+    return bloc
+  }
+  const fermetures = Object.entries(decor.fermetures ?? {}).map(([nom, { volume }]) => [nom, boite(volume, 0x7a6a4c)] as const)
+  const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume }]) => [nom, boite(volume, 0x8a6a3c)] as const)
+  const cloche = decor.cloche && boite(decor.cloche, 0x9c7434)
+  const pistolets = Object.entries(decor.pistolets ?? {}).map(([nom, { x, z, pieds, haut = 0 }]) => [nom, boite({ centre: [x, pieds + haut + 0.06, z], taille: [0.3, 0.12, 0.2] }, 0xe08a2c)] as const)
   const tas: THREE.Mesh[] = []
   const scelles: THREE.Mesh[] = []
   const etabli = new THREE.Mesh(formeCaisse, matiereEtabli).add(new THREE.Mesh(new THREE.BoxGeometry(1.01, 0.1, 1.01), interaction))
@@ -413,12 +428,16 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     /** Le geste du corps à corps dure encore : les deux mains sont à la mailloche, l'arme à feu ne se voit pas. */
     coupEnCours: () => performance.now() < finDuCoup,
     /** Le gong vient d'être frappé : son disque se balance. */
+    /** La terre tremble (#122) : l'image avec, de moins en moins. */
+    trembler() {
+      finDuSeisme = performance.now() + 1000 * SEISME
+    },
     sonner() {
       finDuGong = performance.now() + DUREE_GONG
     },
     /** L'arme en main, montrée ou non ; un module qui l'habille le lit dans `ImageDuJeu.mains`. */
     montrerArme(oui: boolean) {
-      arme.visible = oui && !remplacees.has('arme')
+      arme.visible = oui && armeTenue && !remplacees.has('arme')
     },
     /** Efface les impacts et le souffle de la partie d'avant. */
     nettoyer() {
@@ -566,6 +585,14 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         mobile.rotation.y = lacet
         mobile.material = ouverte ? matiereOuverte! : matiereCaisse!
       }
+      for (const [nom, bloc] of fermetures) {
+        const lue = etat.ouvertures.fermetures.find((f) => f.nom === nom)
+        bloc.visible = !remplacees.has('zones') && lue?.etat !== 'ouverte'
+        bloc.material.color.set(lue?.etat === 'fendue' ? 0x4e4433 : 0x7a6a4c)
+      }
+      for (const [nom, bloc] of passages) bloc.visible = !remplacees.has('zones') && etat.ouvertures.passages.some((p) => p.nom === nom && p.fait)
+      if (cloche) cloche.visible = !remplacees.has('zones')
+      for (const [nom, bloc] of pistolets) bloc.visible = !remplacees.has('pistolets') && etat.pistolets.some((p) => p.nom === nom)
       etabli.visible = !remplacees.has('atelier')
       for (let i = 0; !remplacees.has('materiaux') && i < Math.max(tas.length, etat.materiaux.length); i++) {
         const mobile = (tas[i] ??= scene.add(new THREE.Mesh(formeTas).add(new THREE.Mesh(formeCercle, interaction))).children.at(-1) as THREE.Mesh)
@@ -614,12 +641,20 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
         mobile.position.set(feu.x, feu.pieds, feu.z)
         mobile.scale.set(feu.rayon, (0.6 + 0.9 * Math.min(1, feu.reste * 4)) * (1 + 0.12 * Math.sin(etat.pas * 0.7 + i)), feu.rayon)
       }
-      const proportions = PROPORTIONS[etat.arme.portees[etat.arme.enMain]!.nom]
+      armeTenue = armeEnMain(etat.arme) !== null
+      const proportions = PROPORTIONS[armeEnMain(etat.arme) ?? 'pistolet']
       arme.scale.set(...proportions)
       arme.position.z = -0.45 - (proportions[2] - 1) * 0.2
       camera.position.set(x, pieds + avant.joueur.yeux + (etat.joueur.yeux - avant.joueur.yeux) * part - (vue.baisse ?? 0), z)
       // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
       camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, vue.roulis ?? 0)
+      const seisme = Math.max(0, (finDuSeisme - maintenant) / (1000 * SEISME)) ** 0.7
+      if (seisme) {
+        const t = maintenant / 1000
+        camera.position.y += 0.07 * seisme * Math.sin(t * 47)
+        camera.position.x += 0.05 * seisme * Math.sin(t * 39 + 1)
+        camera.rotation.z += 0.022 * seisme * Math.sin(t * 31)
+      }
       camera.fov += ((etat.arme.vise ? CHAMP_VISEE : CHAMP) - camera.fov) * lissage
       arme.position.y += ((etat.arme.recharge > 0 ? -0.7 : -0.2) - arme.position.y) * lissage
       camera.updateProjectionMatrix()

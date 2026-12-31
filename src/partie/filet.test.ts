@@ -108,7 +108,7 @@ test('dans une ruelle où l’on ne se croise pas, il ne retient pas les goules 
 
 test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la vague finit', { tags: ['long'] }, async () => {
   const essai: Difficulte = { ...B, vagues: [{ goules: 12, pecheurs: 6, brutes: 0, cadence: 0.2 }] }
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: essai, depart: { x: 60, z: 60 } })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: essai, depart: { x: 60, z: 60 } })
   let auPlus = 0
   const vus = new Set<number>()
   for (let n = 0; n < 60 / PAS && !(partie.etat.vague === 1 && partie.etat.moment === 'intermede'); n++) {
@@ -126,7 +126,7 @@ test('quartier : des pêcheurs dès la vague 8, après l’échafaudeur, à la p
   for (const d of Object.values(DECORS.xiguan.difficultes)) {
     // Au contact, c'est une goule ; seule son allure est à lui.
     expect({ ...d.ennemis.pecheur, vitesse: 0 }).toEqual({ ...d.ennemis.goule, vitesse: 0 })
-    for (const [rang, vague] of d.vagues.entries()) {
+    for (const [rang, vague] of d.vagues.slice(0, 15).entries()) {
       const compte = (difficulte: Difficulte, type: string) => composerVague(difficulte, rang + 1).ennemis.filter((e) => e.type === type).length
       const sans = { ...d, vagues: d.vagues.map((v) => ({ ...v, pecheurs: 0 })) }
       expect(compte(d, 'pecheur') > 0, `vague ${rang + 1}`).toBe(rang >= 7 && rang !== 10)

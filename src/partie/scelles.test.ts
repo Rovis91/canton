@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { OUVERTURE } from './caisses.ts'
 import { MATERIAUX } from './decor.ts'
 import { DECORS } from './decors.ts'
-import { ballesPourLaVague, composerVague, sansDegat } from './difficulte.ts'
+import { composerVague, sansDegat } from './difficulte.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
 import { enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
@@ -16,8 +16,14 @@ const { A, B, C } = DECORS.xiguan.difficultes
 const SCELLES = Object.entries(XIGUAN.scelles!)
 const DUREE = enPas(OUVERTURE.duree)
 const E = { interagir: true }
+/** Il regarde l'accès le plus proche. */
+const versLAcces = ({ etat: { joueur: { x, z, pieds, yeux } } }: Partie) => {
+  const [[dx, dy, dz]] = SCELLES.map(([, { volume: { centre } }]) => [centre[0] - x, centre[1] - pieds - yeux, centre[2] - z] as const).sort((a, b) => Math.hypot(...a) - Math.hypot(...b)) as [readonly [number, number, number]]
+  return { lacet: Math.atan2(-dx, -dz), tangage: Math.atan2(dy, Math.hypot(dx, dz)) }
+}
 const jouer = (partie: Partie, pas: number, commandes: Partial<Commandes> = {}) => {
   const vus: Evenement[] = []
+  commandes = { ...versLAcces(partie), ...commandes }
   for (let n = 0; n < pas; n++) {
     partie.avancer({ ...COMMANDES_NEUTRES, ...commandes })
     vus.push(...partie.etat.evenements)
@@ -30,7 +36,7 @@ const devant = (nom: string, recul = 1) => {
   return { x: centre[0] + recul * Math.sin(lacet), z: centre[2] + recul * Math.cos(lacet) }
 }
 /** Une partie qu'aucun coup n'arrête, le joueur devant cet accès. */
-const a = (nom: string, options: Options = {}) => creerPartie({ decor: XIGUAN, difficulte: sansDegat({ ...B, vagues: [{ goules: 20, brutes: 0, cadence: 0.1 }, ...B.vagues.slice(1)] }), depart: devant(nom), ...options })
+const a = (nom: string, options: Options = {}) => creerPartie({ decor: XIGUAN, ouvert: true, difficulte: sansDegat({ ...B, vagues: [{ goules: 20, brutes: 0, cadence: 0.1 }, ...B.vagues.slice(1)] }), depart: devant(nom), ...options })
 
 test.each(SCELLES.map(([nom]) => nom))('%s : E tenue trois secondes l’ouvre, une fois pour toutes, et donne aussitôt des matériaux', async (nom) => {
   const partie = await a(nom)
@@ -66,6 +72,9 @@ test('pendant une vague, un accès ne s’ouvre pas ; une porte non plus par der
   const dos = await a('egoutDuQuai', { depart: devant('egoutDuQuai', -1.5) })
   jouer(dos, 5)
   expect(dos.etat.scelleDevant).toBe('egoutDuQuai')
+  // Dessus, mais le nez en l'air : rien ne s'affiche.
+  jouer(dos, 2, { tangage: 0.8 })
+  expect(dos.etat.scelleDevant).toBeNull()
   dos.liberer()
   const { devant: aPortee } = creerAcces(XIGUAN.scelles)
   for (const [nom, { sorte }] of SCELLES) {
@@ -74,13 +83,13 @@ test('pendant une vague, un accès ne s’ouvre pas ; une porte non plus par der
   }
 })
 
-test('chaque accès ouvert ajoute un dixième d’ennemis, un au moins, comme ceux de la vague ; ceux d’avant gardent leur ordre', () => {
+test('chaque accès ouvert ajoute un dixième d’ennemis, un au moins, comme ceux de la vague, sauf quand le boss vient seul ; ceux d’avant gardent leur ordre', () => {
   for (const difficulte of [A, B, C])
     for (let numero = 1; numero <= 17; numero++) {
       const avant = composerVague(difficulte, numero).ennemis
       for (const ouverts of [1, 4]) {
         const { ennemis } = composerVague(difficulte, numero, ouverts)
-        expect(ennemis).toHaveLength(avant.length + ouverts * Math.max(1, Math.round(avant.length * 0.1)))
+        expect(ennemis).toHaveLength(avant.length + (avant[0]!.type === 'boss' ? 0 : ouverts * Math.max(1, Math.round(avant.length * 0.1))))
         // Ceux d'avant s'y retrouvent, dans l'ordre ; les autres sont à leur image, jamais un boss de plus.
         let suivis = 0
         for (const e of ennemis) if (avant[suivis] && e.type === avant[suivis]!.type && e.vie === avant[suivis]!.vie) suivis++
@@ -90,10 +99,8 @@ test('chaque accès ouvert ajoute un dixième d’ennemis, un au moins, comme ce
         // Le boss et son escorte ferment toujours la vague.
         const fin = avant.findIndex((e) => e.type === 'boss')
         if (fin >= 0) expect(ennemis.slice(fin - avant.length)).toEqual(avant.slice(fin))
-        expect(ballesPourLaVague(difficulte, numero, ouverts)).toBeGreaterThanOrEqual(ballesPourLaVague(difficulte, numero))
       }
     }
-  expect(ballesPourLaVague(B, 1, 4)).toBeGreaterThan(ballesPourLaVague(B, 1))
 })
 
 test('l’accès ouvert, la vague suivante compte ses ennemis de plus ; ils arrivent comme les autres, loin de lui aussi', async () => {
@@ -115,7 +122,7 @@ test('l’accès ouvert, la vague suivante compte ses ennemis de plus ; ils arri
 
 test('le score : les points de chaque ennemi tué et de chaque vague finie, multipliés par les accès ouverts à ce moment-là', async () => {
   const vagues = [{ goules: 0, brutes: 0, cadence: 1 }, { goules: 0, brutes: 0, cadence: 1 }, ...B.vagues.slice(2)]
-  const partie = await creerPartie({ decor: XIGUAN, difficulte: { ...B, vagues }, depart: devant('egoutDuQuai') })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: { ...B, vagues }, depart: devant('egoutDuQuai') })
   const { etat } = partie
   jouer(partie, 30, { ecourter: true })
   expect([etat.vague, etat.moment, etat.score]).toEqual([1, 'intermede', POINTS.vague])
@@ -146,27 +153,4 @@ test('un accès scellé ne gêne pas la pose : plus rien n’en sort', async () 
     expect(viserLaPose(physique, XIGUAN, { x: x + 1, z, pieds: 0 }, { lacet: 0, tangage: 0 }, 1.65, { lacet: 0, sorte: 'mine', ou: { x, z } }).refus, nom).toBeNull()
   }
   physique.liberer()
-})
-
-test('les balles suivent les ennemis en plus, que l’accès s’ouvre avant ou après le passage au panier', async () => {
-  const difficulte = { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, { goules: 30, brutes: 0, cadence: 1 }, ...B.vagues.slice(2)] }
-  const auPanier = { x: XIGUAN.depart.x, z: XIGUAN.depart.z }
-  for (const ordre of [['panier', 'acces'], ['acces', 'panier']]) {
-    const partie = await creerPartie({ decor: XIGUAN, difficulte, depart: devant('egoutDuQuai', 0.5) })
-    const { etat } = partie
-    jouer(partie, 30, { ecourter: true })
-    // Il est mis à chaque endroit, le temps d'y faire ce qu'il a à y faire.
-    let ou = { ...etat.joueur }
-    Object.defineProperty(etat, 'joueur', { get: () => ou, set() {} })
-    for (const lieu of ordre) {
-      ou = { ...ou, ...(lieu === 'panier' ? auPanier : devant('egoutDuQuai', 0.5)) }
-      jouer(partie, DUREE + 1, E)
-    }
-    expect(etat.scelles.filter((s) => s.ouvert), ordre.join()).toHaveLength(1)
-    expect(etat.panier.balles).toBe(false)
-    const plancher = ballesPourLaVague(difficulte, 2, 1)
-    expect(plancher).toBeGreaterThan(ballesPourLaVague(difficulte, 2))
-    expect(etat.arme.portees[0]!.reserve, ordre.join()).toBe(plancher)
-    partie.liberer()
-  }
 })

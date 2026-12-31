@@ -1,5 +1,6 @@
 // Les morts sales : ce que chaque arme fait d'un corps, les membres qu'il perd, son ventre ouvert, et comment il se coupe. Le corps se fend une fois, au chargement, à chaque
 // endroit où il peut se couper ; à la mort, seules ses attaches aux os changent. Essayé avec les vrais corps : outils/goules-jeu.test.ts.
+import { armeEnMain } from '../partie/arme.ts'
 import * as THREE from 'three'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import type { Triplet } from './chute.ts'
@@ -18,7 +19,7 @@ export type Facon = 'balle' | 'charge' | 'rafale' | 'souffle' | 'coup' | 'feu'
 export function facon({ cause, point }: Mort, { arme, joueur }: Pick<Etat, 'arme' | 'joueur'>): Facon {
   if (cause === 'explosion') return 'souffle'
   if (cause === 'coup' || cause === 'feu') return cause
-  const { nom } = arme.portees[arme.enMain]!
+  const nom = armeEnMain(arme)
   if (cause === 'balle' && nom === 'sulfateuse') return 'rafale'
   return cause === 'balle' && nom === 'chasse' && Math.hypot(joueur.x - point[0], joueur.pieds - point[1], joueur.z - point[2]) <= DE_PRES ? 'charge' : 'balle'
 }

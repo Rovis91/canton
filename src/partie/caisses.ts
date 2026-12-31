@@ -2,6 +2,7 @@
 import { MEME_NIVEAU, distanceAuVolume, type Decor, type Volume } from './decor.ts'
 import { creerHasard, enPas } from './pas.ts'
 
+/** Trois sortes de caisses à l'œil : munitions, soins, explosifs ; celle des explosifs contient des grenades ou une mine, vues une fois ouverte (porteur, 2026-12-30). */
 export type Contenu = 'munitions' | 'grenades' | 'soins' | 'mine'
 /** Ce qu'une caisse contient : une part des réserves et des balles de pistolet (partie.ts), des grenades, des points de vie, une mine. Valeurs de départ, à régler en jouant. */
 export const CONTENUS: Record<Contenu, number> = { munitions: 1, grenades: 1, soins: 40, mine: 1 }

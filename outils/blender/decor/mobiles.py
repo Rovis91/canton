@@ -8,6 +8,7 @@ from objets import FICHES as F1, eclat, panier
 from objets_maison import paquet
 from objets_rue import FICHES as F2, OBJETS as RUE, debout, latte, tas
 from objets_atome import AIGUILLES
+from objets_zones import AUTRES, FERMETURES, FICHES_MOBILES
 from recolte import FICHES as FICHES_RECOLTE, OBJETS as RECOLTE, VUES as VUES_RECOLTE
 from vigie import OBJETS as VIGIE
 
@@ -299,9 +300,9 @@ def munitions(d):
     return o
 
 
-# Les caisses scellées des anciens postes (#90, #110) : une silhouette par contenu, toutes dans 1,1 × 0,6 × 0,6 m, l'ouverture vers +z. Chacune a quatre
+# Les caisses scellées des anciens postes (#90, #110) : trois silhouettes, munitions, soins, explosifs, toutes dans 1,1 × 0,6 × 0,6 m, l'ouverture vers +z. Chacune a quatre
 # modèles dans le même repère, sauf le couvercle, autour de sa charnière (CHARNIERE_CAISSE) : le jeu le lève, ôte les scellés quand elle s'ouvre, et le
-# contenu quand on l'a pris. Orange, comme tout ce qui sert (#108) ; ni signe ni texte : la forme dit ce qu'il y a dedans.
+# contenu quand on l'a pris. Orange, comme tout ce qui sert (#108) ; ni signe ni texte : la forme dit ce qu'il y a dedans. La mine se couche dans la caisse à grenades (src/objets/mobiles.ts).
 CHARNIERE_CAISSE = (0, 0.485, -0.275)
 _CX, _CH, _CZ = 0.525, 0.485, 0.275
 _CUBES = (-0.29, 0.29)                                       # les deux caisses à grenades, jumelles
@@ -499,45 +500,6 @@ def soins_contenu(d):
     return o
 
 
-def caisse_mine(d):
-    """L'étui plat, porté par deux billots qui le tiennent loin du sol : on y passe la main dessous, on ne le traîne pas."""
-    o = Objet('caisse-mine', d, 0.25)
-    b, f = _bois_d_armee(o)
-    _cotes(b, _CX, 0.27, _CH, 2)
-    for s in (-1, 1):
-        b.avec(teinte='brun', ton=0.34).bloc(s * 0.36 - 0.07, s * 0.36 + 0.07, 0, 0.268, -0.22, 0.22, 0.012, 'frgdh', pas=1)
-        for z in (-1, 1):
-            f.boite(*sorted((s * _CX - s * 0.09, s * (_CX + 0.004))), 0.27, _CH, *sorted((z * _CZ, z * (_CZ + 0.005))), 'frgdhb')
-    _poignee(b, f, _CX + 0.004, 0.43)
-    _paille(o, _CX - 0.022, 0.31)
-    o.volume((0, 0.3, 0), (1.1, 0.6, 0.6))
-    return o
-
-
-def mine_couvercle(d):
-    """Un couvercle mince que bombe un large disque de tôle : la mine était trop haute pour l'étui."""
-    o = Objet('caisse-mine-couvercle', d, 0.25)
-    b, f = _bois_d_armee(o)
-    L = 2 * _CZ
-    for k in range(3):
-        b.avec(ton=0.54 + 0.10 * bruit('cm', k)).bloc(-_CX, _CX, 0.0, 0.035, k * L / 3 + 0.002, (k + 1) * L / 3 - 0.002, 0.005, 'frgdhb')
-    t = f.avec(mat='tole', teinte='charbon', ton=0.34).place(0, 0.035, L / 2)
-    t.tour([(0.262, 0.0), (0.258, 0.012), (0.235, 0.014), (0.215, 0.060), (0.195, 0.072), (0, 0.078)], 28)
-    t.avec(**ROUGE).tour([(0.196, 0.0722), (0.190, 0.0755), (0.130, 0.0775), (0.126, 0.0765)], 28)
-    for k in range(8):
-        t.avec(ton=0.5).place(ry=45 * k + 22).place(0.247, 0.013, 0).tour([(0.010, 0), (0.008, 0.007), (0, 0.008)], 6)
-    for s in (-1, 1):
-        f.place(s * 0.36, 0, -0.004, rz=90).tube([(0, -0.05, 0), (0, 0.05, 0)], 0.010, 6, bouts=True)
-    return o
-
-
-def mine_contenu(d):
-    """La mine même que le joueur posera, couchée dans la paille."""
-    o = Objet('caisse-mine-contenu', d, 0.1)
-    _mine(o, 0.315)
-    return o
-
-
 def scelles(contenu, x, haut, d):
     """Les scellés : deux bandes de toile pâle en travers du couvercle, à ± x, un plomb large comme la paume sur chacune."""
     o = Objet(f'caisse-{contenu}-scelles', d, 0.15)
@@ -556,7 +518,6 @@ CAISSES = {
     'caisse-munitions': caisse_munitions, 'caisse-munitions-couvercle': munitions_couvercle, 'caisse-munitions-contenu': munitions_contenu, 'caisse-munitions-scelles': lambda d: scelles('munitions', 0.13, 0.072, d),
     'caisse-grenades': caisse_grenades, 'caisse-grenades-couvercle': grenades_couvercle, 'caisse-grenades-contenu': grenades_contenu, 'caisse-grenades-scelles': lambda d: scelles('grenades', 0.29, 0.076, d),
     'caisse-soins': caisse_soins, 'caisse-soins-couvercle': soins_couvercle, 'caisse-soins-contenu': soins_contenu, 'caisse-soins-scelles': lambda d: scelles('soins', 0.22, 0.030, d),
-    'caisse-mine': caisse_mine, 'caisse-mine-couvercle': mine_couvercle, 'caisse-mine-contenu': mine_contenu, 'caisse-mine-scelles': lambda d: scelles('mine', 0.38, 0.037, d),
 }
 
 
@@ -675,11 +636,13 @@ OBJETS = {'barbeles': lambda d: des_barbeles('barbeles', False), 'barbeles-abime
           'mur': lambda d: un_mur('mur', False), 'mur-abime': lambda d: un_mur('mur-abime', True), 'mur-detruit': mur_detruit,
           **{n: RUE[n] for n in ('cloison', 'cloison-abimee', 'palissade', 'palissade-abimee', 'tas-caisses', 'tas-caisses-abime', 'bidon', 'bidon-allume')},
           'debris': debris, 'debris-caisses': debris_caisses, 'bidon-creve': bidon_creve, 'munitions': munitions, 'mine': mine, **CAISSES,
-          'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE}
+          'panier': panier, 'corde-panier': corde, 'livraison': livraison, 'gong-portique': gong_portique, 'gong-disque': gong_disque, **VIGIE, **AIGUILLES, **RECOLTE, **FERMETURES, **AUTRES}
 
 # Où se met l'œil pour voir chacun à sa place (la page des objets les pose comme le jeu : src/objets/mobiles.ts).
 VUES = {
     **VUES_RECOLTE,
+    'Porte barrée': ((98, 1.65, 17.5), (98, 1.9, 23)), 'Porte murée': ((17, 1.65, 16), (17, 1.9, 22)), 'Claire-voie de bambou': ((22, 1.65, 36), (22, 1.9, 41)), 'Rue bouchée': ((82.5, 1.65, 26), (82.5, 1.3, 31.2)),
+    'Ligne des soldats': ((90, 1.65, 89), (96, 1.3, 89)), 'Trou bouché': ((8, 1.2, 19.6), (8, 0.5, 22)), 'Passage refait': ((60, 6.15, 30.2), (60, 4.4, 36)), 'Cloche du poste': ((84.6, 1.65, 8.9), (85.2, 1.4, 11.75)), 'Arme à prendre': ((99.6, 1.3, 29.0), (99.6, 0.05, 27.4)), 'Réserve de planches': ((12.6, 1.65, 31.2), (11, 0.3, 33)),
     'Cloison fine': ((36.2, 1.65, 33.6), (31, 1.4, 32)), 'Palissade': ((35.6, 1.65, 53.4), (31, 1.45, 51)), 'Tas de caisses': ((33.2, 1.65, 14.6), (30, 0.55, 12)),
     'Bidon': ((63.1, 1.3, 81.5), (61.5, 0.45, 83.5)), "Panier marqué d'orange": ((66.0, 1.75, 9.4), (63.6, 1.35, 6.7)),
     'Barbelés en kit': ((66.0, 1.65, 17.6), (66.0, 0.45, 13)), 'Barricade': ((50.6, 1.65, 18.4), (50.6, 1.3, 13)), 'Mur': ((61.6, 1.65, 18.4), (61.6, 1.3, 13)), "Aiguilles de l'horloge": ((47.9, 1.9, 44.2), (47.5, 2.8, 42.3)), 'Caisse scellée': ((53.4, 2.0, 13.4), (53.4, 0.3, 9.4)), 'Mine': ((59.8, 1.0, 10.1), (60.4, 0.06, 9)), 'Vigie': ((43.3, 1.65, 15.9), (42.9, 0.85, 13)), 'Gong de la place': ((61.6, 1.75, 89.6), (65, 2.2, 96.4)), 'Boîte de munitions': ((60.9, 0.95, 9.9), (61.6, 0.12, 9.0)),
@@ -703,9 +666,9 @@ FICHES = [{**f, 'modeles': f['modeles'] + _restes.get(f['nom'], [])} for f in _r
     fiche('Mine', ['mine'], 'où le joueur la pose', 'après', 'supposé',
           "Les soldats en avaient semé autour de leurs réserves, aux étages. Un sonneur les a sorties une à une et a repeint les plateaux en rouge : il voulait se souvenir de l'endroit où il les remettait."),
     fiche('Caisse scellée', list(CAISSES), "les logements, l'auberge, le toit de l'entrepôt", 'après', 'supposé',
-          "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours. Coffre long : munitions ; deux caisses à croix : grenades ; malle bombée : soins ; étui sur billots : une mine."),
+          "Les réserves des soldats, montées à l'étage devant l'eau, repeintes en orange, rangées sous les jours. Coffre long : munitions ; malle bombée : soins ; deux caisses à croix : des explosifs, grenades ou mine."),
     fiche('Boîte de munitions', ['munitions'], 'le quai, les rues', 'pendant, après', 'supposé',
           "Prise au poste de l'armée le jour où il a été abandonné. Celui qui la portait a changé ; il ne l'a pas lâchée avant de tomber."),
-] + FICHES_RECOLTE
+] + FICHES_RECOLTE + FICHES_MOBILES
 assert sorted(m for f in FICHES for m in f['modeles']) == sorted(OBJETS), sorted(set(OBJETS) ^ {m for f in FICHES for m in f['modeles']})
 assert all(f['nom'] in VUES and len(f['pourquoi']) <= 240 for f in FICHES)

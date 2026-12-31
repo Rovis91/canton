@@ -78,7 +78,7 @@ test('le joueur accroupi dans un trou ou devant barre la sprinteuse et l’écha
 test('à plusieurs dans le même trou, ils attendent l’un derrière l’autre contre le joueur ; il s’écarte, ils passent tous', async () => {
   for (const trou of TROUS) for (const sens of [-1, 1]) {
     const ennemis = [0, 1, 2, 3].map((n) => ({ type: n % 2 ? ('echafaudeur' as const) : ('sprinteuse' as const), ...pres(trou, -sens, 4 + (n >> 1), n % 2 ? 0.5 : -0.5), pieds: 0 }))
-    const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: pres(trou, sens, 1.7), ennemis })
+    const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: B, depart: pres(trou, sens, 1.7), ennemis })
     const lacet = trou.axe === 'x' ? (sens * Math.PI) / 2 : sens > 0 ? 0 : Math.PI
     const milieu = () => (trou.axe === 'x' ? partie.etat.joueur.x - trou.x : partie.etat.joueur.z - trou.z) * sens
     let ecart = Infinity

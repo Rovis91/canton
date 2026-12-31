@@ -7,7 +7,7 @@ import type { Decor, Pave } from './decor.ts'
 import { DEPLACEMENT } from './deplacement.ts'
 import { DIFFICULTES, composerVague, sansDegat, type Difficulte } from './difficulte.ts'
 import { TYPES } from './ennemis.ts'
-import { COMMANDES_NEUTRES as N, JOUEUR, PAS, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
+import { COMMANDES_NEUTRES as N, JOUEUR, PAS, SEISME, creerPartie, type Commandes, type Evenement, type Partie } from './partie.ts'
 import { MESURES } from './zones.ts'
 import { XIGUAN } from './xiguan.ts'
 
@@ -114,15 +114,15 @@ test('son coup prévient deux fois plus longtemps que celui d’une goule, et ne
 })
 
 test('les tourelles le visent avant un ennemi plus proche ; il va droit à la tourelle, et casse un mur en peu de coups', async () => {
-  const vagues = [{ goules: 0, brutes: 0, cadence: 0.1, boss: true }]
-  // Le mur, puis la tourelle derrière lui, loin du joueur.
+  // Le mur, puis la tourelle derrière lui, loin du joueur ; posés une fois la terre calmée (#122).
   arriverPar({ x: 0, z: -20, pieds: 0 })
   const couloir: Decor = { paves: [SOL, ...[-2, 2].map((x): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [1, 10, 60] }))], depart: { x: 0, z: 10 } }
-  const partie = await creerPartie({ decor: couloir, difficulte: { ...DIFFICULTES.B, vagues }, kitsMur: 1, kitsTourelle: 1 })
+  const partie = await creerPartie({ decor: couloir, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 0, brutes: 0, cadence: 0.1, boss: true }] }, kitsMur: 1, kitsTourelle: 1 })
+  jouer(partie, 1, () => ({ ecourter: true }), () => partie.etat.moment === 'vague')
   jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 7.3 }, sorte: 'mur' }, poser: true }))
   jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 9 }, sorte: 'tourelle' }, poser: true }))
   expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur', 'tourelle'])
-  const { vus } = jouer(partie, 60, () => ({ ecourter: true }), () => partie.etat.emplacements.every((e) => e.solidite <= 0))
+  const { vus } = jouer(partie, 60, () => ({}), () => partie.etat.emplacements.every((e) => e.solidite <= 0))
   const frappes = vus.filter((e) => e.type === 'frappe').map((e) => e.emplacement)
   expect(frappes.filter((nom) => nom === 'pose-1').length).toBeLessThanOrEqual(5)
   expect([...new Set(frappes)]).toEqual(['pose-1', 'pose-2'])
@@ -149,7 +149,7 @@ test.for([8, 14])('un mur ferme le seul passage, %i goules y sont avant lui : il
   }
 })
 
-test('quinzième vague : lui seul, avec ses dernières goules ; on ne gagne pas avant qu’il tombe', async () => {
+test('seizième vague : lui seul ; on ne gagne pas avant qu’il tombe', async () => {
   for (const d of Object.values(DECORS.xiguan.difficultes)) {
     for (const numero of d.vagues.keys()) {
       const { ennemis } = composerVague(d, numero + 1)
@@ -157,14 +157,13 @@ test('quinzième vague : lui seul, avec ses dernières goules ; on ne gagne pas 
       expect(rang >= 0, `vague ${numero + 1}`).toBe(numero + 1 === d.derniere)
       if (rang < 0) continue
       expect(ennemis.filter((e) => e.type === 'boss')).toHaveLength(1)
-      expect(ennemis.length - rang - 1).toBe(BOSS.escorte)
-      expect(ennemis.slice(rang + 1).every((e) => e.type !== 'brute')).toBe(true)
-      expect(ennemis).toHaveLength(d.vagues[numero]!.goules + d.vagues[numero]!.brutes + 1)
+      // Seul face au joueur (#122).
+      expect(ennemis).toHaveLength(1)
     }
   }
   const difficulte: Difficulte = { ...B, derniere: 1, vagues: [{ goules: 1, brutes: 0, cadence: 0.1, boss: true }], ennemis: { ...B.ennemis, boss: { vie: 15, degats: 0, gain: 0 } } }
   const partie = await creerPartie({ decor: PLACE, difficulte, hasard: () => 0 })
-  jouer(partie, 1, () => ({ ecourter: true }), () => partie.etat.ennemis.length === 2)
+  jouer(partie, 1 + SEISME, () => ({ ecourter: true }), () => partie.etat.ennemis.length === 2)
   const sur = (type: string, haut: number) => (n: number): Partial<Commandes> => {
     const e = partie.etat.ennemis.find((e) => e.type === type)!
     const { joueur } = partie.etat
@@ -187,4 +186,26 @@ test('du quai, il rejoint et frappe le joueur au sol et à chaque étage, sans �
     expect(partie.etat.compteurs.replacements, JSON.stringify(depart)).toBe(0)
     partie.liberer()
   }
+})
+
+test('le boss arrive : la terre tremble, tout ce qui est construit tombe, et lui ne paraît qu’après', async () => {
+  const difficulte = { ...DIFFICULTES.B, vagues: [{ goules: 0, brutes: 0, cadence: 0.1, boss: true }] }
+  const partie = await creerPartie({ decor: PLACE, difficulte, kits: 1, kitsMine: 1, kitsBarbele: 1 })
+  for (const sorte of ['barricade', 'mine', 'barbele'] as const) {
+    const pose = { apercu: { lacet: 0, sorte }, tangage: -0.6, lacet: sorte === 'barricade' ? 0 : sorte === 'mine' ? 2 : 4 }
+    jouer(partie, 2, () => pose)
+    jouer(partie, 1, () => ({ ...pose, poser: true }))
+    jouer(partie, 0.2, () => ({}))
+  }
+  const { etat } = partie
+  expect([etat.emplacements.filter((e) => e.posee && e.solidite > 0).length, etat.mines.length, etat.barbeles.length]).toEqual([1, 1, 1])
+  let seisme = false
+  jouer(partie, 1, () => ({ ecourter: true }), () => (seisme ||= etat.evenements.some((e) => e.type === 'seisme')))
+  expect([seisme, etat.vague]).toEqual([true, 1])
+  expect([etat.emplacements.filter((e) => e.posee && e.solidite > 0).length, etat.mines.length, etat.barbeles.length]).toEqual([0, 0, 0])
+  jouer(partie, SEISME - 0.5, () => ({}))
+  expect(etat.ennemis).toEqual([])
+  jouer(partie, 3, () => ({}), () => etat.ennemis.length > 0)
+  expect(etat.ennemis.map((e) => e.type)).toEqual(['boss'])
+  partie.liberer()
 })

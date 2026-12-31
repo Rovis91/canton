@@ -288,7 +288,7 @@ test('le quartier du jeu : chaque point d’achat et les deux côtés de chaque 
 
 test('une partie s’ouvre dans le quartier avec chaque préréglage, et la première vague arrive jusqu’au joueur', async () => {
   for (const difficulte of Object.values(DECORS.xiguan.difficultes)) {
-    const partie = await creerPartie({ decor: XIGUAN, difficulte })
+    const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte })
     let vieMin = partie.etat.vie
     for (let pas = 0; pas < 90 / PAS && partie.etat.vie === vieMin; pas++) partie.avancer({ ...COMMANDES_NEUTRES, ecourter: pas < 60 })
     expect(partie.etat.vague, difficulte.nom).toBe(1)
@@ -333,8 +333,9 @@ test('retouches : aucun mur d’étage ne vole, chacun porte sur un mur du bas o
 })
 
 test('retouches : plus de sillon, le dessus de chaque mur du bas est couvert sur toute son épaisseur à la hauteur du plancher', () => {
+  // Un éboulement, un mur en travers d'une rue ne portent pas d'étage : on en voit le dessus.
   const nus = (plan: Plan) =>
-    mursDuBas(plan).filter((mur) => [-0.1, 0.1].some((decal) => lelong(mur, decal).some(([x, z]) => !plan.parts.some((b) => b !== mur && Math.abs(b.min[1]! - 4.18) < 0.02 && sur(b, x, z))))).length
+    mursDuBas(plan).filter((mur) => !/^(eboulement|muraille)/.test(mur.id) && [-0.1, 0.1].some((decal) => lelong(mur, decal).some(([x, z]) => !plan.parts.some((b) => b !== mur && Math.abs(b.min[1]! - 4.18) < 0.02 && sur(b, x, z))))).length
   expect(nus(PLAN)).toBeGreaterThan(40)
   expect(nus(retoucher(PLAN))).toBe(0)
 })
@@ -394,7 +395,7 @@ test('retouches : du toit-terrasse et de l’auberge haute, on saute dans la rue
   navigation.liberer()
   // Ni balcon, ni poteau, ni garde-corps entre les deux façades : rien d'autre que la planche au-dessus de la rue.
   const dansLaRue = retoucher(PLAN).parts.filter((b) => !OBJETS.includes(b)).filter(({ min, size }) => min[0] < 40.7 && min[0] + size[0] > 31.3 && min[2] < 70 && min[2] + size[2] > 42 && min[1] + size[1] > 0.1)
-  expect(dansLaRue.map((b) => b.id)).toEqual(['Ouest'])
+  expect(dansLaRue.map((b) => b.id)).toEqual(['Ouest_0', 'Ouest_1', 'eboulement_ouest', 'eboulement_cour'])
   expect(retoucher(PLAN).parts.filter((b) => /balcon|galerie|palier_|passerelle/.test(b.id))).toEqual([])
   // Le joueur la traverse en marchant.
   const partie = await creerPartie({ decor: XIGUAN, depart: { x: 29, z: 55.2, pieds: 4.5 }, ennemis: [] })

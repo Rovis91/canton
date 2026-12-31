@@ -34,7 +34,7 @@ const moteur = {
 
 let depart: Etat
 beforeAll(async () => {
-  const partie = await creerPartie({ decor: XIGUAN })
+  const partie = await creerPartie({ decor: XIGUAN, ouvert: true })
   depart = structuredClone(partie.etat)
   partie.liberer()
 })
@@ -200,10 +200,11 @@ test('la caisse scellée : ses scellés partent et son couvercle se rabat quand 
   expect(lire().leve).toBeCloseTo(0)
   // La caisse à grenades n'en montre qu'une (grenades_contenu, mobiles.py) : à refaire si elle en donne plus.
   expect(CONTENUS.grenades).toBe(1)
-  // À chaque contenu sa caisse, et elle seule ; il se voit une fois ouverte, tant qu'il en reste.
+  // À chaque contenu sa caisse, et elle seule, la même pour grenades et mine ; il se voit une fois ouverte, tant qu'il en reste.
   for (const contenu of Object.keys(CONTENUS) as Contenu[]) {
     const vus = () => { const l: string[] = []; scene.traverseVisible((o) => void (o.name.startsWith('caisse-') && l.push(o.name))); return l.sort() }
-    const [corps, couvercle, dedans, bandes] = ['', '-couvercle', '-contenu', '-scelles'].map((quoi) => `caisse-${contenu}${quoi}`) as [string, string, string, string]
+    const [corps, couvercle, contenue, bandes] = ['', '-couvercle', '-contenu', '-scelles'].map((quoi) => `caisse-${contenu === 'mine' ? 'grenades' : contenu}${quoi}`) as [string, string, string, string]
+    const dedans = contenu === 'mine' ? 'caisse-grenades-mine' : contenue
     module.nouvellePartie!()
     montrer(module, avec({ contenu, reste: CONTENUS[contenu] }), 1)
     expect(vus()).toEqual([corps, couvercle, bandes])
@@ -236,10 +237,13 @@ test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s
   })
   const mur = { nom: 'pose-1', sorte: 'mur' as const, volume: { centre: [60, 1.5, 12], taille: [3, 3, 0.4], lacet: 0.4 } satisfies Volume, solidite: 100, etat: 'intacte' as const, touche: false, posee: true as const }
   const avec = (etat: 'intacte' | 'abimee' | 'vide'): Etat => ({ ...depart, emplacements: [...depart.emplacements, { ...mur, etat }] })
-  const n = depart.emplacements.length
   const faites = () => prises.splice(0)
-  for (const etat of [depart, avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
-  expect(faites()).toEqual([n, n + 1, n + 1, n, n])
+  // Avec elles, les rues qui ne s'ouvrent jamais.
+  montrer(module, depart, 30)
+  const n = faites()[0]!
+  expect(n).toBeGreaterThanOrEqual(depart.emplacements.length)
+  for (const etat of [avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
+  expect(faites()).toEqual([n + 1, n + 1, n, n])
   module.nouvellePartie!()
   montrer(module, depart, 30)
   expect(faites()).toEqual([n])
@@ -575,4 +579,113 @@ test('les matériaux et les accès scellés suivent la partie : ramassé il part
   montrer(module, { ...depart, materiaux: [] }, 1)
   expect(lots()).toEqual([[], [], []])
   expect(visibles()).toEqual([2, 0, 2, 0])
+}, 60_000)
+
+test('les fermetures (#113) : close, fendue, puis elle bascule du côté déjà ouvert et ses restes demeurent ; un passage se refait travée après travée ; un pistolet pris disparaît', async () => {
+  const { scene, monter } = await monde()
+  const module = await monter()
+  expect(module.remplace).toEqual(expect.arrayContaining(['zones', 'pistolets']))
+  const { centre: [x, , z], taille } = XIGUAN.fermetures!.halleNord!.volume
+  const avec = (etat: 'close' | 'fendue' | 'ouverte', force = 0, pistolets = depart.pistolets) => ({
+    ...depart, pistolets,
+    ouvertures: {
+      ...depart.ouvertures,
+      fermetures: depart.ouvertures.fermetures.map((f) => (f.nom === 'halleNord' ? { ...f, etat } : f)),
+      passages: depart.ouvertures.passages.map((p) => ({ ...p, fait: false, force: p.nom === 'passerelle' ? force : 0 })),
+    },
+  })
+  // Son état, le groupe qui bascule avec ses affiches, est dans son morceau.
+  const porte = () => scene.getObjectsByProperty('visible', true).filter((o) => o.name.startsWith('porte-') && o.parent!.visible && o.parent!.parent!.position.z === z && Math.abs(o.parent!.parent!.position.x - x) < taille[0] / 2)
+  montrer(module, avec('close'), 1)
+  expect(porte().map((o) => o.name)).toEqual(['porte-close', 'porte-close'])
+  montrer(module, avec('fendue'), 1)
+  expect(porte().map((o) => o.name)).toEqual(['porte-fendue', 'porte-fendue'])
+  // Sous les coups, elle saute.
+  module.evenement!({ type: 'zone', etape: 'coups', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
+  montrer(module, avec('fendue'), 20)
+  expect(porte()[0]!.parent!.position.z).not.toBe(0)
+  module.evenement!({ type: 'zone', etape: 'ouverte', de: 'vague', zones: ['halle'], fermetures: ['halleNord'] }, depart)
+  montrer(module, avec('ouverte'), 15)
+  // Elle tombe vers le quai, au nord : son haut passe devant son pied.
+  const [battant] = porte()
+  expect([battant!.name, battant!.parent!.rotation.x > 0]).toEqual(['porte-fendue', true])
+  battant!.updateWorldMatrix(true, false)
+  expect(battant!.localToWorld(new THREE.Vector3(0, 3 / battant!.scale.y, 0)).z).toBeLessThan(z - 0.1)
+  montrer(module, avec('ouverte'), 60)
+  expect(porte().map((o) => o.name)).toEqual(['porte-tombee', 'porte-tombee'])
+  const travees = () => scene.getObjectsByProperty('name', 'travee').filter((o) => o.visible).length
+  expect(travees()).toBe(0)
+  // De près, sous les yeux : ce qu'il deviendrait, en transparence (#122).
+  montrer(module, { ...avec('ouverte'), passageVu: 'passerelle' }, 1)
+  expect(scene.getObjectsByProperty('name', 'travee').filter((o) => o.visible).every((o) => ((o as THREE.Mesh).material as THREE.Material).transparent)).toBe(true)
+  expect(travees()).toBeGreaterThan(0)
+  montrer(module, avec('ouverte', 0.5), 1)
+  const moitie = travees()
+  montrer(module, avec('ouverte', 1), 1)
+  expect([moitie > 0, travees() > moitie]).toEqual([true, true])
+  // depart, tout ouvert, n'a plus que le pistolet du restaurant.
+  const chiffons = () => scene.getObjectsByProperty('name', 'etui').filter((o) => o.parent!.parent).length
+  expect(chiffons()).toBe(1)
+  montrer(module, avec('ouverte', 0, []), 1)
+  expect(chiffons()).toBe(0)
+}, 60_000)
+
+test('un pistolet dans chaque main (#113) : ils tirent tour à tour, l’éclair passe d’une main à l’autre ; les mains vides ne montrent rien', async () => {
+  const { camera, monter } = await monde()
+  const module = await monter()
+  const avec = (nom: 'pistolet' | 'paire' | null): Etat => ({ ...depart, arme: { ...depart.arme, enMain: 0, portees: nom ? [{ nom, balles: 8, reserve: 8 }] : [] } })
+  montrer(module, avec(null), 60)
+  expect(vus(camera)).toBe(0)
+  montrer(module, avec('pistolet'), 60)
+  const seul = vus(camera)
+  montrer(module, avec('paire'), 60)
+  expect(vus(camera)).toBeGreaterThan(seul)
+  const cotes = [1, 2, 3, 4].map(() => {
+    module.evenement!({ type: 'tir' }, avec('paire'))
+    montrer(module, avec('paire'), 1)
+    let x = 0
+    camera.traverseVisible((o) => { if ((o as THREE.Sprite).isSprite) x = o.getWorldPosition(new THREE.Vector3()).x })
+    return Math.sign(x)
+  })
+  expect(cotes).toEqual([-1, 1, -1, 1])
+}, 60_000)
+
+test('la paire (#113) : une seule culasse bouge à chaque tir, chaque pistolet se recharge à son tour et tout revient en place ; rien n’en reste avec une autre arme', async () => {
+  const { camera, monter } = await monde()
+  const module = await monter()
+  const avec = (nom: 'pistolet' | 'paire' | 'chasse', recharge = 0): Etat => ({ ...depart, arme: { ...depart.arme, enMain: 0, recharge, portees: [{ nom, balles: 8, reserve: 8 }] } })
+  montrer(module, avec('pistolet'), 60)
+  montrer(module, avec('paire'), 90)
+  const pieces = (nom: string) => camera.getObjectsByProperty('name', `pistolet-${nom}`).sort((a, b) => b.getWorldPosition(new THREE.Vector3()).x - a.getWorldPosition(new THREE.Vector3()).x)
+  const poings = pieces('corps').map((o) => o.parent!)
+  const repos = pieces('chargeur').map((o) => o.position.y)
+  const ouvertes = () => poings.map((p) => p.getObjectByName('pistolet-culasse')!.position.z > 0.002)
+  // À la cadence la plus vive, cinq images entre deux tirs : l'autre culasse est déjà revenue.
+  for (const attendu of [[false, true], [true, false], [false, true]]) {
+    module.evenement!({ type: 'tir' }, avec('paire'))
+    montrer(module, avec('paire'), 3)
+    expect(ouvertes().filter(Boolean)).toHaveLength(1)
+    expect(ouvertes()).toEqual(attendu)
+    montrer(module, avec('paire'), 2)
+  }
+  montrer(module, avec('paire'), 60)
+  // « Mains sûres » raccourcit la recharge : le geste suit la durée de la partie, ici 72 pas au lieu de 120.
+  let [bas, seule] = [0, 0]
+  for (let pas = 72; pas > 0; pas--) {
+    montrer(module, avec('paire', pas), 1)
+    bas = Math.min(bas, ...poings.map((p) => p.position.y))
+    if (ouvertes()[0] !== ouvertes()[1]) seule++
+  }
+  expect(bas).toBeLessThan(-0.6) // descendus hors de l'image
+  expect(seule).toBeGreaterThan(5) // l'une claque après l'autre
+  const fin = poings.map((p) => p.position.y)
+  montrer(module, avec('paire'), 1)
+  expect(ouvertes()).toEqual([false, false])
+  expect(pieces('chargeur').map((o) => o.position.y)).toEqual(repos)
+  for (const [i, p] of poings.entries()) expect(Math.abs(p.position.y - fin[i]!)).toBeLessThan(0.01) // sans saut
+  montrer(module, avec('chasse'), 60)
+  expect(poings.map((p) => p.visible)).toEqual([false, false])
+  // Seul de nouveau, le pistolet retrouve sa place dans la main.
+  montrer(module, avec('pistolet'), 60)
+  expect([poings[0]!.position.length(), poings[0]!.rotation.x, poings[1]!.visible]).toEqual([0, 0, false])
 }, 60_000)

@@ -1,24 +1,25 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
+import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
 import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
-import { atteintVolume, creerCorpsACorps } from './corpsACorps.ts'
+import { atteintVolume, bronze, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
-import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type SorteDeCassable, type Volume } from './decor.ts'
+import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type Fermeture, type SorteDeCassable, type Volume } from './decor.ts'
 import { ACCES, creerAcces, type AccesScelle } from './scelles.ts'
 import { POINTS, multiplicateur } from './score.ts'
 import { PORTEE_DU_TAS, repandre, type Poches, type Tas } from './materiaux.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
-import { ARMES, BALLES_BOITE, PART_BOITE, creerArme, estLourde, type EtatArme, type NomArme } from './arme.ts'
+import { ARMES, BALLES_BOITE, PART_BOITE, armeEnMain, creerArme, estLourde, estPistolet, type EtatArme, type NomArme } from './arme.ts'
 import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { DIFFICULTES, ballesPourLaVague, type Difficulte } from './difficulte.ts'
+import { composerVague, DIFFICULTES, type Difficulte } from './difficulte.ts'
 import type { Cause, Journal } from './journal.ts'
 import type { Membre } from './membres.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
-import { creerNavigation } from './navigation.ts'
+import { creerNavigation, type Point } from './navigation.ts'
+import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from './ouvertures.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
@@ -29,13 +30,22 @@ import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
 export { PAS } from './pas.ts'
 export { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR } from './physique.ts'
 
+/** De combien une balle peut manquer un bidon et l'allumer quand même, en mètres par mètre de distance. */
+const BIDON_FROLE = 0.06
 const PORTEE = 100
 /** Après la victoire : trois secondes où le joueur bouge encore et où rien n'arrive, puis la partie s'arrête (spec #68, S19). */
 export const PAS_DE_VICTOIRE = enPas(3)
+/** Une balle dans le gong ou la cloche ne sonne que si la précédente a plus d'une seconde : une rafale est un seul coup, elle ne lance pas deux vagues. */
+const RAFALE = enPas(1)
 /** Le joueur : sa vie au début de la partie, son armure quand elle est pleine, et la part de chaque coup qu'elle prend tant qu'il lui en reste. */
 export const JOUEUR = { vie: 100, armure: 100, partArmure: 0.5 }
 // Fixée par la spec : la distance au sol sous laquelle une boîte de munitions est ramassée ; un tas de matériaux, de même.
 const RAYON_RAMASSAGE = 1
+/** Jusqu'où le joueur voit tomber une percée, et jusqu'où on lui montre un passage à refaire, en mètres (#122). */
+const VUE_D_UNE_FERMETURE = 45
+const PRES_DU_PASSAGE = 14
+/** Les secondes où la terre tremble avant que le boss paraisse. */
+export const SEISME = 3.5
 
 /** Ce que le joueur ou un robot demande pendant un pas. */
 export interface Commandes {
@@ -71,7 +81,7 @@ export interface Commandes {
   interagir: boolean
   /** Touche tenue une seconde sur une barricade ou un mur posé qu'on regarde : il est démonté, son kit perdu. */
   demonter: boolean
-  /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet, puis les armes payantes. Sans effet s'il n'y en a pas. */
+  /** Prendre en main l'arme portée de ce rang (`Etat.arme.portees`) : 0 le pistolet ou la paire, puis les armes payantes. Sans effet s'il n'y en a pas. */
   prendre: number | null
   /** L'article de ce rang dans la liste affichée (`Etat.liste`) : l'acheter ; au panier, en inscrire un sur le ticket. Sans effet sans liste. */
   acheter: number | null
@@ -120,7 +130,7 @@ export type Evenement =
   | { /** Cette tourelle tire. Son `touche` suit, au même pas. */ type: 'tirTourelle'; emplacement: string }
   | { type: 'impact'; point: Triplet }
   | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null }
-  | { /** Le gong sonne, en ce point ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet }
+  | { /** Le gong sonne, frappé ou touché d'une balle, en ce point, ou la cloche du quai ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet; cloche?: true }
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
   | { /** Une vague est finie : sa prime est versée. */ type: 'prime'; montant: number }
@@ -129,11 +139,15 @@ export type Evenement =
   | { /** Un achat est refusé : rien n'est retiré ni inscrit. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
   | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
   | { /** Le ticket est payé et part aussitôt avec le panier : ses lignes, `prix` pour la ligne entière, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
-  | { /** Le joueur prend au panier ce qu'il avait commandé, et les balles de pistolet que le panier apporte à chaque vague. */ type: 'livraison'; articles: Article[]; balles?: number }
+  | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
   | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
   | { /** Le joueur commence à forcer cet accès scellé, puis il s'ouvre pour toute la partie et donne des matériaux. */ type: 'acces'; etape: 'force' | 'ouvert'; scelle: string }
+  | { /** Une zone du quartier s'ouvre (#113) : des coups derrière ses fermetures, puis elles tombent. `de` : la vague qui vient, le joueur qui les débarre de l'intérieur, ou le joueur entré là pendant une vague. */ type: 'zone'; etape: 'coups' | 'ouverte'; de: 'vague' | 'joueur'; zones: string[]; fermetures: string[] }
+  | { /** Le joueur commence à débarrer cette fermeture, ou à refaire ce passage ; le passage est fait. */ type: 'passage'; etape: 'debut' | 'fait'; sorte: 'fermeture' | 'passage'; nom: string }
+  | { /** La terre tremble : le boss arrive. */ type: 'seisme' }
+  | { /** Il prend un pistolet : le premier, ou le second, et en a un dans chaque main. */ type: 'pistolet'; nom: 'pistolet' | 'paire' }
   | { /** Il ramasse un tas de ce matériau (`Etat.poches`). */ type: 'materiau'; sorte: Materiau }
   | { /** Une mine est posée en ce point : elle s'arme un peu après (`Etat.mines`). */ type: 'mine'; mine: string; point: Triplet }
   | { /** Des barbelés sont posés en ce point, puis écrasés par ceux qui les ont traversés. */ type: 'barbele'; etape: 'pose' | 'ecrase'; barbele: string; point: Triplet }
@@ -207,7 +221,7 @@ export interface Etat {
    * La commande au panier : le ticket en cours, pas encore payé, qui attend l'intermède suivant s'il ne l'est pas ; ce qui est payé,
    * parti aussitôt, et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
-  panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[]; /** Des balles de pistolet l'y attendent. */ balles: boolean }
+  panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[] }
   /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines, les barbelés. */
   kits: number
   kitsMur: number
@@ -241,11 +255,20 @@ export interface Etat {
   materiaux: Tas[]
   /** Celui qu'un appui sur la touche ramasse, son nom ; null : aucun à portée, ou une pièce en main. */
   tasDevant: string | null
+  /** Les pistolets qui restent à prendre, et celui à portée de main. */
+  pistolets: { nom: string; x: number; z: number; pieds: number; haut: number; balles: number }[]
+  pistoletDevant: string | null
   poches: Poches
   /** Les accès scellés du décor, dans son ordre : fermés, puis ouverts pour toute la partie. */
   scelles: AccesScelle[]
   /** Celui qui est à portée de main, son nom ; null : aucun. */
   scelleDevant: string | null
+  /** Les zones ouvertes, ce qui ferme les autres et les passages à refaire (ouvertures.ts) ; vides dans un décor sans zones. */
+  ouvertures: { zones: ReadonlySet<string>; fermetures: EtatFermeture[]; cogne: string | null; passages: EtatPassage[] }
+  /** Le passage à refaire que le joueur a sous les yeux, de près : on lui montre ce qu'il deviendrait (#122). */
+  passageVu: string | null
+  /** Ce qu'une touche tenue débarre ou refait, juste devant ; `manque` : le bois qu'il n'a pas. */
+  passageDevant: { sorte: 'fermeture' | 'passage'; nom: string; force: number; manque: number } | null
   /** Les points de la partie (score.ts), et par quoi se multiplient les prochains. */
   score: number
   multiplicateur: number
@@ -308,6 +331,8 @@ export interface Options {
   ennemis?: Depart[]
   /** Sans lui, B. */
   difficulte?: Difficulte
+  /** Toutes les zones ouvertes et les passages faits, pour les robots, les outils et les essais ; avec des ennemis posés d'avance, toujours. Un nombre : ouvert comme à cette vague. */
+  ouvert?: true | number
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
   /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
@@ -352,22 +377,82 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le volume de chaque barricade et cassable, par son nom : ceux du décor, puis les pièces posées. */
   const volumes = Object.fromEntries(emplacements)
   const PREMIER_BIDON = emplacements.length
+  const ouvertures = creerOuvertures(decor, options.ouvert ?? !!options.ennemis)
+  // Leurs solides : ceux de tous, éteints ; `amenager` allume ce qui est debout.
+  const solides = [
+    ...Object.entries(decor.fermetures ?? {}).flatMap(([nom, { volume, dessus }]) => [{ nom, rang: physique.ajouter(volume, 'mur') }, ...(dessus ? [{ nom, rang: physique.ajouter(dessus) }] : [])]),
+    ...Object.entries(decor.passages ?? {}).map(([nom, { volume }]) => ({ nom, rang: physique.ajouter(volume, 'mur') })),
+  ].map((solide) => ({ ...solide, debout: false }))
+  for (const { nom, volume } of [...ouvertures.etat.fermetures, ...ouvertures.etat.passages]) grenades.ajouter(nom, volume)
+  /** Les solides et le plan de marche suivent ce qui s'est ouvert, ou refait. */
+  // shortcut: 0,2 s de calcul à chaque ouverture, le double avec des pièces posées, l'image se fige d'autant ; à calculer pendant le calme si le porteur le sent.
+  function amenager() {
+    for (const solide of solides)
+      if (solide.debout !== ouvertures.debout(solide.nom)) physique.barricade(solide.rang, (solide.debout = !solide.debout))
+    navigation.barrer(ouvertures.absents())
+  }
+  if (solides.length) amenager()
+  /** Le joueur a ce volume sous les yeux, son milieu ou ce qu'il en a de plus près : dans son champ, sans mur entre eux. */
+  function voit({ centre: [cx, cy, cz], taille: [l, h, p] }: Volume, lacet: number, tangage: number) {
+    const { x, z, pieds, yeux } = etat.joueur
+    const borner = (v: number, milieu: number, long: number) => Math.min(Math.max(v, milieu - long / 2), milieu + long / 2)
+    return [{ x: cx, z: cz, retrait: Math.min(l, p) / 2 + 0.6 }, { x: borner(x, cx, l), z: borner(z, cz, p), retrait: 0.6 }].some((la) => {
+      const [dx, dy, dz] = [la.x - x, Math.min(cy, cy - h / 2 + 2) - pieds - yeux, la.z - z]
+      const loin = Math.hypot(dx, dy, dz)
+      if (loin < 0.01) return true
+      const face = (-Math.sin(lacet) * Math.cos(tangage) * dx + Math.sin(tangage) * dy - Math.cos(lacet) * Math.cos(tangage) * dz) / loin
+      if (loin > VUE_D_UNE_FERMETURE || face < (loin < 4 ? 0.5 : 0.8)) return false
+      // Jusqu'à sa face : lui-même ne se cache pas.
+      const libre = loin - la.retrait
+      return libre <= 0 || physique.lancerRayon([x, pieds + yeux, z], [dx / loin, dy / loin, dz / loin], libre, true) === null
+    })
+  }
+  /** Contre cette percée, du côté encore fermé : là où ceux qui l'enfoncent croient trouver le joueur. */
+  function contre(fermeture: Fermeture) {
+    const { centre: [x, y, z], taille } = fermeture.volume
+    const [la] = derriere(fermeture)
+    if (!la) return {}
+    const enX = taille[0] >= taille[2]
+    const vers = (milieu: number, l: number, ou: number) => milieu + Math.sign(ou - milieu) * (l / 2 + 0.1)
+    return { x: enX ? x : vers(x, taille[0], la.x), z: enX ? vers(z, taille[2], la.z) : z, pieds: y - taille[1] / 2 }
+  }
+  /** Derrière cette percée, dans la zone encore fermée : les places de ceux qui poussent. */
+  function derriere({ entre, volume: { centre: [x, y, z], taille } }: Fermeture): Point[] {
+    const enX = taille[0] >= taille[2]
+    const [long, pieds] = [enX ? taille[0] : taille[2], y - taille[1] / 2]
+    return [1.5, 3].flatMap((fond) => [-1, 1].flatMap((sens) => [0, -0.28, 0.28].flatMap((part) => {
+      const [a, b] = [part * long, sens * (fond + Math.min(taille[0], taille[2]) / 2)]
+      const p = { x: x + (enX ? a : b), y: pieds, z: z + (enX ? b : a) }
+      const sol = zoneEn(decor, { x: p.x, z: p.z, pieds }) === entre[1] ? navigation.sol(p, { x: 0.4, y: 0.6, z: 0.4 }, true) : null
+      return sol ? [sol] : []
+    })))
+  }
   const ennemis = creerEnnemis(navigation, physique.lancerRayon, creerHasard((options.graine ?? 1) ^ 0x5f1ace), volumes, difficulte.ennemis)
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
-  const arme = creerArme(hasard, decor.pointsDAchat?.panier && ballesPourLaVague(difficulte, 1))
+  // Le premier pistolet se trouve ; tout ouvert dès le début, il l'a déjà en main.
+  const enMainDesLeDebut = !decor.pistolets || (options.ouvert ?? !!options.ennemis) === true
+  const premier = Object.values(decor.pistolets ?? {}).find((p) => p.depart)
+  const arme = creerArme(hasard, enMainDesLeDebut ? premier?.balles : null)
   const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
   const ouverts = () => acces.etat.filter((a) => a.ouvert).length
+  /** Ce qui appelle la vague, et ce que les balles y visent ; le pas de la dernière balle reçue. */
+  const sonnants = [decor.gong, decor.cloche].flatMap((volume) => (volume ? [{ volume, cible: bronze(volume, volume === decor.cloche) }] : []))
+  let derniereBalle = -Infinity
   /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
   let coupsVus = 0
   /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
   let appuyait = false
   let appuiPris = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
-  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ?? Infinity, options.revenants)
+  // Aucun ne se relève à la vague du boss : il vient seul (#122).
+  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ? difficulte.derniere - (difficulte.vagues[difficulte.derniere - 1]?.boss ? 1 : 0) : Infinity, options.revenants)
+  // Les morts du quai sont la première vague, dans l'ordre où elle les compte : tous des goules.
+  const couches = options.ouvert === undefined && !options.ennemis ? (decor.couches ?? []).slice(0, composerVague(difficulte, 1).ennemis.length) : []
+  revenants.coucher(couches.map(({ x, z }, i) => ({ ennemi: -1 - i, type: 'goule', x, z, pieds: 0, perdus: [] })), 1)
   if (options.seconde) arme.porter(options.seconde)
   let vx = 0
   let vy = 0
@@ -406,7 +491,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Pour chaque ennemi qui donne au joueur le signal d'un coup, depuis combien de pas l'état le montre : c'est ce que l'écran a affiché avant le dégât. */
   let signaux = new Map<number, number>()
   /** « Tout est acheté » : toutes les armes payantes au moins une fois, et les trois atouts. */
-  const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)]
+  const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => !estPistolet(nom)), ...Object.keys(ATOUTS)]
   const etat: Etat = {
     pas: 0,
     joueur: { x: 0, z: 0, pieds: 0, auSol: false, yeux: HAUTEUR_YEUX },
@@ -417,10 +502,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     arme: arme.etat,
     atouts: [],
     rabais: 0,
-    gisants: [],
+    gisants: revenants.etat(),
     boites: [],
     liste: null,
-    panier: { ticket: [], enRoute: [], arrivee: [], balles: false },
+    panier: { ticket: [], enRoute: [], arrivee: [] },
     kits: options.kits ?? 0,
     kitsMur: options.kitsMur ?? 0,
     kitsTourelle: options.kitsTourelle ?? 0,
@@ -443,9 +528,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     // Leur propre tirage, comme les caisses.
     materiaux: repandre(decor.materiaux ?? {}, creerHasard((options.graine ?? 1) ^ 0x7a5de)),
     tasDevant: null,
+    pistolets: Object.entries(decor.pistolets ?? {}).flatMap(([nom, { x, z, pieds, haut = 0, balles, depart }]) => (depart && enMainDesLeDebut ? [] : [{ nom, x, z, pieds, haut, balles }])),
+    pistoletDevant: null,
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
     scelleDevant: null,
+    ouvertures: ouvertures.etat,
+    passageVu: null,
+    passageDevant: null,
     score: 0,
     multiplicateur: 1,
     invite: null,
@@ -491,11 +581,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
   }
-  /** Le tas le plus proche à portée de main, au même niveau, sans rien entre les yeux et lui. */
-  function tasDevant() {
+  /** De ces objets à prendre, le plus proche à portée de main, au même niveau, sans rien entre les yeux et lui. */
+  function aPrendre<T extends { x: number; z: number; pieds: number; haut?: number }>(objets: T[]): T | undefined {
     const { x, z, pieds, yeux } = etat.joueur
-    const loin = (t: Tas) => Math.hypot(t.x - x, t.z - z)
-    return etat.materiaux
+    const loin = (t: T) => Math.hypot(t.x - x, t.z - z)
+    return objets
       .filter((t) => {
         if (loin(t) > PORTEE_DU_TAS || Math.abs(t.pieds - pieds) > MEME_NIVEAU) return false
         // Un peu au-dessus de ce qui le porte : une table ne le cache pas.
@@ -513,14 +603,13 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     if (!point || (etat.moment !== 'intermede' && point !== 'atelier')) return null
     const { portees } = arme.etat
     const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
-    // Les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet l'est toujours.
+    // À l'armurerie, les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet y est sans fin.
     const plein = (article: Article) =>
       (article === 'munitions' && portees.every((portee) => portee.reserve >= ARMES[portee.nom].reserve)) ||
       (article === 'soins' && etat.vie >= etat.vieMax) ||
       (article === 'armure' && etat.armure >= JOUEUR.armure)
     if (point === 'panier') {
-      // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les munitions de qui ne porte aucune arme
-      // payante (une arme commandée arrive réserve pleine). Une livraison se prend en entrant dans le carré, avant la liste : ce qui est
+      // Au panier tout se commande une vague à l'avance : rien n'est « plein », sauf les poches. Une livraison se prend en entrant dans le carré, avant la liste : ce qui est
       // en route pendant l'intermède est donc ce que le joueur vient d'y payer.
       const { ticket, enRoute } = etat.panier
       const combien = (liste: Article[], nom: Article) => liste.filter((a) => a === nom).length
@@ -536,11 +625,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const prix = prixDe(nom, inscrits)
           const unique = nom in ARMES || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'munitions' ? MUNITIONS.parCommande : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
-            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches || (nom === 'munitions' && !portees[1]) ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
+            nom === 'kitTourelle' && !tourelleEnVente(etat.vague) ? 'tropTot' : unique && possede(nom) ? 'possede' : poches ? 'plein' : complet ? (inscrits ? 'inscrit' : 'commande') : prix > reste ? 'tropCher' : 'disponible'
           return { nom, prix, etat: etatArticle, inscrits, somme: sommeDe(nom) }
         }),
       }
@@ -571,7 +660,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length)
   const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
@@ -631,6 +720,19 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     for (const [rang, [nom, volume]] of emplacements.entries()) if (decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0) voir(nom, volume)
     for (const [rang, [nom, volume]] of bidons.entries()) if (etat.bidons[rang]!.etat !== 'explose') voir(nom, volume)
     return objet as { nom: string; distance: number } | null
+  }
+
+  /** Allume le premier bidon en vue que cette balle frôle : l'écart permis grandit avec la distance, comme la dispersion. Tirée sans viser, elle touche le sol un peu avant lui ; arrêtée bien plus tôt, elle n'y est pour rien. */
+  function frolerUnBidon(origine: Triplet, balle: Triplet, impact: number) {
+    const frole = bidons.find(([nom, { centre }], rang) => {
+      const vers = centre.map((c, axe) => c - origine[axe]!) as Triplet
+      const loin = Math.hypot(...vers)
+      const le = vers[0] * balle[0] + vers[1] * balle[1] + vers[2] * balle[2]
+      if (etat.bidons[rang]!.etat !== 'pose' || le <= 0 || impact < 0.6 * le || Math.sqrt(Math.max(0, loin * loin - le * le)) > Math.min(1.5, 0.3 + BIDON_FROLE * loin)) return false
+      const droit: Triplet = [vers[0] / loin, vers[1] / loin, vers[2] / loin]
+      return physique.lancerRayon(origine, droit, loin - 0.5) === null && obstacle(origine, droit, loin)?.nom === nom
+    })
+    if (frole) allumer(frole[0], 'balle')
   }
 
   const tourelles = creerTourelles(
@@ -768,7 +870,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Le pas où finit le geste du dernier lancer. */
   let finDuGeste = 0
   /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
-  const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose')
+  const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose') || ouvertures.debout(nom)
 
   /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; `libre` : il en demande une, les mains libres ; `cocktail` : de même. */
   function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean, cocktail: boolean) {
@@ -860,8 +962,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') arme.porter(nom)
-    else if (nom === 'munitions') arme.remplir(1)
-    else if (nom === 'soins') etat.vie = etat.vieMax
+    else if (nom === 'munitions') {
+      arme.remplir(MUNITIONS.part)
+      arme.fournir(MUNITIONS.balles)
+    } else if (nom === 'soins') etat.vie = etat.vieMax
     else if (nom === 'armure') etat.armure = JOUEUR.armure
     else {
       etat.atouts.push(nom)
@@ -906,6 +1010,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const enGeste = etat.pas < finDuGeste
       // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
       let gong = false
+      const sonner = (volume: Volume) => {
+        gong = true
+        etat.evenements.push({ type: 'gong', point: [...volume.centre], ...(volume === decor.cloche && { cloche: true as const }) })
+      }
       if (corpsACorps.avancer(frapper && !enGeste)) {
         arme.lacher()
         const coup = difficulte.corpsACorps
@@ -918,11 +1026,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
           if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
         }
-        gong = !ennemi && !!decor.gong && atteintVolume(etat.joueur, lacet, decor.gong, coup.portee)
-        const objet = ennemi || gong ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
+        const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
+        const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
         if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
-        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : gong ? 'gong' : objet ? 'cassable' : null })
-        if (gong) etat.evenements.push({ type: 'gong', point: [...decor.gong!.centre] })
+        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null })
+        if (sonne) sonner(sonne.volume)
       }
       const prises = corpsACorps.occupe() || enGeste
       const tir = gachette && !prises && !apercu
@@ -930,16 +1038,25 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
       if (balles) {
         const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z]
-        const { degats, plombs } = ARMES[arme.etat.portees[arme.etat.enMain]!.nom]
+        const { degats, plombs } = ARMES[armeEnMain(arme.etat)!]
         etat.evenements.push({ type: 'tir' })
         for (const balle of balles) {
           const mur = physique.lancerRayon(yeux, balle, PORTEE)
           const objet = obstacle(yeux, balle, mur ?? PORTEE)
-          const distance = objet?.distance ?? mur
+          const fond = objet?.distance ?? mur
+          const sonne = sonnants.map(({ volume, cible }) => ({ volume, distance: distanceAuRayon(yeux, balle, cible) ?? Infinity })).find((s) => s.distance < (fond ?? PORTEE))
+          const distance = sonne?.distance ?? fond
           // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
           const touche = ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes, undefined, plombs > 1 ? BOSS.chasse : BOSS.balle)
           if (touche) atteindre(touche, yeux, balle, 'balle')
           if (touche || distance === null) continue
+          if (sonne) {
+            if (etat.pas - derniereBalle > RAFALE) sonner(sonne.volume)
+            derniereBalle = etat.pas
+            continue
+          }
+          // De loin, une balle qui passe tout près d'un bidon l'allume aussi : sinon il fallait être dessus (porteur, #122).
+          if (!objet) frolerUnBidon(yeux, balle, distance)
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
           // Elle allume le bidon, ou retire ses dégâts au cassable.
           if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')
@@ -948,7 +1065,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
 
       // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe. Une arme lourde en main l'interdit, et l'élan des sauts avec lui (#104).
-      const lourde = estLourde(arme.etat.portees[arme.etat.enMain]!.nom)
+      const lourde = estLourde(armeEnMain(arme.etat))
       const occupe = tir || viser || arme.etat.recharge > 0
       const baisse = physique.accroupir(accroupi)
       // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
@@ -1015,13 +1132,19 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         return false
       })
       // Un tas se prend d'un appui, puis ce qu'une caisse ouverte contient. Ils passent avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
-      const tas = apercu ? undefined : tasDevant()
+      const pistolet = apercu ? undefined : aPrendre(etat.pistolets)
+      const tas = apercu ? undefined : aPrendre(etat.materiaux)
       const caisseOuverte = apercu ? undefined : caisses.devant(etat.joueur)
       appuiPris &&= interagir
-      if (tas && interagir && !appuyait) {
+      if (pistolet && interagir && !appuyait) {
+        appuiPris = true
+        etat.pistolets = etat.pistolets.filter((p) => p !== pistolet)
+        arme.prendrePistolet(pistolet.balles)
+        etat.evenements.push({ type: 'pistolet', nom: armeEnMain(arme.etat) as 'pistolet' | 'paire' })
+      } else if (tas && interagir && !appuyait) {
         appuiPris = true
         etat.materiaux = etat.materiaux.filter((t) => t !== tas)
-        etat.poches[tas.sorte]++
+        etat.poches[tas.sorte] += tas.lot ?? 1
         etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
       } else if (caisseOuverte?.ouverte && caisseOuverte.reste > 0 && interagir && !appuyait) {
         const combien = prendreDansLaCaisse(caisseOuverte.contenu, caisseOuverte.reste)
@@ -1031,9 +1154,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu, combien })
         }
       }
-      etat.tasDevant = (apercu ? undefined : tasDevant())?.nom ?? null
+      etat.pistoletDevant = (apercu ? undefined : aPrendre(etat.pistolets))?.nom ?? null
+      etat.tasDevant = (apercu || etat.pistoletDevant ? undefined : aPrendre(etat.materiaux))?.nom ?? null
       appuyait = interagir
-      const interagit = interagir && !appuiPris && !etat.tasDevant
+      const interagit = interagir && !appuiPris && !etat.tasDevant && !etat.pistoletDevant
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (poses) {
@@ -1042,7 +1166,27 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
+        // Le boss vient seul (#122) : la terre tremble, et rien de ce que le joueur a construit n'y résiste.
+        if (difficulte.vagues[etat.vague - 1]?.boss) {
+          etat.evenements.push({ type: 'seisme' })
+          for (const { nom, posee, solidite } of etat.emplacements) if (posee && solidite > 0 && construction.abimer(nom, Infinity)) tomber(nom, 'explosion')
+          etat.mines = []
+          etat.barbeles = []
+          vagues.attendre(SEISME)
+        }
         construction.dresserLePlan()
+        if (ouvertures.annoncer(etat.vague)) {
+          etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
+          if (etat.ouvertures.cogne) vagues.enfermer(derriere(decor.fermetures![etat.ouvertures.cogne]!))
+        }
+      }
+      const ici = zoneEn(decor, etat.joueur)
+      const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, ici, !etat.ouvertures.cogne || voit(decor.fermetures![etat.ouvertures.cogne]!.volume, lacet, tangage)) : null
+      if (cedees === 'encore') etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
+      else if (cedees) {
+        amenager()
+        if (!cedees.parJoueur) vagues.ouvrir(navigation.places.filter((p) => cedees.zones.includes(zoneEn(decor, { x: p.x, z: p.z, pieds: p.y }) ?? '')))
+        etat.evenements.push({ type: 'zone', etape: 'ouverte', de: cedees.parJoueur ? 'joueur' : 'vague', zones: cedees.zones, fermetures: cedees.tombees })
       }
       const construit = construction.construire(interagit)
       if (construit) vagueDuJournal.constructions.push(construit)
@@ -1069,12 +1213,15 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       }
 
       const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
-      vagues.apparaitre(regard)
-      if (etat.moment === 'vague' && !etat.victoire) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
+      if (!ouvertures.enAttente()) vagues.apparaitre(regard)
+      if (etat.moment === 'vague' && !etat.victoire && !ouvertures.enAttente()) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
       etat.gisants = revenants.etat()
       tourelles()
 
-      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(regard, etat.emplacements)
+      const cogne = etat.ouvertures.cogne ? decor.fermetures![etat.ouvertures.cogne]! : null
+      const { coups, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null)
+      // Enfermés, c'est la percée qu'ils frappent, pas lui.
+      if (cogne) coups.length = lancers.length = grappins.length = 0
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
       for (const fini of filets.avancer(etat.joueur)) {
         // Un second filet ne rallonge pas le premier.
@@ -1109,18 +1256,30 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       coupsVus = etat.compteurs.coupsRecus
       if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
       // Un accès scellé se force de même, entre deux vagues seulement.
-      const scelle = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+      const aPortee = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+      const scelle = aPortee && voit(aPortee.volume, lacet, tangage) ? aPortee : undefined
       etat.scelleDevant = scelle?.nom ?? null
-      const plancherAvant = scelle ? ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) : 0
       const cede = acces.forcer(scelle, tient)
       if (cede) etat.evenements.push({ type: 'acces', etape: cede === 'debut' ? 'force' : 'ouvert', scelle: scelle!.nom })
       if (cede === 'ouverte') {
         for (const sorte of MATERIAUX) etat.poches[sorte] += ACCES.materiaux
         etat.multiplicateur = multiplicateur(acces.etat)
-        // Le panier a pu compléter ses balles avant : celles des ennemis en plus viennent avec l'accès.
-        if (decor.pointsDAchat?.panier) arme.fournir(ballesPourLaVague(difficulte, etat.vague + 1, ouverts()) - plancherAvant)
         journal.acces.push({ nom: scelle!.nom, vague: vagueDuJournal.numero })
       }
+      // Une fermeture se débarre de même, de l'intérieur et au calme ; un passage se refait à tout moment, avec assez de bois.
+      const devant = caisse && !caisse.ouverte ? null : ouvertures.devant(etat.joueur, ici, etat.moment === 'intermede' && !poses)
+      const manque = devant?.sorte === 'passage' ? Math.max(0, devant.objet.bois - etat.poches.bois) : 0
+      const refait = ouvertures.forcer(devant, tient && !manque, ici, etat.vague)
+      if (refait?.etape === 'debut') etat.evenements.push({ type: 'passage', etape: 'debut', sorte: devant!.sorte, nom: devant!.objet.nom })
+      else if (refait) {
+        if (devant!.sorte === 'passage') {
+          etat.poches.bois -= devant!.objet.bois
+          etat.evenements.push({ type: 'passage', etape: 'fait', sorte: 'passage', nom: devant!.objet.nom })
+        } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
+        amenager()
+      }
+      etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
+      etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
       const mainsLibres = !enGeste && !corpsACorps.occupe()
       lancerEtExploser(avantLePas, lacet, tangage, lancer && mainsLibres, cocktail && mainsLibres)
       bruler()
@@ -1143,10 +1302,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (etat.moment === 'vague' && !etat.victoire) vagueDuJournal.duree++
       // À la fin de la vague, sa prime est versée.
       if (!etat.finie && vagues.finir()) {
-        // Le panier redescend avec la commande de l'intermède précédent, et des balles de pistolet : tout attend le joueur au pied de la grue.
+        // Le panier redescend avec la commande de l'intermède précédent : tout attend le joueur au pied de la grue.
         etat.panier.arrivee.push(...etat.panier.enRoute)
         etat.panier.enRoute = []
-        etat.panier.balles = !!decor.pointsDAchat?.panier && !etat.victoire
+        ouvertures.finir(etat.vague)
         gagner(difficulte.prime)
         marquer(POINTS.vague * etat.vague)
         etat.evenements.push({ type: 'prime', montant: difficulte.prime })
@@ -1157,16 +1316,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
-      if ((etat.panier.arrivee.length || etat.panier.balles) && !etat.finie && pointDAchat() === 'panier') {
+      if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {
         // Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise.
         for (const nom of etat.panier.arrivee.toSorted((a, b) => +(a === 'soins') - +(b === 'soins'))) recevoir(nom)
-        // Les balles : ce qui manque à sa réserve pour la vague qui vient, ou pour celle qu'il est en train de jouer.
-        const plancher = etat.panier.balles ? ballesPourLaVague(difficulte, etat.vague + (etat.moment === 'vague' ? 0 : 1), ouverts()) : 0
-        const balles = Math.max(0, plancher - arme.etat.portees[0]!.reserve)
-        arme.fournir(balles)
-        if (etat.panier.arrivee.length || balles) etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee, balles })
+        etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
         etat.panier.arrivee = []
-        etat.panier.balles = false
       }
       etat.restants = vagues.enAttente() + etat.ennemis.length
       if (etat.vague > 0 && etat.moment === 'vague' && etat.restants <= DERNIERS) ennemis.presser()

@@ -1,10 +1,11 @@
 // Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
-import { RECETTES, type Article } from '../partie/achats.ts'
+import { MUNITIONS, RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
 
 export const NOMS: Record<NomArme | Article, string> = {
   pistolet: 'Pistolet',
+  paire: 'Deux pistolets',
   chasse: 'Fusil de chasse',
   assaut: 'Fusil d’assaut',
   sulfateuse: 'Sulfateuse',
@@ -26,7 +27,7 @@ export const EFFETS: Record<Article, string> = {
   chasse: 'arrive chargé',
   assaut: 'arrive chargé',
   sulfateuse: 'trop lourde pour courir',
-  munitions: 'remplit tes fusils',
+  munitions: `${MUNITIONS.balles} balles, un tiers par fusil`,
   soins: 'rend toute la vie',
   armure: 'armure complète',
   mainsSures: 'recharger plus vite',
@@ -49,6 +50,9 @@ export const DU_MATERIAU: Record<Materiau, string> = { bois: 'du bois', ferraill
 /** « 1 bois, 2 ferraille » : ce que demande cet article à l'atelier. */
 export const recette = (nom: keyof typeof RECETTES) => MATERIAUX.flatMap((sorte) => (RECETTES[nom][sorte] ? [`${RECETTES[nom][sorte]} ${sorte}`] : [])).join(', ')
 
+/** Les passages à refaire, comme le jeu les nomme au joueur. */
+export const PASSAGES: Record<string, string> = { passerelle: 'Passerelle', planche: 'Planche', pontDeLAuberge: 'Pont de l’auberge' }
+
 /** Les sections de la commande : chacune commence à cet article, dans l'ordre de `ARTICLES.panier`. */
 export const SECTIONS: Partial<Record<Article, { nom: string; chinois: string }>> = { chasse: { nom: 'Armes', chinois: '槍' }, soins: { nom: 'Soins', chinois: '藥' }, mainsSures: { nom: 'Atouts', chinois: '巧' }, kit: { nom: 'À construire', chinois: '障' } }
 
@@ -64,7 +68,7 @@ export const TOUCHES = [
   ['1 à 4, molette', 'changer d’arme', '換槍'],
   ['F', 'frapper', '揮槌'],
   ['G, H', 'grenade, cocktail', '投彈'],
-  ['F, au gong', 'appeler la vague', '敲鑼'],
+  ['F ou tir', 'sonner cloche ou gong', '敲鑼'],
   ['E, devant un tas', 'ramasser', ''],
   ['E, à la grue', 'commander', '訂貨'],
   ['E, à l’atelier', 'fabriquer', '巧匠'],

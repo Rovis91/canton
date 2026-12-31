@@ -56,12 +56,10 @@ export function allure(etat: Allure, fait: Fait, ecoule: number, vitesses: { mar
   return { nom: Math.floor(etat.immobile / CRI) > Math.floor(avant / CRI) ? 'alerte' : 'attente', cadence: 1, jambes, cap }
 }
 
-/** Le corps d'un ennemi qui apparaît : un corps libre de sa réserve, sinon celui de son plus ancien mort, sinon un neuf. Ne manque jamais. */
+/** Le corps d'un ennemi qui apparaît : un corps libre de la réserve, sinon un neuf ; jamais celui d'un mort encore au sol. */
 export function choisir<C extends { ennemi: number | null }>(reserve: C[], morts: C[], creer: () => C): C {
   const libre = reserve.find((corps) => corps.ennemi === null && !morts.includes(corps))
   if (libre) return libre
-  const rang = morts.findIndex((corps) => reserve.includes(corps))
-  if (rang >= 0) return morts.splice(rang, 1)[0]!
   const neuf = creer()
   reserve.push(neuf)
   return neuf

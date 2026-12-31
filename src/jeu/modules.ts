@@ -15,13 +15,15 @@ import type { Vue } from './touches.ts'
  * - `cassables`, `barricades` (barricades et murs que le joueur pose, et celui qu'il a en main : `etat.apercu`), `tourelles` (de même), `mines` (`etat.mines`, et celle en main), `barbeles` (de même), `caisses` (scellées : `etat.caisses`), `materiaux` (ceux au sol : `etat.materiaux`), `atelier` (son établi : `decor.atelier`), `scelles` (les accès scellés : `etat.scelles`), `bidons`, `boites` (munitions au sol), `marques` (impacts) ;
  * - `arme` : l'arme en main ;
  * - `ennemis` : les cylindres ;
+ * - `zones` : les fermetures et leurs trois états (`etat.ouvertures.fermetures`), les passages refaits (`etat.ouvertures.passages`) et la cloche (`decor.cloche`) ;
+ * - `pistolets` : ceux qui restent à prendre (`etat.pistolets`) ;
  * - `gong` : le portique et son disque (`decor.gong`) ;
  * - `grenades` : celles qui ont quitté la main (`etat.grenades`) ;
  * - `filets` : ceux des pêcheurs, en l'air (`etat.filets`) ;
  * - `grappin` : celui du boss, sa chaîne et son crochet (`etat.grappin`) ;
  * - `mailloche` : ce qu'on tient pendant un coup au corps à corps (événement `corpsACorps`).
  */
-export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'materiaux', 'atelier', 'scelles', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'gong', 'grenades', 'cocktails', 'feux', 'filets', 'grappin', 'mailloche'] as const
+export const PARTS = ['blocs', 'lumiere', 'cassables', 'barricades', 'tourelles', 'mines', 'barbeles', 'caisses', 'materiaux', 'atelier', 'scelles', 'bidons', 'boites', 'marques', 'arme', 'ennemis', 'zones', 'pistolets', 'gong', 'grenades', 'cocktails', 'feux', 'filets', 'grappin', 'mailloche'] as const
 export type Part = (typeof PARTS)[number]
 
 /** Ce que le jeu prête à chaque module, une fois, au chargement. La caméra est dans la scène : une arme peut s'y accrocher. */

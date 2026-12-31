@@ -5,6 +5,8 @@ export type Geste = 'tir' | 'recharge'
 /** Durée de chaque geste, en secondes. */
 export const DUREES: Record<string, Record<Geste, number>> = {
   pistolet: { tir: 0.32, recharge: 1.7 },
+  // Chaque pistolet a fini son geste quand son tour revient, même à la cadence la plus vive (0,16 s) : rien ne saute.
+  paire: { tir: 0.16, recharge: 2 },
   chasse: { tir: 0.35, recharge: 2.7 },
   assaut: { tir: 0.2, recharge: 2.1 },
   sulfateuse: { tir: 0.2, recharge: 3.2 },
@@ -27,8 +29,14 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
   if (geste === 'tir') {
     mettre('detente', allerRetour(t, 0, 0.03, 0.14))
     mettre('culasse', allerRetour(t, 0.01, 0.05, nom === 'assaut' ? 0.1 : nom === 'sulfateuse' ? 0.08 : 0.14))
-    mettre('chien', allerRetour(t, 0.01, 0.05, 0.3))
-    return { course, recul: allerRetour(t, 0, 0.03, nom === 'chasse' ? 0.3 : 0.18), cartouche: null }
+    mettre('chien', allerRetour(t, 0.01, 0.05, nom === 'paire' ? 0.15 : 0.3))
+    return { course, recul: allerRetour(t, 0, 0.03, nom === 'chasse' ? 0.3 : nom === 'paire' ? 0.16 : 0.18), cartouche: null }
+  }
+  if (nom === 'paire') {
+    // La culasse reste ouverte jusqu'au retour, puis claque ; le chargeur neuf entre hors champ, à la ceinture.
+    mettre('culasse', doux(entre(t, 0.1, 0.18)) * (1 - entre(t, 1.55, 1.59)))
+    mettre('chargeur', t < CEINTURE ? doux(entre(t, 0.2, 0.3)) : 0)
+    return { course, recul: 0.5 * allerRetour(t, 1.55, 1.6, 1.8), cartouche: null }
   }
   if (nom === 'chasse') {
     // La clef, les canons basculent, deux étuis sortent, deux cartouches entrent, on referme.
@@ -42,6 +50,22 @@ export function avancer(nom: string, arme: Arme, geste: Geste, t: number) {
   mettre('culasse', allerRetour(t, fin - 0.4, fin - 0.2, fin - 0.05))
   return { course, recul: 0, cartouche: null }
 }
+
+/** L'instant où les chargeurs neufs entrent, les deux pistolets au plus bas. */
+const CEINTURE = 0.95
+/** Le pistolet gauche fait chaque geste de la recharge un peu après le droit, et finit avec la partie. */
+export const RETARD = 0.18
+/** Un des deux pistolets pendant la recharge : canon levé (0 à 1), descendu à la ceinture (0 à 1), et chute du chargeur vide, en mètres. */
+export const rechargerPaire = (t: number) => ({
+  leve: doux(entre(t, 0, 0.22)) * (1 - doux(entre(t, 1.1, 1.5))),
+  baisse: doux(entre(t, 0.55, 0.85)) * (1 - doux(entre(t, 1.05, 1.45))),
+  chute: t < CEINTURE ? 4.9 * Math.max(0, t - 0.28) ** 2 : 0,
+})
+/** La sortie de la paire (0 à 1) : le droit monte, puis le gauche, qui tourne le poignet et le remet droit. */
+export const sortirPaire = (sortie: number, gauche: boolean) => ({
+  monte: doux(gauche ? entre(sortie, 0.3, 0.75) : entre(sortie, 0, 0.5)),
+  poignet: gauche ? allerRetour(sortie, 0.4, 0.7, 1) : 0,
+})
 
 /** La main gauche pendant la recharge : 0, à sa place sous l'arme ; 1, sur le chargeur ou les cartouches. */
 export const mainGauche = (nom: string, t: number) =>

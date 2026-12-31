@@ -32,7 +32,7 @@ RACINE = os.path.normpath(os.path.join(ICI, '..', '..', '..', 'src', 'objets'))
 D = option('--destruction', 0.9)
 TAILLE, PASSES = option('--lumiere', LUMIERE['image']['taille']), option('--passes', LUMIERE['image']['passes'])
 SORTIE = option('--sortie', os.path.join(RACINE, 'modeles'))
-MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps')]
+MODULES = [importlib.import_module(m) for m in ('objets', 'batiments', 'objets_rue', 'objets_maison', 'objets_ruine', 'objets_vie', 'objets_atome', 'objets_quai', 'objets_marche', 'trous', 'objets_poste', 'objets_place', 'objets_corps', 'objets_zones')]
 FABRIQUES = {nom: f for m in MODULES for nom, f in m.OBJETS.items()}
 FICHES = [f for m in MODULES for f in m.FICHES if not set(f['modeles']) & set(MOBILES)]      # ce qui bouge a les siennes : mobiles.py
 PAS, PAS_UV = 1 / 1024, 1 / 512
@@ -296,7 +296,7 @@ def principal():
     print('%d vues, les moins bonnes : %s (%.0f s)' % (len(vues), sorted((v[2], k) for k, v in vues.items())[:8], time.time() - T0), flush=True)
     lumieres = rayons(scene, poses)
     eclairer(scene)
-    allumer(scene, [(deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0], LUMIERE['braise']['etabli'] if (p.x, p.z) == Q.ETABLI else LUMIERE['braise']['auberge'] if p.objet == 'lampe-posee' else 1) for p in poses if p.objet in GLOBES])
+    allumer(scene, [(deplacer(np.array([GLOBES[p.objet]], np.float32), p)[0], LUMIERE['braise']['etabli'] if (p.x, p.z) == Q.ETABLI or (p.objet == 'lampe-posee' and p.y < 1) else LUMIERE['braise']['auberge'] if p.objet == 'lampe-posee' else 1) for p in poses if p.objet in GLOBES])
     seuls = []
     def alleger():
         """Chaque modèle une fois, répété à ses places : d'un seul bloc, les millions de triangles du quartier et leur arbre de rayons demandent

@@ -144,6 +144,8 @@ interface Genre {
    *  papiers : ce lot est celui des affiches et des peintures murales ; leur image, et le rang de sa première pose. À part, parce qu'elles sont
    *  découpées, et qu'une matière qui découpe se dessine plus lentement. */
   decor?: { poses: THREE.Texture; zones: THREE.Texture; papiers?: { image: THREE.Texture; premier: number } }
+  /** Des affiches sur ce qui bouge (les portes) : leur image. Découpées de même. */
+  affiches?: THREE.Texture
   /** Pour ce qui bouge : la lumière du lieu. Absent : un jour neutre venu d'en haut. */
   sondes?: Sondes
   /** Vrai pour un corps : la lumière suit les normales du modèle, donc aucune facette. Faux : chaque plat garde sa lumière. */
@@ -151,12 +153,12 @@ interface Genre {
 }
 /** couches : les matières empilées (couleur, relief dans l'alpha), puis une couche de trois masques ; moyennes : leurs couleurs moyennes.
  *  Tous deux viennent de `chargerCouches`. Marche aussi sur un `SkinnedMesh`, sans rien ajouter. */
-export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<string, number[]>, { lumiere, pasUv, decor, sondes, lisse }: Genre) {
+export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<string, number[]>, { lumiere, pasUv, decor, affiches, sondes, lisse }: Genre) {
   // Une matière teintée est divisée par sa couleur moyenne pour retrouver la teinte de la palette.
   const claires = NOMS.map((nom) => new THREE.Vector3(...moyennes[nom]!.map((v) => 1 / v)))
   return new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
-    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(decor?.papiers ? { PAPIERS: decor.papiers.premier } : {}), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
+    defines: { COUCHES: MASQUES, TEINTES: TEINTES.length, NIVEAUX: LUMIERE.sondes.niveaux.length, ...(decor ? {} : { MOBILE: 1 }), ...(decor?.papiers || affiches ? { PAPIERS: decor?.papiers?.premier ?? 0 } : {}), ...(sondes ? { SONDES: 1 } : {}), ...(lisse ? { LISSE: 1 } : {}) },
     uniforms: {
       ...uniformes(),
       couches: { value: couches },
@@ -165,7 +167,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       pasUv: { value: pasUv },
       poses: { value: decor?.poses ?? null },
       zones: { value: decor?.zones ?? null },
-      papiers: { value: decor?.papiers?.image ?? null },
+      papiers: { value: decor?.papiers?.image ?? affiches ?? null },
       sondes: { value: sondes?.image ?? null },
       grille: { value: new THREE.Vector4(...(sondes?.debut ?? [0, 0]), ...(sondes?.nombre ?? [1, 1])) },
       echelle: { value: COUCHES.map(([, c]) => 1 / c.metres) },
@@ -189,6 +191,9 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       #endif
       #include <batching_pars_vertex>
       #include <skinning_pars_vertex>
+      #if defined(MOBILE) && defined(USE_BATCHING)
+        attribute vec3 repos; // un mort figé (src/goules/morts.ts) : où lire son usure, sa position étant déjà sa pose
+      #endif
       #ifdef LISSE
         varying vec3 vNormale;
       #endif
@@ -209,10 +214,18 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
           #include <skinbase_vertex>
           #include <skinnormal_vertex>
           #include <skinning_vertex>
-          vec4 p = modelMatrix * vec4(transformed, 1.0);
+          mat4 place = modelMatrix;
+          #ifdef USE_BATCHING
+            place = modelMatrix * getBatchingMatrix(getIndirectIndex(gl_DrawID));
+          #endif
+          vec4 p = place * vec4(transformed, 1.0);
           vLum = uv1;
           // Ce qui bouge : l'usure suit la pièce au repos, pas le monde. L'échelle du nœud remet en mètres un modèle écrit en entiers.
-          vMasque = position * length(modelMatrix[0].xyz) * 3.2;
+          #ifdef USE_BATCHING
+            vMasque = repos;
+          #else
+            vMasque = position * length(modelMatrix[0].xyz) * 3.2;
+          #endif
           #ifdef LISSE
             vNormale = mat3(modelMatrix) * objectNormal;
           #endif
@@ -220,7 +233,7 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
             // Deux hauteurs par étage ; on ne passe de l'un à l'autre que dans l'escalier, sous le plancher du haut.
             float haut = clamp((p.y - ${f(NIVEAUX[0]!)}) / ${f(NIVEAUX[1]! - NIVEAUX[0]!)}, 0.0, 1.0) + smoothstep(3.7, 4.4, p.y) + clamp((p.y - ${f(NIVEAUX[2]!)}) / ${f(NIVEAUX[3]! - NIVEAUX[2]!)}, 0.0, 1.0);
             // Au pied de l'objet, pas au sommet : un bras qui touche un mur ne prend pas le jour de la rue.
-            vec2 ou = (modelMatrix[3].xz - grille.xy) / ${f(LUMIERE.sondes.pas)} + 0.5;
+            vec2 ou = (place[3].xz - grille.xy) / ${f(LUMIERE.sondes.pas)} + 0.5;
             for (int k = 0; k < 6; k++) vSondes[k] = mix(sonder(ou, floor(haut), k), sonder(ou, min(floor(haut) + 1.0, float(NIVEAUX) - 1.0), k), fract(haut));
           #endif
         #else

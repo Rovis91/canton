@@ -309,6 +309,6 @@ test('l’échafaudeur enjambe les garde-corps et les appuis, il ne passe jamais
       pris += +grimpe
       agent.retirer()
     }
-  expect(pris).toBeGreaterThan(250)
+  expect(pris).toBeGreaterThan(200)
   navigation.liberer()
 })

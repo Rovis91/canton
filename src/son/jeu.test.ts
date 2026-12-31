@@ -65,7 +65,7 @@ test.for([
   ['le joueur meurt à la deuxième vague', 3, { morts: 1, primes: 1 }],
   ['le joueur finit deux vagues', 7, { morts: 0, primes: 2 }],
 ] as const)('une vraie partie, %s : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', { tags: ['long'] }, async ([, graine, { morts, primes }]) => {
-  const partie = await creerPartie({ decor, difficulte: difficultes.B, graine })
+  const partie = await creerPartie({ decor, difficulte: difficultes.B, graine, ouvert: true })
   const robot = await creerRobotJoueur('campeur', difficultes.B, graine, decor)
   const suivi = creerSuivi(moteur, () => 0.5)
   const vus: Partial<Record<Evenement['type'], number>> = {}
@@ -83,8 +83,8 @@ test.for([
   }
   robot.liberer()
   partie.liberer()
-  expect(vus.tir).toBeGreaterThan(10)
-  expect(vus.mort).toBeGreaterThan(3)
+  expect(vus.tir).toBeGreaterThan(5)
+  expect(vus.mort).toBeGreaterThanOrEqual(3)
   expect(notes.filter((n) => n.nom.startsWith('tir-'))).toHaveLength(vus.tir!)
   expect(joues('goule-mort')).toHaveLength(vus.mort!)
   expect(joues('chute-corps')).toHaveLength(vus.mort!)

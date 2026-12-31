@@ -3,7 +3,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { arriverPar, imposer } from './arrivees.ts'
 import { ATOUTS, type Article } from './achats.ts'
-import { ARMES, PISTOLET } from './arme.ts'
+import { ARMES, PISTOLET, estPistolet } from './arme.ts'
 import type { Decor, Pave } from './decor.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import { PAS_SIGNAL, TYPES } from './ennemis.ts'
@@ -196,7 +196,7 @@ test('C29 : le journal d’une partie porte tous les champs de la spec ; la somm
 })
 
 test('C29, « tout est acheté » : toutes les armes payantes achetées au moins une fois et les trois atouts possédés, à la vague du journal où le dernier est acheté', async () => {
-  const tout = [...Object.keys(ARMES).filter((nom) => nom !== 'pistolet'), ...Object.keys(ATOUTS)] as Article[]
+  const tout = [...Object.keys(ARMES).filter((nom) => !estPistolet(nom)), ...Object.keys(ATOUTS)] as Article[]
   expect(tout).toHaveLength(6)
   const [armes, atouts] = [tout.slice(0, 3), tout.slice(3)]
   // Chaque arme payante compte : quelle que soit celle achetée en dernier, c'est elle qui fait « tout est acheté ».

@@ -1,8 +1,9 @@
 // Ce qu'on entend d'une partie : `creerSuivi` lit son état à chaque image et en tire tous les bruits ; la partie n'en sait rien.
 // Le jeu passe par `brancher.ts`.
+import { FRAPPES } from '../partie/ouvertures.ts'
 import { CHUTE as MORT } from '../jeu/mort.ts'
 import type { NomArme } from '../partie/arme.ts'
-import { distanceAuRayon, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
+import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { Etat } from '../partie/partie.ts'
@@ -14,9 +15,9 @@ import { DEHORS, type Lecture, type Moteur, type Voix } from './moteur.ts'
 /** Ce que le jeu joue tant que le porteur n'a pas répondu ; « a » pour tout le reste. */
 export const CHOIX_DU_JEU: Partial<Choix> = { 'recharge-chasse': 'a' }
 
-const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
+const RECHARGES: Record<NomArme, NomSon> = { pistolet: 'recharge-pistolet', paire: 'recharge-pistolet', chasse: 'recharge-chasse', assaut: 'recharge-assaut', sulfateuse: 'recharge-chasse' }
 /** Le tir de chaque arme. La sulfateuse a ceux des autres, plus graves : le coup du fusil d'assaut, et au rechargement les pièces du fusil de chasse, ralenties. */
-const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
+const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], paire: ['tir-pistolet'], chasse: ['tir-chasse'], assaut: ['tir-assaut'], sulfateuse: ['tir-assaut', { vitesse: 0.75, plus: 2 }] }
 /** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
 const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. */
@@ -102,6 +103,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
   let panierParti = false
   /** Par tourelle : le pas de son dernier coup de claquoir, et l'écart du prochain à la cadence, qui n'est pas celle d'une horloge. */
   let claquoirs = new Map<string, { au: number; ecart: number }>()
+  /** Au calme, ceux qui sont enfermés derrière la prochaine percée y cognent de temps en temps (#122) : le pas du prochain coup. */
+  let cognent = 0
   let ici: Endroit = DEHORS
   let murs: Pave[] = []
   let eaux: Pave[] = []
@@ -121,6 +124,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
     panierEnBas = 0
     panierParti = false
     claquoirs = new Map()
+    cognent = 0
     balancements.clear()
     feux.clear()
     eveils.clear()
@@ -152,6 +156,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         return { position, endroit: endroit(decor, sx, sp, sz) ?? ici, degage } satisfies Lecture
       }
       const auVolume = ({ centre, taille }: Volume) => depuis(centre[0], centre[1] - taille[1] / 2, centre[2])
+
+      const fendue = etat.moment === 'intermede' && !etat.finie ? etat.ouvertures?.fermetures.find((f) => f.etat === 'fendue') : undefined
+      if (fendue && etat.pas >= cognent) {
+        // Le premier vient avec la fente, plus fort.
+        const la = auVolume(fendue.volume)
+        moteur.jouer(cognent ? 'barricade-coup' : 'barricade-casse', { ...la, vitesse: 0.7, plus: cognent ? 6 : 8 })
+        moteur.jouer('goule-repos', { ...la, dans: 0.5, plus: 6 })
+        cognent = etat.pas + (5 + 5 * hasard()) / PAS
+      } else if (!fendue) cognent = 0
 
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
@@ -241,7 +254,22 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         // Le gong du début de vague : partout quand le compte à rebours la lance, à sa place quand on le frappe.
         // Un seul à la fois : martelé, il prendrait les places des tirs.
-        else if (e.type === 'gong') sonnerLeGong(depuis(e.point[0], e.point[1] - 1, e.point[2]))
+        else if (e.type === 'gong') sonnerLeGong({ ...depuis(e.point[0], e.point[1] - 1, e.point[2]), ...(e.cloche && { vitesse: 1.7 }) }) // la cloche du quai : le même bronze, plus petit
+        // Une zone cède : on frappe à ses deux fermetures les plus proches, puis elles tombent.
+        else if (e.type === 'zone') {
+          const la = e.fermetures.map((nom) => decor.fermetures![nom]!.volume).sort((a, b) => distanceAuVolume(etat.joueur, a) - distanceAuVolume(etat.joueur, b)).slice(0, 2).map(auVolume)
+          for (const [i, ou] of la.entries()) {
+            if (e.etape === 'coups') for (const dans of FRAPPES) moteur.jouer('barricade-coup', { ...ou, dans: dans + 0.15 * i, vitesse: 0.75, plus: 12 })
+            else moteur.jouer('barricade-casse', { ...ou, vitesse: 0.8, plus: 10 })
+          }
+        } else if (e.type === 'seisme') {
+          // La terre gronde de partout, puis craque.
+          for (const [dans, vitesse] of [[0, 0.35], [0.9, 0.45], [1.9, 0.4], [2.9, 0.55]] as const) moteur.jouer('bidon-explosion', { dans, vitesse, plus: 2 })
+          for (const dans of [0.5, 1.4, 2.4]) moteur.jouer('barricade-casse', { dans, vitesse: 0.55, plus: 4 })
+        } else if (e.type === 'passage') {
+          const { volume } = (e.sorte === 'passage' ? decor.passages : decor.fermetures)![e.nom]!
+          moteur.jouer(e.etape === 'debut' ? 'rare-grincement' : 'demontage', auVolume(volume))
+        }
         else if (e.type === 'vague') {
           if (!gongFrappe) sonnerLeGong()
         } else if (e.type === 'corpsACorps') {
@@ -265,7 +293,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           // Il s'ouvre en soufflant, puis retombe, plombs au sol ou sur le joueur.
           const la = depuis(e.point[0], e.point[1] - 1, e.point[2])
           moteur.jouer(e.etape === 'lance' ? 'filet-lance' : 'filet-tombe', e.etape === 'prise' ? {} : la)
-        } else if (e.type === 'materiau') moteur.jouer('livraison-prise', { plus: -6, vitesse: 1.3 })
+        } else if (e.type === 'materiau' || e.type === 'pistolet') moteur.jouer('livraison-prise', { plus: -6, vitesse: 1.3 })
         else if (e.type === 'butin') moteur.jouer('livraison-prise', { dans: 0.3 })
         else if (e.type === 'frappe' || e.type === 'chute' || e.type === 'pose' || e.type === 'reparation' || e.type === 'tirTourelle') {
           const piece = etat.emplacements.find((p) => p.nom === e.emplacement)

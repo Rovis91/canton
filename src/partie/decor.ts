@@ -136,6 +136,33 @@ export interface Scelle {
   volume: Volume
 }
 
+/** Une zone du quartier (#113) : la vague qui l'ouvre, et ses sols, par le nom d'une zone du plan ; un sol partagé, entre ces deux z. `dedans` : ses fermetures s'ouvrent aussi de l'intérieur. */
+export interface ZoneOuvrable {
+  vague: number
+  sols: Record<string, [number, number] | null>
+  dedans?: true
+}
+/** Ce qui ferme le passage entre deux zones, tant que l'une des deux l'est : `volume`, plein, ce qu'on en voit ; `dessus`, jusqu'où un corps ne passe pas, sans rien cacher ni arrêter d'autre. */
+export interface Fermeture {
+  volume: Volume
+  dessus?: Volume
+  entre: [string, string]
+  /**
+   * Comment elle s'ouvre (#122). `percee` : les ennemis enfermés dans la seconde zone l'enfoncent, à sa vague ; une seule par zone. `barree` : le joueur la débarre du côté de `cle`,
+   * à tout moment ; personne d'autre. `jamais` : elle reste toute la partie.
+   */
+  mode: 'percee' | 'barree' | 'jamais'
+  cle?: string
+  /** Le modèle qui l'habille. */
+  sorte: SorteDeFermeture
+}
+export type SorteDeFermeture = 'porte' | 'briques' | 'bambous' | 'rue' | 'ligne' | 'bouchon'
+/** Un passage à fabriquer sur place, d'un bout ou de l'autre : son tablier, et le bois qu'il demande. */
+export interface Passage {
+  volume: Volume
+  bois: number
+}
+
 export interface Decor {
   /** Son nom, que la partie recopie dans son journal. */
   nom?: string
@@ -163,9 +190,13 @@ export interface Decor {
    * Les places où un matériau peut se trouver, par leur nom : le milieu, le sol dessous (`pieds`), la hauteur du tas au-dessus de ce sol, s'il est
    * sur un meuble (`haut`, 0 sans elle), ce que la place accepte (`sortes`, tout sans elles), et le secteur du quartier : les tas se partagent entre eux (materiaux.ts).
    */
-  materiaux?: Record<string, { x: number; z: number; pieds: number; secteur: string; haut?: number; sortes?: Materiau[] }>
+  materiaux?: Record<string, { x: number; z: number; pieds: number; secteur: string; haut?: number; sortes?: Materiau[]; /** Une réserve de planches : toujours là, elle donne autant de bois d'un coup. */ lot?: number }>
   /** L'atelier (#103) : l'établi, dos à un mur, solide (`garnir`) mais à part de `paves`, et le carré devant lui d'où l'on fabrique. */
   atelier?: { volume: Volume; carre: Surface }
+  /** Les zones qui s'ouvrent vague après vague, ce qui les ferme, et les passages à fabriquer entre leurs étages (ouvertures.ts). Sans elles, tout est ouvert. */
+  zones?: Record<string, ZoneOuvrable>
+  fermetures?: Record<string, Fermeture>
+  passages?: Record<string, Passage>
   /** Les accès scellés, par leur nom. */
   scelles?: Record<string, Scelle>
   /** Les carrés des points d'achat : le joueur y achète quand ses pieds sont dedans, au niveau du carré. */
@@ -174,6 +205,12 @@ export interface Decor {
   endroits?: Endroit[]
   /** Le gong qu'on frappe pour appeler la vague, son volume, solide ; son `lacet` dit où regarde le disque (0 : le sud). Avec lui, rien d'autre ne la lance ; sans lui, c'est le compte à rebours. */
   gong?: Volume
+  /** Les pistolets à prendre (#113) : le premier trouvé arme le joueur, l'autre en met un dans chaque main. `balles` : ce qui l'accompagne. `depart` : celui qu'il a déjà quand tout est ouvert dès le début. */
+  pistolets?: Record<string, { x: number; z: number; pieds: number; haut?: number; balles: number; depart?: true }>
+  /** Une cloche qui appelle la vague comme lui, ailleurs dans le décor (#113). */
+  cloche?: Volume
+  /** Des morts couchés dès le début, qui se relèvent à la première vague et en sont les premiers ennemis (porteur : « Oui, devant moi »). */
+  couches?: { x: number; z: number }[]
   /**
    * La tyrolienne par où l'on arrive : son câble, du point `de` au point `a`, et sa flèche au milieu, en mètres ; où il pose le
    * joueur. Dessinée et jouée par l'ouverture ; la partie, elle, n'en connaît que le départ qu'on lui donne.

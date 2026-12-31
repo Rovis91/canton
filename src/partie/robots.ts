@@ -1,8 +1,8 @@
 // Les trois robots qui jouent des parties entières dans un décor (spec E2, « Robots ») : l'économe, le campeur et le coureur.
 // Chacun lit l'état de la partie et ne donne que des commandes, comme le clavier (docs/DECISIONS.md, « Architecture »). Ses trajets viennent de la
 // navigation, sa vue du décor de la physique : il a les siennes, celles de la partie ne lui sont pas ouvertes.
-import { ARTICLES, ATOUTS, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
-import { ARMES } from './arme.ts'
+import { ARTICLES, ATOUTS, MUNITIONS, SORTE_DU_KIT, prixDuKit, tourelleEnVente, tourellesPayees, type Article, type ArticleAPrix, type PointDAchat } from './achats.ts'
+import { ARMES, PISTOLET, estPistolet } from './arme.ts'
 import { prixDuGeste } from './construction.ts'
 import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
@@ -10,6 +10,7 @@ import { TYPES, hauteurDe, type EtatEnnemi } from './ennemis.ts'
 import { atteintVolume } from './corpsACorps.ts'
 import { PIECE, PORTEE_DE_POSE } from './pose.ts'
 import { creerNavigation, type Point } from './navigation.ts'
+import { creerOuvertures } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
 import { creerHasard, enPas } from './pas.ts'
 import { creerPhysique } from './physique.ts'
@@ -70,7 +71,11 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
   const argent = etat.liste?.reste ?? etat.argent
   const libre = (article: ArticleAPrix) => !attendu.includes(article) && prix[article] <= argent
   if (etat.vie < etat.vieMax / 2 && libre('soins')) return 'soins'
-  if (portees.slice(1).some((portee) => portee.reserve === 0) && libre('munitions')) return 'munitions'
+  // De quoi remplir une réserve vide, et le pistolet pour la vague : huit chargeurs, quatre de plus à chacune ; sans fin dans l'arène.
+  const lots = attendu.filter((a) => a === 'munitions').length
+  const vide = lots * MUNITIONS.part < 1 && portees.some((portee) => !estPistolet(portee.nom) && portee.reserve === 0)
+  const balles = portees.find((portee) => estPistolet(portee.nom))!.reserve + MUNITIONS.balles * lots
+  if ((vide || balles < (8 + 4 * etat.vague) * PISTOLET.chargeur) && prix.munitions <= argent) return 'munitions'
   if (nom === 'coureur') return null
   // Jamais achetés : une arme achetée reste portée, un atout acheté reste possédé.
   const acquis: string[] = [...portees.map((portee) => portee.nom), ...etat.atouts, ...attendu]
@@ -92,6 +97,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
   /** La place de tourelle qu'il essaie. */
   let place = 0
   const navigation = await creerNavigation({ paves, depart, ...reste })
+  // Les rues qui ne s'ouvrent jamais : il en fait le tour.
+  navigation.barrer(creerOuvertures({ paves, depart, ...reste }, true).absents())
   const decor = await creerPhysique(paves, depart)
   const hasard = creerHasard(~graine)
   /** Les barricades debout que sa navigation connaît : elles l'arrêtent comme les ennemis. */
@@ -195,7 +202,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
         if (tard && gong) sonner = true
         // Ce qui l'attend au pied de la grue se prend d'abord.
-        else if (panier && (etat.panier.arrivee.length || etat.panier.balles)) but ??= milieu(panier)
+        else if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
         else if (article) acheter(article)
         else if (kit && !tard) acheter(kit)
         else if (etat.panier.ticket.length && etat.liste?.point === 'panier') commandes.valider = true
