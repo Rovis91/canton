@@ -299,7 +299,7 @@ let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
 /** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
-let enPose: { crans: number; sorte: SorteDeKit; /** La tourelle debout qu'il change de place. */ deplace?: string } | null = null
+let enPose: { crans: number; sorte: SorteDeKit; /** La tourelle debout qu'il change de place ; `vue` : son aperçu est déjà venu, chez un invité il se fait attendre. */ deplace?: string; vue?: boolean } | null = null
 const VUE_DU_DEPART: Vue = niveau.vueDuDepart
 let vue: Vue = VUE_DU_DEPART
 let enJeu = false
@@ -867,7 +867,9 @@ function image(instant: number) {
       partie.avancer(commandes, tetes, salonDHote?.hote.gestes())
       salonDHote?.hote.diffuser()
       // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
-      if (enPose && (enPose.deplace ? !partie.etat.apercu : poser && portes()[enPose.sorte] === 0)) enPose = null
+      const { apercu, emplacements } = partie.etat
+      if (enPose?.deplace && apercu?.deplace === enPose.deplace) enPose.vue = true
+      if (enPose && (enPose.deplace ? !apercu && (enPose.vue || equipee?.role !== 'invite' || !emplacements.some((e) => e.nom === enPose!.deplace && e.solidite > 0)) : portes()[enPose.sorte] === 0)) enPose = null
       chaque((module) => module.pas?.(partie.etat, vue))
       marques.pas(partie.etat, enJeuAvant)
       for (const evenement of partie.etat.evenements) {

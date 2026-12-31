@@ -38,7 +38,7 @@ const entrer = async (page) => {
 }
 const etape = (quoi) => console.log(`${Math.round(performance.now() / 1000)} s : ${quoi}`)
 try {
-  const hote = await arriver(process.env.ADRESSE)
+  const hote = await arriver(`${process.env.ADRESSE}${niveau > 1 ? `?niveau=${niveau}` : ''}`)
   const adresse = await hote.dire('location.origin + location.pathname')
   await hote.photo('plusieurs')
   await hote.ligne('Créer une partie')
@@ -81,6 +81,34 @@ try {
   await premier.dire(`{ const e = canton.etat.equipiers[0].joueur, j = canton.etat.joueur; canton.vue.lacet = Math.atan2(-(e.x - j.x), -(e.z - j.z)); canton.vue.tangage = 0 }`)
   await attendre(400)
   await premier.photo('hote-vu')
+
+  // Il pose une tourelle, puis la change de place (il n'en a une, en arrivant, qu'aux niveaux 2 et 3).
+  if (niveau > 1) {
+    const appuyer = async (code, key, n) => { await touche(premier, 'keyDown', code, key, n); await attendre(80); await touche(premier, 'keyUp', code, key, n); await attendre(350) }
+    const cliquer = () => premier.dire(`document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })); setTimeout(() => document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 })), 60)`)
+    const tourner = async (jusqua, quoi, depuis = 0) => {
+      for (let i = depuis; i < depuis + 48; i++) {
+        await premier.dire(`Object.assign(canton.vue, { lacet: ${i * 0.26}, tangage: ${[-0.5, -0.3, -0.7][Math.floor(i / 16) % 3]} })`)
+        await attendre(250)
+        if (await premier.dire(jusqua)) return
+      }
+      await premier.photo('bloque')
+      throw Error(`${quoi} : ${await premier.dire('JSON.stringify([canton.etat.apercu, canton.etat.demontage])')}`)
+    }
+    const debout = `canton.etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0)`
+    for (let i = 0; i < 8 && (await premier.dire('canton.etat.apercu?.sorte')) !== 'tourelle'; i++) await appuyer('KeyB', 'b', 66)
+    await tourner(`canton.etat.apercu?.sorte === 'tourelle' && !canton.etat.apercu.refus`, 'aucune place pour la tourelle')
+    await cliquer()
+    await premier.jusqua(`${debout}.length === 1 && canton.etat.kitsTourelle === 0 && !canton.etat.apercu`, 'sa tourelle est posée, sa main vide', 40)
+    const ou = await premier.dire(`JSON.stringify(${debout}[0].volume.centre)`)
+    await tourner(`canton.etat.demontage?.sorte === 'tourelle'`, 'il ne vise pas sa tourelle')
+    await appuyer('KeyX', 'x', 88)
+    await premier.jusqua('canton.etat.apercu?.deplace', 'X la prend en main', 40)
+    await tourner(`canton.etat.apercu?.deplace && !canton.etat.apercu.refus`, 'aucune autre place', 6)
+    await cliquer()
+    await hote.jusqua(`${debout}.length === 1 && JSON.stringify(${debout}[0].volume.centre) !== ${JSON.stringify(ou)}`, 'la tourelle a changé de place', 40)
+    etape('tourelle posée, déplacée')
+  }
 
   // Le menu de l'hôte n'arrête personne.
   await hote.dire('document.exitPointerLock()')
