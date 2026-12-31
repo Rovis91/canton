@@ -77,8 +77,15 @@ const MEMBRES = (['g', 'd'] as const).flatMap((c) => [
 const FENETRES: Record<string, [number, number]> = { main_a: [0.3, 0.9], main_b: [0, 0.6], pied_a: [0.1, 0.75], pied_b: [0.35, 1] }
 /** Un pied ou une main qui se déplace se lève d'autant de son chemin, et au plus de tant (m). */
 const [LEVEE, LEVEE_MAX] = [0.25, 0.12]
+/** Un pied qui revient de derrière passe à côté de la hanche, écarté d'autant de son chemin, au ras du sol (m) : à dix centimètres sous elle, la jambe pliée ferait un demi-tour en trois images. */
+const [CONTOURNE, AU_RAS] = [0.3, 0.04]
 /** Un coude ou un genou ne passe pas sous cette hauteur (m). */
 const AU_SOL = 0.06
+/**
+ * À quelle vitesse tournent au plus la ligne de la hanche au pied, ou de l'épaule à la main, et le genou ou le coude autour d'elle (radians par relevé). Quand celui d'un
+ * corps couché veut aller droit dans le sol, le côté où il s'en écarte tient à un cheveu, et change d'une image à l'autre : il passe alors par-dessus, sans sauter.
+ */
+const TOURNE = 26
 /** Le dos passe d'une étape à l'autre sans s'y arrêter : sa pose est la moyenne de ce qu'elle est autour de cet instant, à tant près (part du temps). */
 const [AUTOUR, POINTS] = [0.09, 9]
 
@@ -92,6 +99,7 @@ interface Posture {
 }
 const doux = (k: number) => THREE.MathUtils.smoothstep(k, 0, 1)
 const X = new THREE.Vector3(1, 0, 0)
+const DROIT = new THREE.Quaternion()
 
 /**
  * Prépare le relevé d'un corps. `de` : ses os tels qu'il gît ; `repos` : son squelette ; `axes` : le tour commun des os au repos ; `places` : chaque os au repos
@@ -138,8 +146,8 @@ export function seLever(de: PoseDOs[], repos: Repos, axes: Repos, places: THREE.
   const mener = (long: THREE.Vector3, vers: THREE.Vector3, charniere: THREE.Vector3) => new THREE.Quaternion().setFromRotationMatrix(base(vers, charniere).multiply(base(long, X).transpose()))
   const entre = (a: string, b: string) => place.get(b)!.clone().sub(place.get(a)!)
 
-  /** Le tour de chaque os pour tenir cette posture. `decale` : les places des os, que la chute a un peu écartées. */
-  function tendre(posture: Posture, decale: THREE.Vector3[]) {
+  /** Le tour de chaque os pour tenir cette posture. `decale` : les places des os, que la chute a un peu écartées. `suite` : où étaient les bras et les jambes, et de combien ils peuvent tourner depuis. */
+  function tendre(posture: Posture, decale: THREE.Vector3[], suite?: { avant: Map<string, { ligne: THREE.Vector3; cote: THREE.Vector3 }>; auPlus: number }) {
     const [lieux, tours] = [new Map([['bassin', posture.bassin.clone()]]), new Map([['bassin', posture.tronc.get('bassin')!.clone()]])]
     const lieu = (os: string) => {
       const p = parent.get(os)!
@@ -156,20 +164,36 @@ export function seLever(de: PoseDOs[], repos: Repos, axes: Repos, places: THREE.
       ligne.addScaledVector(pli, -0.15 * taille * (1 - doux(ligne.length() / (0.25 * taille))))
       const l = Math.min(Math.max(ligne.length(), Math.abs(a - b) + 0.02), (a + b) * 0.998)
       ligne.normalize()
+      // Quand la main passe tout contre l'épaule, ou le pied contre la hanche, cette ligne ferait un demi-tour d'un coup : ils prennent un peu de retard sur leur chemin.
+      const avant = suite?.avant.get(bas)
+      if (avant) {
+        const ecart = avant.ligne.angleTo(ligne)
+        if (ecart > suite!.auPlus) ligne.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(ligne, avant.ligne).slerp(DROIT, suite!.auPlus / ecart)).normalize()
+      }
       const k = (a * a + l * l - b * b) / (2 * l)
       const large = Math.sqrt(Math.max(a * a - k * k, 0))
       const cote = pli.clone().addScaledVector(ligne, -pli.dot(ligne)).normalize()
-      // Le coude ou le genou tourne autour de la ligne de l'épaule à la main : jamais sous le sol, au plus près de là où il voulait aller.
+      // Le coude ou le genou tourne autour de la ligne de l'épaule à la main : jamais sous le sol, au plus près de là où il voulait aller, et sans quitter d'un coup le côté où il était.
       const haute = new THREE.Vector3(0, 1, 0).addScaledVector(ligne, -ligne.y)
       const pente = haute.length()
       const manque = pente * large > 1e-4 ? (AU_SOL * taille - depart.y - ligne.y * k) / (pente * large) : -1
-      if (manque > -1) {
+      if (pente > 1e-4 && (manque > -1 || avant)) {
         haute.normalize()
         const travers = ligne.clone().cross(haute)
-        const [angle, borne] = [Math.atan2(cote.dot(travers), cote.dot(haute)), Math.acos(Math.min(1, manque))]
-        const garde = Math.min(borne, Math.max(-borne, angle))
-        cote.copy(haute).multiplyScalar(Math.cos(garde)).addScaledVector(travers, Math.sin(garde))
+        const angleDe = (v: THREE.Vector3) => Math.atan2(v.dot(travers), v.dot(haute))
+        const borne = Math.acos(Math.min(1, Math.max(-1, manque)))
+        const borner = (angle: number) => Math.min(borne, Math.max(-borne, angle))
+        let angle = borner(angleDe(cote))
+        if (avant) {
+          const la = borner(angleDe(avant.cote))
+          let chemin = angle - la
+          // Rien dessous : par le plus court.
+          if (manque <= -1) chemin = Math.atan2(Math.sin(chemin), Math.cos(chemin))
+          angle = la + Math.min(suite!.auPlus, Math.max(-suite!.auPlus, chemin))
+        }
+        cote.copy(haute).multiplyScalar(Math.cos(angle)).addScaledVector(travers, Math.sin(angle))
       }
+      suite?.avant.set(bas, { ligne: ligne.clone(), cote: cote.clone() })
       const milieu = ligne.clone().multiplyScalar(k).addScaledVector(cote, large)
       const charniere = cote.clone().cross(ligne).multiplyScalar(sens)
       tours.set(haut, mener(os1, milieu, charniere))
@@ -221,13 +245,14 @@ export function seLever(de: PoseDOs[], repos: Repos, axes: Repos, places: THREE.
   }
 
   /** Ce qui manque à une posture tendue pour être la pose lue : le tour de chaque os sur lui-même. */
-  const reste = ({ tours, ...posture }: ReturnType<typeof lire>, decale: THREE.Vector3[]) => {
-    const tendus = tendre(posture, decale)
+  const reste = ({ tours, ...posture }: ReturnType<typeof lire>, decale: THREE.Vector3[], suite?: Parameters<typeof tendre>[2]) => {
+    const tendus = tendre(posture, decale, suite)
     return new Map(MEMBRES.flatMap(({ haut, bas }) => [haut, bas]).map((os) => [os, tendus.get(os)!.clone().invert().multiply(tours.get(os)!)]))
   }
   const placesDe = de.map(({ position }) => position)
-  const resteDe = reste(depart, placesDe)
-  const DROIT = new THREE.Quaternion()
+  const suite: NonNullable<Parameters<typeof tendre>[2]> = { avant: new Map(), auPlus: 0 }
+  const resteDe = reste(depart, placesDe, suite)
+  let dernier = 0
 
   return (k: number, versPose: PoseDOs[]): PoseDOs[] => {
     const fin = lire(versPose)
@@ -251,18 +276,25 @@ export function seLever(de: PoseDOs[], repos: Repos, axes: Repos, places: THREE.
       }
     }
     const [i, part] = entreDeux(k)
-    for (const { bout, c } of MEMBRES) {
+    const dehors = new THREE.Vector3(1, 0, 0).applyQuaternion(posture.tronc.get('bassin')!).setY(0)
+    for (const { bout, c, sens } of MEMBRES) {
       const [debut, bord] = FENETRES[`${bout.split('_')[0]}_${lettre(c)}`]!
       const avance = doux((part - debut) / (bord - debut))
       const [avant, apres] = [cles[i]!.bouts.get(bout)!, cles[i + 1]!.bouts.get(bout)!]
       const chemin = avant.place.distanceTo(apres.place)
-      const leve = Math.min(LEVEE * chemin, LEVEE_MAX * taille) * Math.sin(Math.PI * avance)
+      // Depuis là où il gît, ses pieds peuvent être de n'importe quel côté.
+      const contourne = sens > 0 && i > 0
+      const leve = Math.min(LEVEE * chemin, (contourne ? AU_RAS : LEVEE_MAX) * taille) * Math.sin(Math.PI * avance)
       const pli = avant.pli.clone().applyQuaternion(new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(avant.pli, apres.pli), doux(part)))
-      posture.bouts.set(bout, { place: avant.place.clone().lerp(apres.place, avance).add(new THREE.Vector3(0, leve, 0)), tour: avant.tour.clone().slerp(apres.tour, avance), pli })
+      const place = avant.place.clone().lerp(apres.place, avance).add(new THREE.Vector3(0, leve, 0))
+      if (contourne) place.addScaledVector(dehors, (c === 'g' ? 1 : -1) * CONTOURNE * chemin * Math.sin(Math.PI * avance))
+      posture.bouts.set(bout, { place, tour: avant.tour.clone().slerp(apres.tour, avance), pli })
     }
     const [debut, bout] = [doux(k / quand[1]!), doux((k - quand.at(-2)!) / (1 - quand.at(-2)!))]
     const decale = places.map((p, j) => (j ? placesDe[j]!.clone().lerp(p, debut) : p))
-    const tours = tendre(posture, decale)
+    suite.auPlus = TOURNE * (k - dernier)
+    dernier = k
+    const tours = tendre(posture, decale, suite)
     const resteVers = reste(fin, places)
     for (const [os, manque] of resteDe) tours.get(os)!.multiply(DROIT.clone().slerp(manque, 1 - debut)).multiply(DROIT.clone().slerp(resteVers.get(os)!, bout))
     return noms.map((os, j) => {

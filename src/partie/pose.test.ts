@@ -207,7 +207,7 @@ test('de deux pièces côte à côte, l’une tombée, on passe par sa moitié e
 
 test('des pièces contre les deux faces d’un tas du quartier : le plan se refait, et le tas tient quand elles tombent', async () => {
   const navigation = await creerNavigation(XIGUAN)
-  for (const nom of Object.keys(XIGUAN.cassables!)) {
+  for (const nom of Object.keys(XIGUAN.cassables!).filter((nom) => XIGUAN.cassables![nom] === 'tas')) {
     const { centre: [x, , z] } = XIGUAN.emplacements![nom]!
     const [ici, la] = [{ x, y: 0, z: z - 4 }, { x, y: 0, z: z + 4 }]
     navigation.fermer(nom, false)

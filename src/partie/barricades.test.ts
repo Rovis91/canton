@@ -168,6 +168,61 @@ test('S18 : la brute arrive le long de la pièce où le joueur est collé, de so
   partie.liberer()
 })
 
+// --- Les chemins ont un coût (#125) ---
+
+test('la foule arrêtée alourdit le sol qu’elle tient : le détour voisin devient le moins cher, et redevient le second quand elle part', async () => {
+  const navigation = await creerNavigation(salle({ detour: 6 }))
+  const [de, vers] = [{ x: -4, y: 0, z: 0 }, { x: 4, y: 0, z: 0 }]
+  const passe = () => Math.max(...navigation.trajet(de, vers)!.map((p) => p.z))
+  const avant = navigation.cout(de, vers)!
+  expect(passe()).toBeLessThan(2)
+  const bouchon = Array.from({ length: 12 }, (_, i) => ({ x: -0.6 + 0.4 * (i % 4), y: 0, z: -0.8 + 0.8 * Math.floor(i / 4) }))
+  for (let n = 0; n < 6; n++) navigation.encombrer(bouchon)
+  expect(navigation.cout(de, vers)!).toBeGreaterThan(avant + 2)
+  expect(passe()).toBeGreaterThan(5)
+  for (let n = 0; n < 12; n++) navigation.encombrer([])
+  expect(navigation.cout(de, vers)!).toBeCloseTo(avant, 5)
+  // Des morts partout : un pas y coûte deux fois plus.
+  const morts = Array.from({ length: 1600 }, (_, i) => ({ x: -10 + 0.5 * (i % 40), y: 0, z: -10 + 0.5 * Math.floor(i / 40) }))
+  navigation.encombrer([], morts)
+  expect(navigation.cout(de, vers)! / avant).toBeGreaterThan(1.8)
+  navigation.liberer()
+})
+
+test('une pièce refermée après le passage d’une foule garde son prix', async () => {
+  const taille: [number, number, number] = [3, 3, 0.4]
+  const mur = (x: number, l: number): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [l, 10, 0.4] })
+  const navigation = await creerNavigation({ paves: [{ type: 'sol', centre: [3, -0.5, 0], taille: [10, 1, 20] }, mur(2, 1), mur(-1.75, 0.5), mur(6.75, 2.5)], depart: { x: 0, z: 6 } })
+  navigation.refaire({ chere: { centre: [0, 1.5, 0], taille }, legere: { centre: [4, 1.5, 0], taille } })
+  navigation.fermer('chere', false)
+  for (let n = 0; n < 6; n++) navigation.encombrer(Array.from({ length: 8 }, (_, i) => ({ x: -1.2 + 0.35 * i, y: 0, z: 0 })))
+  navigation.fermer('chere', true)
+  for (let n = 0; n < 8; n++) {
+    navigation.encombrer([])
+    expect(navigation.percee({ x: 0, y: 0, z: -4 }, { x: 0, y: 0, z: 4 }, (nom) => (nom === 'chere' ? 300 : 5))!.fermees).toEqual(['legere'])
+  }
+  navigation.liberer()
+})
+
+test('pressées contre la barricade par celles de devant, celles qui attendent tapent dedans ; seule, une goule qui peut contourner n’y touche pas', async () => {
+  const frappeurs = async (combien: number) => {
+    const decor = salle({ detour: 5, largeur: 6 })
+    // Le joueur dans la seconde porte : une seule goule l’atteint à la fois, les autres s’entassent derrière elle.
+    const ennemis = Array.from({ length: combien }, (_, i) => ({ type: 'goule' as const, x: -1 - 0.9 * (i % 3), z: 4 - 0.9 * Math.floor(i / 3) }))
+    const partie = await creerPartie({ decor, difficulte: { ...B, vie: 1e6 } as Difficulte, depart: { x: 0.6, z: 5 }, barricades: ['porte'], ennemis })
+    const qui = new Set<number>()
+    for (let n = 0; n < 1200; n++) {
+      partie.etat.vie = 100
+      avancer(partie, 1)
+      for (const f of du(partie, 'frappe')) qui.add((f as { ennemi: number }).ennemi)
+    }
+    partie.liberer()
+    return qui.size
+  }
+  expect(await frappeurs(1)).toBe(0)
+  expect(await frappeurs(12)).toBeGreaterThan(0)
+})
+
 test('C16 : les deux cas se rejouent dans le même décor en changeant seulement la solidité de la barricade', async () => {
   const { vitesse } = B.ennemis.goule
   const { degats } = B.ennemis.goule

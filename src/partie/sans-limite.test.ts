@@ -21,11 +21,13 @@ const COULOIR: Decor = {
 }
 const piece = (x: number, z: number, lacet = 0): Volume => ({ centre: [x, 1.5, z], taille: PIECE, lacet })
 
-test('deux pièces qui se touchent n’ont jamais le même numéro ; deux cents collées tiennent dans les 62', () => {
+test('deux pièces qui se touchent n’ont jamais le même numéro ; deux cents collées tiennent dans les 58', () => {
   const volumes = Array.from({ length: 200 }, (_, i) => piece((i % 4) * 3, Math.floor(i / 4) * 0.4, 0))
   const numeros = numeroter(volumes, 9)
   expect(Math.min(...numeros)).toBe(9)
-  expect(Math.max(...numeros)).toBeLessThan(31)
+  expect(Math.max(...numeros)).toBeLessThanOrEqual(58)
+  // Peu nombreuses, chacune a le sien, donc son prix.
+  expect(new Set(numeros.slice(0, 50)).size).toBe(50)
   const larges = volumes.map((v): Volume => ({ ...v, taille: [v.taille[0] + 1, v.taille[1], v.taille[2] + 1] }))
   for (const i of volumes.keys()) for (let j = 0; j < i; j++) if (numeros[i] === numeros[j]) expect(seRecouvrent(larges[i]!, larges[j]!), `${i}, ${j}`).toBe(false)
 })

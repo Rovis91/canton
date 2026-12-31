@@ -44,11 +44,13 @@ const versLAvant = (lacet: number) => ({ x: -Math.sin(lacet), z: -Math.cos(lacet
 /** De combien le joueur a avancé depuis ce point, dans cette direction. */
 const avancee = (partie: Partie, ici: { x: number; z: number }, lacet: number) => (partie.etat.joueur.x - ici.x) * versLAvant(lacet).x + (partie.etat.joueur.z - ici.z) * versLAvant(lacet).z
 
-test('le quartier a quatre cassables debout et ses bidons posés ; une nouvelle partie les remet tous', async () => {
-  expect(Object.keys(XIGUAN.cassables!)).toEqual(CASSABLES.map(([nom]) => nom))
+test('le quartier a quatre tas de caisses et son mobilier debout, et ses bidons posés ; une nouvelle partie les remet tous', async () => {
+  const mobilier = Object.keys(XIGUAN.cassables!).filter((nom) => XIGUAN.cassables![nom] === 'mobilier')
+  expect(Object.keys(XIGUAN.cassables!)).toEqual([...CASSABLES.map(([nom]) => nom), ...mobilier])
+  expect(mobilier.length).toBeGreaterThan(20)
   for (const essai of [1, 2]) {
     const partie = await creerPartie({ decor: XIGUAN, ennemis: [] })
-    for (const [nom, sorte] of CASSABLES) expect(emplacement(partie, nom), `${nom}, partie ${essai}`).toMatchObject({ cassable: sorte, etat: 'intacte', solidite: B.cassables[sorte] })
+    for (const [nom, sorte] of [...CASSABLES, ...mobilier.map((nom) => [nom, 'mobilier'] as const)]) expect(emplacement(partie, nom), `${nom}, partie ${essai}`).toMatchObject({ cassable: sorte, etat: 'intacte', solidite: B.cassables[sorte] })
     expect(partie.etat.bidons.map((b) => b.etat)).toEqual(Object.keys(XIGUAN.bidons!).map(() => 'pose'))
     // Aucun emplacement fixe : le joueur pose ses barricades où il veut.
     expect(partie.etat.emplacements.filter((e) => !e.cassable)).toEqual([])
@@ -166,7 +168,7 @@ test.for(Object.entries(XIGUAN.bidons!))('C48, %s : en terrain ouvert, de quoi p
     for (let k = 0; k < 16; k++) expect(navigation.sol({ x: x + 0.5 * Math.sin((k * Math.PI) / 8), y: 0, z: z + 0.5 * Math.cos((k * Math.PI) / 8) }, pres), `${nom}, pièce en ${dx} ${dz}, ${lacet}`).toBeNull()
   }
   navigation.refaire({})
-  for (const tas of Object.keys(XIGUAN.cassables!)) {
+  for (const [tas] of CASSABLES) {
     const [a, , c] = XIGUAN.emplacements![tas]!.centre
     expect(navigation.sol({ x: a, y: 0, z: c }, { x: 0.3, y: 0.5, z: 0.3 }), tas).not.toBeNull()
   }
@@ -433,5 +435,19 @@ test('le souffle qui tue au même pas le dernier ennemi et le joueur finit la pa
   expect(etat.compteurs.tues).toBe(1)
   expect(etat.journal).toMatchObject({ vagueDeMort: 1, vagues: [{ numero: 1 }] })
   expect(etat.journal.vagues).toHaveLength(1)
+  partie.liberer()
+})
+
+test('une corbeille du marché arrête le joueur ; sous ses balles elle cède, et il passe où elle était', async () => {
+  const nom = 'objet_corbeilles_97'
+  const { centre: [x, , z], taille } = XIGUAN.emplacements![nom]!
+  const partie = await creerPartie({ decor: XIGUAN, depart: { x: x - 4, z }, ennemis: [], ...DROIT })
+  const marcher = (pas: number) => { for (let n = 0; n < pas; n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, lacet: EST }) }
+  marcher(90)
+  expect(partie.etat.joueur.x).toBeLessThan(x - taille[0] / 2)
+  for (let n = 0; n < 600 && emplacement(partie, nom).etat !== 'vide'; n++) partie.avancer({ ...COMMANDES_NEUTRES, tir: n % 2 === 0, lacet: EST, tangage: -0.6 })
+  expect(emplacement(partie, nom)).toMatchObject({ etat: 'vide', solidite: 0 })
+  marcher(60)
+  expect(partie.etat.joueur.x).toBeGreaterThan(x)
   partie.liberer()
 })

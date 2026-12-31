@@ -25,6 +25,12 @@ describe('les écarts', () => {
     expect(appliquer(null, [{ r: '∞' }])).toEqual({ r: Infinity })
     expect(JSON.stringify(ecart(aplatir(suite[0]), aplatir({ ...(suite[0] as object), a: 2 })))).toBe('{"a":[2]}')
   })
+  it('disent qu’un ennemi est sonné, et qu’il ne l’est plus', () => {
+    const [debout, sonne] = [[{ id: 1, x: 0, z: 0 }], [{ id: 1, x: 0.1, z: 0, sonne: true }]].map((v) => aplatir(v)) as [Arbre, Arbre]
+    const recu = appliquer(debout, ecart(debout, sonne)!)
+    expect(entre(recu, debout, 0.5)).toEqual([{ id: 1, x: 0.05, z: 0, sonne: true }])
+    expect(appliquer(recu, ecart(sonne, debout)!)).toEqual(debout)
+  })
   it('se suivent entre deux états, par le plus court pour un angle, sans traverser le décor après un saut', () => {
     const [a, b] = [{ l: [{ id: 1, x: 0, z: 0, cap: 3 }, { id: 2, x: 0, z: 0 }] }, { l: [{ id: 2, x: 9, z: 0 }, { id: 1, x: 1, z: 0, cap: -3 }] }]
     const milieu = entre(a, b, 0.5).l

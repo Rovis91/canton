@@ -122,3 +122,15 @@ test('la foule ne freine pas dans le trou : douze sprinteuses y passent à la fi
   expect(dedans.size).toBeGreaterThan(3)
   expect(Math.max(...dedans.values())).toBeLessThan(1.5)
 })
+
+test('se glisser dans un trou coûte deux fois ce que coûte le même pas sur le sol', async () => {
+  const navigation = await creerNavigation(XIGUAN)
+  const { allure } = TYPES.sprinteuse
+  for (const trou of TROUS) {
+    const [de, vers] = [-1, 1].map((sens) => ({ ...pres(trou, sens, 1.5), y: 0 })) as [{ x: number; y: number; z: number }, { x: number; y: number; z: number }]
+    const [longueur, cout] = [navigation.chemin(de, vers, false, allure)!, navigation.cout(de, vers, allure)!]
+    expect(longueur).toBeLessThan(5)
+    expect(cout).toBeGreaterThan(longueur + 0.4)
+  }
+  navigation.liberer()
+})
