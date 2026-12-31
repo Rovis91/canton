@@ -6,7 +6,7 @@ import { COMMANDES_NEUTRES, creerPartie, emporter, PERSONNEL, type Commandes, ty
 import { aplatir, appliquer, ecart, entre, type Arbre } from './ecart.ts'
 import { creerHote } from './hote.ts'
 import { creerInvite, creerSolides } from './invite.ts'
-import { lireGeste, nomPropre, type DeLHote, type Lien } from './messages.ts'
+import { lireGeste, nomPropre, SORTES, type DeLHote, type Lien } from './messages.ts'
 
 describe('les écarts', () => {
   it('refont l’état d’après, et ne disent rien de ce qui n’a pas changé', () => {
@@ -323,6 +323,26 @@ describe('un invité', () => {
     invite.entrer()
     // La page ne joue aucun pas tant que la partie qu'elle montre est finie.
     expect(invite.etat.finie).toBe(false)
+  })
+
+  it('ne perd aucun appui bref quand l’hôte joue deux gestes d’un coup, et ne répète pas ce qui se demande une fois', async () => {
+    const { frapper, hote } = await monter({ ennemis: [] })
+    const lui = frapper('b')
+    lui.dire({ t: 'entre', partie: 1 })
+    let n = 0
+    const envoyer = (...gestes: Partial<Commandes>[]) => lui.dire({ t: 'gestes', partie: 1, n: (n += gestes.length) - gestes.length, g: gestes.map((c) => [{ c }]) })
+    const joue = () => hote.gestes()[2]!.commandes
+    const gardees = (Object.keys(SORTES) as (keyof Commandes)[]).filter((cle) => SORTES[cle] !== 'tenu')
+    expect(gardees).toContain('interagir')
+    for (const cle of gardees) {
+      const demande = COMMANDES_NEUTRES[cle] === null ? 3 : true
+      envoyer({ [cle]: demande }, ...Array.from({ length: 8 }, () => ({})))
+      expect([cle, joue()[cle]]).toEqual([cle, demande])
+      for (let i = 0; i < 7; i++) expect(joue()[cle]).toBe(COMMANDES_NEUTRES[cle])
+      envoyer({ [cle]: demande })
+      expect(joue()[cle]).toBe(demande)
+      expect([cle, joue()[cle]]).toEqual([cle, SORTES[cle] === 'une fois' ? COMMANDES_NEUTRES[cle] : demande])
+    }
   })
 
   it('envoie n’importe quoi sans déranger l’hôte, et n’écourte pas l’accalmie des autres', async () => {
