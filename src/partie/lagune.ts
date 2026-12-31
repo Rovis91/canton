@@ -397,10 +397,11 @@ export function creerLagune(jeu: Jeu) {
       tirer = enPas(COMPAGNON.delai * (c.etape === 'encercle' ? 2.5 : 1))
       return faireFeu('compagnon', [de[0] + Math.sin(c.cap) * 0.5, de[1], de[2] + Math.cos(c.cap) * 0.5], cible.direction, cible.l, c.etape === 'encercle' ? 1 : COMPAGNON.degats)
     }
-    // Personne : une ficelle du crabe, pour montrer où tirer.
-    const rang = etatLagune.crabe?.etape === 'dehors' ? crabe!.ficelles.findIndex((f) => f > 0) : -1
-    if (rang < 0) return
-    const point = duCrabe(etatLagune.crabe!, CRABE.ficelles[rang]!)
+    // Personne : une ficelle du crabe, pour montrer où tirer, puis son ventre.
+    if (etatLagune.crabe?.etape !== 'dehors') return
+    const trouve = crabe!.ficelles.findIndex((f) => f > 0)
+    const rang = trouve < 0 ? null : trouve
+    const point = duCrabe(etatLagune.crabe, rang === null ? CRABE.ventre : CRABE.ficelles[rang]!)
     const v: Triplet = [point[0] - de[0], point[1] - de[1], point[2] - de[2]]
     const l = Math.hypot(...v)
     if (l > 40 || physique.lancerRayon(de, [v[0] / l, v[1] / l, v[2] / l], l) !== null) return

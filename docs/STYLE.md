@@ -21,7 +21,8 @@ Un seul fichier de réglages, une seule matière, un seul contrôle, pour tout c
 - **Gravure** : dans les ombres, des traits de graveur sur le décor, les objets et les corps, plus fins et plus pâles dans le noir ; le clair remonte d'autant. Les corps ont en plus un trait de contour. Tout tient à la surface et ne glisse pas quand on bouge, sauf un peu sur ce que le vent balance (feuilles, linge). Moitié moins forts sur les affiches, absents des reflets et de l'image allégée. Une seule force pour tous, `gravure` dans `style.json` ; 0 : rien n'est calculé.
 - **Lumière** : rien en direct, sauf l'éclair d'un tir. Ce qui ne bouge pas a sa lumière cuite. Ce qui bouge a une petite image de ses propres creux, multipliée par la lumière du lieu où il se trouve.
 - **Orange** : réservé à la liste de `HISTOIRE.md`, règle 6.
-- **Lampes à braise** (porteur, 2026-12-26 et 2026-12-29) : cinq dans le quartier, pas une de plus. Jaune pâle, faibles sauf deux plus fortes, à l'établi et à l'avant-poste, fixes, calculées d'avance avec le jour (`allumer`, `cuisson.py` ; réglage `braise`). Rien d'autre ne luit : ni objet, ni flaque, ni fumée, jamais de vert, de bleu ou d'orange.
+- **Lampes à braise** (porteur, 2026-12-26 et 2026-12-29) : rares, là où l'histoire les explique. Jaune pâle, faibles sauf deux plus fortes, à l'établi et à l'avant-poste, fixes, calculées d'avance avec le jour (`allumer`, `cuisson.py` ; réglage `braise`). Rien d'autre ne luit : ni objet, ni flaque, ni fumée, jamais de vert, de bleu ou d'orange.
+- **Village flottant** (niveau 2) : même matière, autre heure. Soleil bas et doré, ombres bleutées, lanternes de papier dans les pièces fermées. Ses écarts : `src/style/style.json`, « village ».
 - **Un objet qu'on va poser** : sa forme en blanc transparent, sans image (`creerFantome`, `matiere.ts`).
 
 ## Un corps qui se déforme (peau, tissu)

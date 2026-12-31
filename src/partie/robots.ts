@@ -9,6 +9,7 @@ import type { Difficulte } from './difficulte.ts'
 import { TYPES, hauteurDe, type EtatEnnemi } from './ennemis.ts'
 import { atteintVolume } from './corpsACorps.ts'
 import { PIECE, PORTEE_DE_POSE } from './pose.ts'
+import { CRABE, duCrabe } from './lagune.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { creerOuvertures } from './ouvertures.ts'
 import { COMMANDES_NEUTRES, HAUTEUR_YEUX, JOUEUR, type Commandes, type Etat } from './partie.ts'
@@ -150,6 +151,18 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       }
       const visible = ({ dx, dy, dz, distance }: ReturnType<typeof vers>) => decor.lancerRayon(oeil, [dx / distance, dy / distance, dz / distance], distance) === null
       const parDistance = ennemis.map(vers).sort((a, b) => a.distance - b.distance)
+      // Le crabe sorti : sa première ficelle qu'il voit, puis son ventre, comme une cible de plus.
+      const crabe = etat.lagune?.crabe
+      if (crabe && (crabe.etape === 'dehors' || crabe.etape === 'etourdi')) {
+        const nu = crabe.ficelles.every((f) => f <= 0)
+        for (const [i, point] of (nu ? [CRABE.ventre] : CRABE.ficelles).entries()) {
+          const [x, y, z] = duCrabe(crabe, point)
+          // De face seulement : derrière, sa carapace la cache.
+          const face = nu || point[2] > 1 || Math.sign((joueur.x - crabe.x) * -Math.cos(crabe.cap) + (joueur.z - crabe.z) * Math.sin(crabe.cap)) === Math.sign(point[0])
+          if (nu || (crabe.ficelles[i]! > 0 && face)) parDistance.push(vers({ id: -1 - i, type: 'goule', x, z, pieds: y - TYPES.goule.hauteur / 2 } as EtatEnnemi))
+        }
+        parDistance.sort((a, b) => a.distance - b.distance)
+      }
       const proche = parDistance.find(visible)
       const gardee = parDistance.find((v) => v.e.id === cible)
       const visee = gardee && proche && gardee.distance <= proche.distance + MARGE_DE_CIBLE && visible(gardee) ? gardee : proche
@@ -278,7 +291,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
       // partent ses balles (dispersion en visant, plus la moitié de son erreur).
       const arme = ARMES[portee.nom]
       commandes.recharger = portee.balles === 0
-      const tire = visee !== undefined && enJoue && reaction === 0 && visee.distance * Math.tan(arme.dispersionVisee * RADIANS + ERREUR_DE_VISEE / 2) <= 2 * TYPES[visee.e.type].rayon
+      const tire = visee !== undefined && enJoue && reaction === 0 && visee.distance * Math.tan(arme.dispersionVisee * RADIANS + ERREUR_DE_VISEE / 2) <= 2 * (visee.e.id < 0 ? CRABE.rayonFicelle : TYPES[visee.e.type].rayon)
       commandes.viser = tire
       commandes.tir = tirait = tire && (arme.continu || !tirait)
       if (commandes.tir) {

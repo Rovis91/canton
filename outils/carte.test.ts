@@ -1,4 +1,4 @@
-// La commande des mesures de la carte, lancée pour de vrai : ses trois seuils tiennent sur le quartier (cahier § 6, autour du panier).
+// La commande des mesures de la carte, lancée pour de vrai : ses trois seuils tiennent sur le quartier (GDD § 6, autour du panier).
 import { spawnSync } from 'node:child_process'
 import { expect, test } from 'vitest'
 

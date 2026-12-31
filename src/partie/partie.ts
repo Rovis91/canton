@@ -140,7 +140,7 @@ export type Evenement =
   | { /** Un achat est refusé : rien n'est retiré ni inscrit. */ type: 'refus'; article: Article; raison: Exclude<EtatArticle, 'disponible'> }
   | { /** Un article est ôté du ticket du panier. */ type: 'rature'; article: Article; prix: number }
   | { /** Le ticket est payé et part aussitôt avec le panier : ses lignes, `prix` pour la ligne entière, et le total retiré. */ type: 'commande'; lignes: { nom: Article; quantite: number; prix: number }[]; total: number }
-  | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[] }
+  | { /** Le joueur prend au panier ce qu'il avait commandé. */ type: 'livraison'; articles: Article[]; /** Au village flottant : lancées par les veilleurs. */ lancees?: true }
   | { /** Une pièce est posée sur cet emplacement, ou une barricade réparée : son prix est retiré. Une tourelle qui change de place prend un nouveau nom et son ancien quitte `Etat.emplacements` au même pas. */ type: 'pose' | 'reparation'; emplacement: string; prix: number }
   | { /** Le joueur commence à forcer cette caisse scellée, puis elle s'ouvre. */ type: 'force' | 'descelle'; caisse: string }
   | { /** Il prend dans cette caisse ce qui rentre sur lui : autant de ce contenu (`CONTENUS`). */ type: 'butin'; caisse: string; contenu: Contenu; combien: number }
@@ -384,6 +384,8 @@ export interface Equipement extends Pick<Etat, 'vie' | 'vieMax' | 'armure' | 'ar
   portees: EtatArme['portees']
   enMain: number
 }
+/** Balles, toutes armes comprises, sous lesquelles les veilleurs réapprovisionnent le joueur face au crabe. */
+const PRESQUE_VIDE = 60
 /** L'équipement d'un joueur à cet instant ; ce qu'il a payé et n'a pas encore pris lui est donné. */
 export function emporter(etat: Etat): Equipement {
   const { vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, reserveDeGrenades, reserveDeCocktails, poches, score, arme } = etat
@@ -1349,6 +1351,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         blesser(degats, signaux.get(ennemi) ?? 0)
       }
       lagune?.avancer(lacet, interagir && !gachette && !frapper && !prises)
+      // Le crabe ressort et il n'a presque plus de balles : les veilleurs lui en lancent. Rien d'autre ne perce une ficelle, et le bateau ne vient plus.
+      if (etat.evenements.some((e) => e.type === 'crabe' && e.etape === 'sort') && arme.etat.portees.reduce((n, p) => n + p.balles + p.reserve, 0) < PRESQUE_VIDE) {
+        recevoir('munitions')
+        etat.evenements.push({ type: 'livraison', articles: ['munitions'], lancees: true })
+      }
       etat.ennemis = ennemis.etat()
       // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence.
       const caisse = caisses.devant(etat.joueur)

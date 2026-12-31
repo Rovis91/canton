@@ -1,5 +1,5 @@
 // Ce qui s'achète (spec E2, « Argent et achats ») : les articles de chaque point d'achat, dans l'ordre de leurs touches, et
-// l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (cahier § 4) et l'atelier. Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
+// l'effet des trois atouts. Un décor a soit l'armurerie et l'infirmerie de E2, soit le panier du câble (GDD § 4) et l'atelier. Des données seulement : les prix sont dans les préréglages de difficulté, l'achat dans la partie.
 import { PISTOLET } from './arme.ts'
 import type { Materiau } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'

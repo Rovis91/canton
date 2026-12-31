@@ -38,7 +38,7 @@ const TEINTES: Record<TypePave, number> = {
   eau: 0x428e99,
   fond: 0x2c5a60,
 }
-// L'orange est réservé aux interactions (cahier § 1) : il se met sur l'objet, jamais sur le sol (porteur, 2026-12-29).
+// L'orange est réservé aux interactions (GDD § 1) : il se met sur l'objet, jamais sur le sol (porteur, 2026-12-29).
 const TEINTE_INTERACTION = 0xe8833a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
 const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33, chien: 0x7a2e8c, aquatique: 0x2f6f73 }

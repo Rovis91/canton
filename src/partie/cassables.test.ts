@@ -346,7 +346,7 @@ test('C29 : l’explosion tue la goule et entame la brute à sa portée, blesse 
   expect(Math.hypot(morts[0]!.point[0] - goule.x, morts[0]!.point[2] - goule.z)).toBeLessThan(0.1)
   expect(expose.etat.argent).toBe(argent + B.ennemis.goule.gain)
   expect(expose.etat.ennemis).toEqual([expect.objectContaining({ type: 'brute', vie: B.ennemis.brute.vie - B.bidon.degats, touche: true })])
-  // Le journal porte le dégât avec la mèche entière pour signal : rien « sans signal » (cahier § 6, bidons compris).
+  // Le journal porte le dégât avec la mèche entière pour signal : rien « sans signal » (GDD § 6, bidons compris).
   expect(expose.etat.journal.vagues[0]!.degats).toContainEqual({ points: B.bidon.degats, signal: PAS_DE_MECHE })
   expect(mesurerJournaux([expose.etat.journal]).degatsSansSignal).toBe(0)
   expose.liberer()

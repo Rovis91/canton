@@ -184,7 +184,7 @@ def tout():
 
 def lampes(poses):
     """Les lampes allumées, pour cuisson.allumer : le milieu du verre, combien de fois la lampe commune, à quelle distance du milieu part la lumière."""
-    fois = {(x, z): 9 * f for x, z, _, f in LAMPIONS}
+    fois = {(x, z): 17 * f for x, z, _, f in LAMPIONS}
     return [((p.x, p.y - 0.33, p.z), fois[p.x, p.z], 0.24) for p in poses if p.objet == 'lampion']
 
 

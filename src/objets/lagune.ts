@@ -49,6 +49,20 @@ const MARQUE = /* glsl */ `
   float bord = smoothstep(0.05, 0.02, abs(r - 0.94)), plein = step(r, part) * 0.28 + 0.12, raies = 0.5 + 0.5 * step(0.5, fract((p.x + p.y) * 5.0 - t * 1.5));
   c = vec4(vec3(1.25, 0.30, 0.05), step(r, 0.97) * (bord * 0.9 + plein * raies) * mix(1.0, cote, devant));`
 
+/** Une boule d'écume : des grumeaux qui bouillonnent, clairs au soleil, verdâtres dans l'ombre. */
+const creerEcume = () => new THREE.ShaderMaterial({
+  uniforms: { vert: reglages.vert, oeil: reglages.oeil, t: { value: 0 } },
+  vertexShader: `uniform float t; varying vec3 n; varying float creux;
+    void main() { vec3 q = position * 16.0; creux = sin(q.x + 9.0 * t) * sin(q.y * 1.3 - 7.0 * t) * sin(q.z * 1.1 + 5.0 * t);
+      n = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position * (1.0 + 0.22 * creux), 1.0); }`,
+  fragmentShader: `varying vec3 n; varying float creux; ${ETALONNAGE}
+    void main() { float jour = 0.5 + 0.5 * dot(normalize(n), normalize(vec3(-0.5, 0.75, 0.4)));
+      vec3 c = mix(vec3(0.16, 0.21, 0.16), vec3(0.82, 0.76, 0.62), jour * (0.72 + 0.5 * creux));
+      gl_FragColor = vec4(etalonner(c), 1.0);
+      #include <colorspace_fragment>
+    }`,
+})
+
 export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, { crabe: { travees }, eau }: NonNullable<Decor['lagune']>, eclabousser: (point: Trio, force: number) => void) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlModeles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
@@ -84,8 +98,9 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   bouillon.plan.scale.set(4.6, 1, 4.6)
   const marque = plan(MARQUE, 2)
   const crabe = creerCrabe(exemplaire, scene)
+  const matiereEcume = creerEcume()
   const ecume = Array.from({ length: 4 }, () => {
-    const boule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 2), new THREE.MeshBasicMaterial({ color: 0xf2ead2 }))
+    const boule = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 8), matiereEcume)
     boule.visible = false
     scene.add(boule)
     return boule
@@ -176,6 +191,7 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
         poser(marque, balaie ? c.x : coup.x, (coup.sorte === 'ecume' ? coup.y - 0.9 : coup.y) + 0.05, balaie ? c.z : coup.z, c.cap, Math.min(1, coup.part) + (balaie ? 2 : 0) + 0.03)
       } else marque.plan.visible = false
 
+      matiereEcume.uniforms['t']!.value = temps
       for (const [i, boule] of ecume.entries()) {
         const j = etat.jets[i]
         boule.visible = !!j

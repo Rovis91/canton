@@ -245,7 +245,7 @@ test('C29, « tout est acheté » : toutes les armes payantes achetées au moins
   }
 })
 
-// --- Les mesures du cahier § 6 qui se lisent dans les journaux ---
+// --- Les mesures du GDD § 6 qui se lisent dans les journaux ---
 
 const vague = (numero: number, ajouts: Partial<JournalVague> = {}): JournalVague => ({ numero, duree: 600, entreDeuxDerniers: null, tuesParTourelle: 0, achats: [], constructions: [], detruites: [], casses: [], degats: [], replacements: 0, ...ajouts })
 const journalDe = (ajouts: Partial<Journal & { relance: boolean }> = {}) => ({

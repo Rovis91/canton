@@ -1,5 +1,5 @@
 // `npm run journal -- chemin/vers/canton-journal.json` : lit un fichier enregistré par « Exporter le journal » et affiche,
-// pour ses parties, les mesures du cahier § 6 qui se lisent « dans le journal, toutes parties ».
+// pour ses parties, les mesures du GDD § 6 qui se lisent « dans le journal, toutes parties ».
 import { readFileSync } from 'node:fs'
 import { mesurerJournaux } from '../src/partie/journal.ts'
 

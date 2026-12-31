@@ -1,10 +1,10 @@
 # Canton — glossaire
 
-Un sens par mot du projet. Aucune valeur ici : les chiffres sont dans `src/partie/`, les règles en mots dans `docs/CAHIER_DES_CHARGES.md`.
+Un sens par mot du projet. Aucune valeur ici : les chiffres sont dans `src/partie/`, les règles en mots dans `docs/GDD.md`.
 
 ## Livraisons
 
-**Étape** : une ligne de la feuille de route (E1 à E7, et V1), livrée au porteur et validée par lui.
+**Étape** : une ligne du tableau des étapes (E1 à E7, et V1 ; `docs/GDD.md`), livrée au porteur et validée par lui.
 _Éviter_ : jalon, sprint, phase
 
 **V1** : le jeu réuni, assemblé dans la branche `v1` : quartier habillé, goules, son, histoire, interface.
@@ -282,6 +282,25 @@ _Éviter_ : profil, configuration, mode
 
 **Sensibilité** : un réglage du joueur : la vitesse de la vue pour un même geste de souris.
 
+## Le village flottant
+
+**Niveau** : un lieu du jeu avec son décor, sa règle et son boss : le quartier, puis le village flottant. On passe de l'un à l'autre par la **porte blindée**, avec son équipement.
+_Éviter_ : monde, zone (c'est une partie du quartier)
+
+**Assaut** : une vague du village flottant. Il part seul. **Accalmie** : le répit d'une minute environ entre deux assauts.
+
+**Bateau ravitailleur** : la boutique du village, à quai pendant l'accalmie. **Escale** : un des endroits où il accoste.
+
+**Ponton** : une plate-forme sur l'eau, qui ne porte qu'une **charge** limitée de constructions. **Travée** : un morceau de ponton que le crabe peut briser.
+
+**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève.
+
+**Veilleur** : un tireur sur un bateau, au loin, du côté du joueur.
+
+**Goule aquatique** : la goule qui nage sous les pontons et en sort, après des bulles.
+
+**Crabe ficelé** : le boss du village. **Ficelle** : une des cordes qui tiennent ses pinces.
+
 ## Vérification
 
 **Pas** : l'unité de temps de la partie, un soixantième de seconde.
@@ -292,7 +311,7 @@ _Éviter_ : inputs, entrées
 
 **Graine** : le nombre d'où sortent tous les tirages au sort d'une partie : même graine, même préréglage et mêmes commandes donnent la même partie.
 
-**Journal** : le relevé d'une partie, vague par vague, avec de quoi la rejouer. Il s'exporte du panneau de pause et de l'écran de fin ; `npm run journal` en tire les mesures du cahier.
+**Journal** : le relevé d'une partie, vague par vague, avec de quoi la rejouer. Il s'exporte du panneau de pause et de l'écran de fin ; `npm run journal` en tire les mesures du GDD.
 _Éviter_ : log, statistiques, replay
 
 **Robot** : un programme qui joue à la place du joueur en donnant des commandes : l'**économe**, le **campeur**, le **coureur**, et le robot du circuit, qui ne fait que parcourir son circuit.
@@ -304,7 +323,7 @@ _Éviter_ : bot, IA
 
 **Circuit** : le parcours imposé au robot du même nom. **Blocage** : un point du circuit qu'il n'atteint pas à temps.
 
-**Simulation** : une **série** de parties automatiques jouées par des robots, sans affichage, pour mesurer les seuils du cahier (`npm run simulation`). Une partie y est arrêtée à un **plafond de durée**, et compte alors comme un échec : le robot survit sans fin.
+**Simulation** : une **série** de parties automatiques jouées par des robots, sans affichage, pour mesurer les seuils du GDD (`npm run simulation`). Une partie y est arrêtée à un **plafond de durée**, et compte alors comme un échec : le robot survit sans fin.
 
 **Balayage** : des centaines de départs et de directions tirés à graine sur un décor, pour trouver les défauts de physique.
 

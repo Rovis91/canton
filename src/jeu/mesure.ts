@@ -1,4 +1,4 @@
-// La mesure des images en retard (cahier § 6 : au plus 5 % d'images arrivées plus de 20 ms après la précédente) : la partie
+// La mesure des images en retard (GDD § 6 : au plus 5 % d'images arrivées plus de 20 ms après la précédente) : la partie
 // qu'elle joue, le compte de ses images et le texte de son résultat. Rien ici ne touche à la page.
 import type { Decor } from '../partie/decor.ts'
 import { sansDegat, type Difficulte } from '../partie/difficulte.ts'

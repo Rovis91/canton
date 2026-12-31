@@ -294,7 +294,7 @@ Dans le jeu, toute arme arrive par le panier (§ 5). La colonne « où » dit o�
 | **Fusil de chasse à deux canons** côte à côte, deux coups puis rechargement | un garde de l'entrepôt | avant (république) | une arme de chasse importée, d'avant 1949 ; choisi à la place d'un fusil à pompe, dont rien ne montre l'usage en Chine | ° |
 | Carabine semi-automatique à magasin fixe, baïonnette-lame repliable (l'autre « Type 56 ») | soldats du poste | pendant | le fusil du soldat ordinaire à partir de 1956 | D2 |
 | Vieux fusils à verrou, de plusieurs modèles | milice du quartier, cour au banian | avant | les restes de l'armée passaient à la milice | D4 |
-| Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le pistolet-mitrailleur en option au cahier | D4 |
+| Pistolet-mitrailleur à crosse de bois (forme du Type 50) | armée, milice | avant (1949-59) | piste pour le pistolet-mitrailleur en option au GDD | D4 |
 | **Sulfateuse** : fusil-mitrailleur à plateau rond dessus (idée du DP, dessin propre) | poste de l'armée, quai | pendant | laissée car trop lourde | D4 |
 | Fusil artisanal à poudre noire, un coup | un batelier, un habitant | avant (ancien) | plus nombreux que les vrais fusils dans une milice de district en 1953 | D3 |
 | **Grenade à manche de bois** (forme du « modèle 51 ») : tête cylindrique de métal, manche de bois creux, capuchon au bout, cordon à tirer dessous ; environ 25 cm ; retard d'environ 3 s | caisses de l'armée, entrepôt | pendant | fabriquée en masse pendant la guerre de Corée, quatre par soldat ; **juste** (réserves sous le tableau) | D7 |
@@ -427,7 +427,7 @@ Certaines de ces choses existaient déjà ailleurs dans le monde (le nylon, le r
 | Bouteille de soda de forme connue, étiquette | Du soda se fabrique à Canton depuis 1946 [B19] | Le porteur (« une bouteille de coca ») ; aucune marque. Une bouteille de verre à capsule, anonyme, reste permise |
 | Voiture ou camion américain reconnaissable | Les autobus sont des camions américains recarrossés [C5] ; le parc officiel est fait de restes d'avant 1949 [C6] | Le porteur (« une voiture Ford ») ; aucune marque |
 | Néon | Enseignes à Shanghai dès 1926-1927 `°` (adresse non notée) ; rien trouvé pour Canton | Plus de courant ; une forme trop liée à d'autres villes |
-| Lampe torche, pile ordinaire | Existaient `°` | Aucune ne marche après quarante ans ; seules éclairent les cinq lampes à braise (§ 5) |
+| Lampe torche, pile ordinaire | Existaient `°` | Aucune ne marche après quarante ans ; seules éclairent les lampes à braise (§ 5) |
 | Lettres latines, mots anglais | Existaient dans un port de commerce `°` | Choix de l'auteur (§ 8) : le quartier se lit en chinois ; pas d'écriture que le joueur lirait comme un message |
 | Chiffres arabes | Monnaie, plaques | Permis seulement sur le matériel de l'armée (§ 3) |
 | Le trèfle de la radioactivité | Dessiné en 1946, aux États-Unis `°` | La radiation ne se voit pas ; les seuls signes sont le bol barré, et la lampe barrée sur la pièce murée (`HISTOIRE.md`) |

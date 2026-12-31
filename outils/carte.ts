@@ -1,4 +1,4 @@
-// `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (cahier § 6 ; spec E4, C33 et C34 ramenés au
+// `npm run carte` : les mesures « Bonne carte » du quartier autour du panier (GDD § 6 ; spec E4, C33 et C34 ramenés au
 // panier, qui a remplacé l'armurerie et l'infirmerie). Sans affichage ; sort en erreur si un seuil casse. Le relevé
 // va en commentaire de l'issue (`-- --sortie <fichier>` l'écrit aussi dans un fichier). Trois mesures, sur le maillage de navigation, qui est le sol où l'on marche :
 // - de partout : chaque endroit du plan où l'on marche a un chemin jusqu'au panier, barricades posées et cassables debout compris, tout le quartier ouvert et les passages faits (#113) ;

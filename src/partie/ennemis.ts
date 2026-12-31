@@ -400,7 +400,7 @@ export function creerEnnemis(
   const attaquee = new Map<string | null, number>()
   const acces = creerAcces(navigation)
   /**
-   * Ceux qui se partagent les accès du joueur : pas la brute ni le boss, qui vont droit (cahier), ni les derniers de la vague, qui se pressent.
+   * Ceux qui se partagent les accès du joueur : pas la brute ni le boss, qui vont droit (GDD), ni les derniers de la vague, qui se pressent.
    * L'échafaudeur, même dernier, cherche le dos du joueur (#102).
    */
   const seRepartit = ({ type }: { type: TypeEnnemi }) => type === 'echafaudeur' || (type !== 'brute' && type !== 'boss' && horde.length > DERNIERS)

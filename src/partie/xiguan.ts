@@ -8,7 +8,7 @@
 //   les rampes restent d'une pièce (mesuré : le joueur ne s'y enfonce pas) ;
 // - le sol du plan n'a pas de bord : un mur de pourtour d'un mètre d'épaisseur, aussi haut que le plus haut mur du plan, ferme
 //   chaque bord que le plan laisse ouvert ; il est dessiné en sombre, sauf le long du canal, où il ne se dessine pas ;
-// - les marches ne sont pas orange mais beiges : l'orange est réservé aux interactions (cahier § 1).
+// - les marches ne sont pas orange mais beiges : l'orange est réservé aux interactions (GDD § 1).
 // shortcut: un escalier ne se lit que s'il monte vers le nord, et une marche se reconnaît à son nom `<escalier>_<rang>` ; un plan
 // qui fait autrement est refusé par une erreur, à étendre le jour où le porteur en dessine un.
 // shortcut: le pourtour ne ferme que les bords du sol du rez-de-chaussée, et tout mur du plan y compte comme une fermeture quelle
@@ -142,7 +142,7 @@ function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave
 }
 
 /**
- * Le partage du quartier entre les quatre lieux du cahier (§ 6), fixé par la spec de E4 (« Lieux », par les noms du plan) :
+ * Le partage du quartier entre les quatre lieux du GDD (§ 6), fixé par la spec de E4 (« Lieux », par les noms du plan) :
  * chaque groupe de sols du plan (ses blocs s'appellent `<groupe>_<rang>`), chaque rue et chaque pont appartient à un lieu.
  */
 export const LIEUX: Record<Exclude<Lieu, LieuDuVillage>, string[]> = {
@@ -381,7 +381,7 @@ const AJOUTS: Bloc[] = [
   seuil('seuil_palier', 102, 64.79, 8.21, 0.42),
   poteau('post_chambres', 109.81, 64.81, 0.4, MUR_HAUT, ETAGE),
   // La grue du quai, repère du lieu, devant la porte de l'entrepôt : un mât et une flèche tendue vers l'autre rive. Le joueur
-  // arrive à son pied par le câble (cahier § 4).
+  // arrive à son pied par le câble (GDD § 4).
   poteau('grue_mat', 63, 4.4, 1.2, 14),
   piece('grue_fleche', 'post', [63.2, 13, -6], [0.8, 1, 14]),
   // Le toit de la mezzanine porte, côté place, sur six poteaux posés sur le mur du marché.
@@ -699,7 +699,7 @@ export const XIGUAN: Decor = {
   paves: [...bati.paves, ...surLesEboulements, ...estrade, panier, gong, cloche, ...CADRE],
   endroits: [...bati.endroits!, ...surLesPonts, palier],
   dessin: [...bati.dessin!, ...estrade, panier, cable],
-  // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, cahier § 4).
+  // Au pied de la grue : la partie et chaque relance y démarrent (porteur, 2026-12-25, GDD § 4).
   depart: { x: 61, z: 8.5 },
   // Du pylône de l'autre rive au mur nord de l'entrepôt, à l'est de la grue, que le câble ne touche plus (porteur, 2026-12-26).
   gong,
@@ -725,7 +725,7 @@ export const XIGUAN: Decor = {
   // Au fond du restaurant, dos au mur sud (porteur, 2026-12-28 : « parce qu'en fait personne n'y va jamais »).
   atelier: { volume: { centre: [20.6, 0.475, 108.25], taille: [2.4, 0.95, 0.8], lacet: Math.PI }, carre: carre(20.6, 105.8) },
   scelles: SCELLES,
-  // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, cahier § 4) : son carré est au pied
+  // La commande au panier remplace l'armurerie et l'infirmerie (porteur, 2026-12-25, GDD § 4) : son carré est au pied
   // de la grue, le joueur y commence.
   pointsDAchat: { panier: carre(62, 8) },
   aLEcran: {

@@ -97,7 +97,7 @@
     "peau-grise": "#8E8973", "peau-plombee": "#6F7263", "coton-noir": "#34373C", "coton-ecru": "#A39A82", "coton-vert": "#4F5A49", "cheveux-noirs": "#2B2A27", "sciage": "#83745A", "chair": "#B8382C"
   },
   "budgets": {
-    "lisez": "En octets compressés (gzip). total : ce qui se charge avant de jouer, cahier § 6 ; tout le jeu publié : outils/poids-du-jeu.test.ts.",
+    "lisez": "En octets compressés (gzip). total : ce qui se charge avant de jouer, GDD § 6 ; tout le jeu publié : outils/poids-du-jeu.test.ts.",
     "total": 20000000,
     "matieres": 4500000,
     "decor": 3200000,

@@ -74,7 +74,7 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 // A vient de la simulation du ticket #18. B et C ont été durcis sans mesure (#103) pour qu'un joueur qui connaît le jeu gagne une partie sur cinq
 // en B, une sur vingt en C (porteur, 2026-12-28) : ses parties jugent. Des règles tiennent les trois tables, à garder quand on change une valeur :
 // - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
-//   personne n'a tout acheté avant la vague 10 (cahier § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
+//   personne n'a tout acheté avant la vague 10 (GDD § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
 // - l'argent de départ paie une barricade ; une goule seule met si longtemps à la casser qu'elle contourne plus souvent ;
 // - une brute meurt d'un coup de fusil de chasse, de près : jamais plus de vie que ses huit plombs n'en retirent (porteur, 2026-12-27) ;
 // - aucun coup ne tue un joueur en pleine vie ; les plus lents pressent le pas en B et en C, mais le joueur sème la vague en marchant, et ses derniers en courant ;

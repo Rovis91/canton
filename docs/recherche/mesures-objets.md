@@ -20,7 +20,7 @@ Relevées le 2026-12-26 par l'auteur, page construite par `npm run objets`. Comp
 
 ## 2. À l'écran
 
-Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retard » : trente goules animées, 30 secondes, 1920 × 1080, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050). Chrome sans fenêtre, faute d'écran allumé. Seuil du cahier : au plus 5 % d'images arrivées plus de 20 ms après la précédente.
+Le 2026-12-26, dans le jeu, par son propre bouton « Mesurer les images en retard » : trente goules animées, 30 secondes, 1920 × 1080, puce graphique Intel Arc 140T (celle du processeur, pas la RTX 4050). Chrome sans fenêtre, faute d'écran allumé. Seuil du GDD : au plus 5 % d'images arrivées plus de 20 ms après la précédente.
 
 | Quand | Machine | Image normale | Image allégée |
 |---|---|---|---|

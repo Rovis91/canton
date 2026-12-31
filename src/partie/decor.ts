@@ -113,7 +113,7 @@ export interface Surface {
 /** Ce qu'un endroit est pour le son et la lumière de l'habillage (E6) : dans un bâtiment, dehors, dans une rue, sur un pont, sur une terrasse. */
 export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
 
-/** Les quatre lieux du quartier (cahier § 6), chacun avec son repère. */
+/** Les quatre lieux du quartier (GDD § 6), chacun avec son repère. */
 export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine' | LieuDuVillage
 /** Ceux du village flottant (#121). */
 export type LieuDuVillage = 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'

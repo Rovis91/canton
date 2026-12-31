@@ -181,3 +181,22 @@ test('le crabe : ses ficelles, ses travées, puis son ventre ; lui mort, on part
   expect(jouer(partie, () => ({}), (e) => e.sortie !== null, 60)).toBe(true)
   partie.liberer()
 }, 60_000)
+
+test('à sec face au crabe, on reçoit des balles quand il sort ; bien fourni, rien', async () => {
+  const facile = { ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1, crabe: true }], derniere: 1 }
+  const modele = await seul({ seconde: 'assaut', ennemis: [] })
+  const sac = emporter(modele.etat)
+  modele.liberer()
+  for (const reserve of [0, 500]) {
+    const partie = await seul({ difficulte: facile, equipement: { ...sac, portees: sac.portees.map((p) => ({ ...p, balles: 0, reserve })) }, armure: 1e6 })
+    assaillir(partie)
+    let lancees = false
+    const sorti = jouer(partie, () => ({}), (e) => {
+      e.vie = 100
+      lancees ||= e.evenements.some((v) => v.type === 'livraison' && v.lancees === true)
+      return e.evenements.some((v) => v.type === 'crabe' && v.etape === 'sort')
+    }, 120)
+    expect([reserve, sorti, lancees]).toEqual([reserve, true, reserve === 0])
+    partie.liberer()
+  }
+}, 60_000)

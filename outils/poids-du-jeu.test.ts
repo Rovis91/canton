@@ -1,4 +1,4 @@
-// Le jeu tel qu'il sera publié, construit en mémoire : son poids (cahier § 6) et les droits de la musique des haut-parleurs (#82).
+// Le jeu tel qu'il sera publié, construit en mémoire : son poids (GDD § 6) et les droits de la musique des haut-parleurs (#82).
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
