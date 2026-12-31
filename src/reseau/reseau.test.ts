@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { STAND_DE_TIR } from '../partie/decor.ts'
 import { DECORS } from '../partie/decors.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, PERSONNEL, type Commandes, type Options, type Partie } from '../partie/partie.ts'
+import { DE_QUOI_COMMENCER } from '../jeu/niveaux.ts'
 import { aplatir, appliquer, ecart, entre, type Arbre } from './ecart.ts'
 import { creerHote } from './hote.ts'
 import { creerInvite, creerSolides } from './invite.ts'
@@ -377,6 +378,28 @@ describe('un invité', () => {
     jouer(40, {}, {}, chaque)
     expect(touches).toBe(tirs)
   })
+
+  it('à quatre, au plus fort du temple, reçoit moins de 60 Ko dans la pire seconde', async () => {
+    const { decor, difficultes: { B } } = DECORS.temple
+    const { partie, jouer, frapper, fil } = await monter({ decor, graine: 3, equipement: DE_QUOI_COMMENCER, difficulte: { ...B, vagues: [B.vagues[7]!], derniere: 1 } })
+    for (const jeton of ['x', 'y']) frapper(jeton).dire({ t: 'entre', partie: 1 })
+    jouer(10)
+    expect(partie.etat.equipiers.filter((e) => e.present)).toHaveLength(4)
+    let [pire, foule] = [0, 0]
+    for (let seconde = 0; seconde < 15; seconde++) {
+      const avant = fil().octets()
+      for (let n = 0; n < 60; n++) {
+        const t = seconde * 60 + n
+        partie.etat.vie = 1e6
+        foule = Math.max(foule, partie.etat.ennemis.length)
+        jouer(1, { avant: Math.sin(t / 50), lacet: Math.PI + Math.sin(t / 40), tir: n < 30 }, { ecourter: true, avant: Math.cos(t / 60), lacet: Math.PI + Math.cos(t / 40), tir: n >= 30 })
+      }
+      pire = Math.max(pire, fil().octets() - avant)
+    }
+    expect(foule).toBeGreaterThan(25)
+    expect(pire).toBeGreaterThan(20_000)
+    expect(pire).toBeLessThan(57_000)
+  }, 60_000)
 
   it.each(['xiguan', 'village', 'temple'] as const)('voit la même partie que l’hôte, pour moins de 60 Ko par seconde : %s', async (nom) => {
     const { decor, difficultes } = DECORS[nom]

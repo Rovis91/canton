@@ -4,17 +4,16 @@ export type Arbre = null | boolean | number | string | Arbre[] | { [cle: string]
 export type Ecart = [Arbre] | 0 | { [cle: string]: Ecart | number }
 
 const INFINI = '∞'
-/** Une copie que JSON sait porter : au millième près, un ensemble devient une liste. */
-export function aplatir(v: unknown): Arbre {
-  if (typeof v === 'number') return v === Infinity ? INFINI : Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null
+/** Une copie que JSON sait porter : au millième près, ou à la finesse voulue ; un ensemble devient une liste. */
+export function aplatir(v: unknown, finesse = 1000): Arbre {
+  if (typeof v === 'number') return v === Infinity ? INFINI : Number.isFinite(v) ? Math.round(v * finesse) / finesse : null
   if (v === null || v === undefined || typeof v === 'function') return null
   if (typeof v !== 'object') return v as Arbre
-  if (Array.isArray(v)) return v.map(aplatir)
-  if (v instanceof Set) return [...v].map(aplatir)
+  if (Array.isArray(v) || v instanceof Set) return [...v].map((x) => aplatir(x, finesse))
   const copie: { [cle: string]: Arbre } = {}
   for (const cle of Object.keys(v)) {
     const valeur = (v as Record<string, unknown>)[cle]
-    if (valeur !== undefined) copie[cle] = aplatir(valeur)
+    if (valeur !== undefined) copie[cle] = aplatir(valeur, finesse)
   }
   return copie
 }
