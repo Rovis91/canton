@@ -8,13 +8,13 @@ import { creerEffets } from './effets.ts'
 import { creerArmeEnMain } from './enMain.ts'
 import { creerMobiles } from './mobiles.ts'
 import { creerQuartier } from './quartier.ts'
-import { VILLAGE } from '../style/ambiance.ts'
+import { TEMPLE, VILLAGE } from '../style/ambiance.ts'
 
 export { chargerCommun, qualite } from './quartier.ts'
 
 export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
-  // Le décor est celui de Xiguan, ou du village flottant quand la page ouvre le niveau 2 ; ailleurs (l'arène d'essai), seules les armes sont habillées.
-  if (decor.nom !== (VILLAGE ? 'Village flottant' : 'Xiguan')) {
+  // Le décor est celui de Xiguan, du village flottant ou du temple quand la page ouvre le niveau 2 ou 3 ; ailleurs (l'arène d'essai), seules les armes sont habillées.
+  if (decor.nom !== (VILLAGE ? 'Village flottant' : TEMPLE ? 'Temple' : 'Xiguan')) {
     const main = await creerArmeEnMain(moteur, camera)
     return {
       remplace: ['arme', 'mailloche'],
@@ -30,6 +30,8 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   const effets = creerEffets(moteur, lieu, quartier.jour, decor)
   lieu.add(main.envol)
   const lagune = decor.lagune && (await import('./lagune.ts').then(({ creerLagune }) => creerLagune(moteur, lieu, decor.lagune!, effets.eclabousser)))
+  const temple = decor.sanctuaire && (await import('./temple.ts').then(({ creerTemple }) => creerTemple(moteur, lieu, decor.sanctuaire!)))
+  if (temple) main.armer(temple.hallebarde)
   const { x, z, pieds = 0 } = decor.depart
   quartier.photographier(camera.position.clone().set(x, pieds + 1.8, z), true)
   scene.add(lieu)
@@ -46,7 +48,9 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       effets.suivre(i.etat.ennemis)
       effets.bruler(i.etat.feux, [...i.etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume), ...i.etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!)], i.ecoule)
       if (i.etat.lagune) lagune?.image(i.etat.lagune, i.ecoule)
-      quartier.image(camera.position, i.ecoule)
+      if (i.etat.sanctuaire) temple?.image(i)
+      // Le jour commence à venir au dernier assaut ; le dragon mort, il se lève.
+      quartier.image(camera.position, i.ecoule, undefined, !i.etat.sanctuaire ? 0 : i.etat.victoire ? 1 : i.etat.sanctuaire.dragon ? 0.3 : 0)
     },
     evenement(e, etat) {
       if (e.type === 'tir') main.tirer()
@@ -97,6 +101,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       effets.effacer()
       quartier.rouvrir()
       lagune?.remettre()
+      temple?.remettre()
     },
   }
 }

@@ -1,4 +1,4 @@
-// Du premier niveau au second, dans le jeu construit : la victoire, « Continuer », l'équipement gardé, l'entrée dans le village, l'achat au bateau, la fin et le fusil gagné.
+// D'un niveau au suivant, dans le jeu construit : la victoire, « Continuer », l'équipement gardé, l'entrée dans le village, l'achat au bateau, le fusil gagné, le temple, sa hallebarde et sa fin.
 //   npm run essai:passage -- [dossier de captures]
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
@@ -54,22 +54,39 @@ try {
   await touche('KeyE', 'e', 69)
   await dire('delete canton.etat.liste')
 
-  // Gagné, le compagnon vivant : on emporte son fusil, et il est là à la partie suivante.
+  // Gagné, le compagnon vivant : on emporte son fusil au temple.
   await dire(`Object.assign(canton.etat.lagune.compagnon, { etape: 'suit' }); Object.assign(canton.etat, { liste: null, victoire: true, finie: true })`)
   await jusqua(`document.querySelector('.scene.fin')`, 'la fin du village')
   assert.match(await dire(`document.querySelector('.scene.fin').textContent`), /fusil de précision/)
+  assert.equal((await lignes())[0], 'Continuer')
   await photo('fin-2')
   await attendre(1300)
   await entree()
-  await jusqua('!canton.etat.finie && canton.etat.pas > 5', 'la partie suivante')
+  await jusqua(`location.search.includes('niveau=3') && ${pret}`, 'le troisième niveau est prêt')
+  await photo('accueil-3')
+  await entree()
+  await jusqua('canton.etat.pas > 5', 'le troisième niveau commence')
   assert.ok(await dire(`canton.etat.arme.portees.some((p) => p.nom === 'precision')`), 'le fusil gagné n’est pas là')
   await touche('Digit2', '2', 50)
   await attendre(1200)
   await dire(`document.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 2 }))`)
   await attendre(1500)
   await photo('lunette')
+  await dire(`document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 2 }))`)
+
+  // La hallebarde : on l'y place, l'invite la propose, la touche la prend.
+  await dire(`{ const la = { x: 39.2, z: 58.4, pieds: 6, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.vue, { lacet: Math.PI / 2, tangage: -0.1 }) }`)
+  await jusqua(`/hallebarde/.test(document.querySelector('.invite').textContent)`, 'la hallebarde se propose')
+  await photo('temple')
+  await touche('KeyE', 'e', 69)
+  await jusqua('canton.etat.sanctuaire.hallebarde', 'la hallebarde se prend')
+  await dire(`Object.assign(canton.etat, { victoire: true, finie: true })`)
+  await jusqua(`document.querySelector('.scene.fin')`, 'la fin du temple')
+  assert.match(await dire(`document.querySelector('.scene.fin').textContent`), /Le jour se lève/)
+  assert.equal((await lignes())[0], 'Rejouer')
+  await photo('fin-3')
   assert.deepEqual(exceptions, [])
-  console.log('Du premier niveau au second : tout suit.')
+  console.log('Du premier niveau au troisième : tout suit.')
 } finally {
   await fermer()
 }

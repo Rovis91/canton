@@ -1,16 +1,20 @@
-// Les vivants du village flottant (#121) : le compagnon et les veilleurs sur leurs vigies. Un seul corps, le chapeau de paille et le fusil de précision ; les jambes
-// prennent les allures des goules (clips.ts), le haut du corps tient l'arme par le calcul : l'épaule, le coude et le poignet rejoignent la crosse et le fût.
+// Les vivants : le compagnon et les veilleurs du village flottant (#121), ceux qui s'abritent au temple (#123). Les jambes prennent les allures des goules (clips.ts) ;
+// le haut du corps se calcule : l'épaule, le coude et le poignet rejoignent l'arme de qui en porte une, les bras de qui n'en a pas pendent, se croisent ou se lèvent.
 import * as THREE from 'three'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { EtatLagune, EvenementLagune, Lagune } from '../partie/lagune.ts'
+import type { EtatSanctuaire, EtatSurvivant } from '../partie/sanctuaire.ts'
 import { APRES_LES_TACHES } from '../objets/sang.ts'
 import { creerOmbre } from '../style/matiere.ts'
+import style from '../style/style.json'
 import { BUSTE, REGARD, lireRepos, preter, type Repos } from './clips.ts'
+import { tailler, type Apparence, type Etoffe } from './variantes.ts'
 
-interface Habit {
+export interface Habit {
   racine: THREE.Object3D
   peau: THREE.SkinnedMesh
   matiere: THREE.Material
+  donnees: Record<string, string>
 }
 interface Source {
   /** Les mouvements écrits pour la goule de base, et la vitesse où leurs pieds ne glissent pas, en longueurs de jambe par seconde. */
@@ -28,16 +32,23 @@ const [DE_BIAIS, VISEE, RECUL] = [0.62, 1.6, 0.14] // radians : l'épaule gauche
 const PLATEFORME = 1.48 // mètres du canon d'un veilleur à ses pieds (objets_village.py, vigie)
 const LA_NUIT = 45 // mètres : au-delà, la version de loin
 
-export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { clips, repos: deBase, vitesses }: Source, arme: THREE.Object3D, lieu: Lagune) {
+/** Ce qu'il fait : à terre, mort, un geste du bras, l'arme toujours levée ; assis par terre, les bras sur la tête, traîné par les pieds. */
+interface Pose { aTerre?: boolean; mort?: boolean; geste?: number; toujours?: boolean; assis?: boolean; peur?: boolean }
+
+/** Un corps de vivant : de quoi en tirer des copies, armées ou non, dans l'apparence voulue. */
+function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { clips, repos: deBase, vitesses }: Source) {
   const repos = lireRepos(pres.peau.skeleton)
   const jambes = Object.fromEntries((['attente', 'marche-c', 'course-b'] as const).map((nom) => [nom, preter(clips.find((c) => c.name === nom)!, deBase, repos, false).bas]))
   const [un, deux, trois, q, p] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Quaternion(), new THREE.Quaternion()]
 
-  function creerAllie() {
+  const etoffe = (lu: Habit): Etoffe => ({ geometrie: lu.peau.geometry, pieces: JSON.parse(lu.donnees.pieces!), os: repos.noms.map((nom) => ({ nom, place: repos.place.get(nom)! })), taille: repos.jambe / 0.79 })
+
+  return function creerAllie(arme: THREE.Object3D | null, apparence?: Apparence) {
     const racine = copier(pres.racine)
     const peau = racine.getObjectByProperty('isSkinnedMesh', true) as THREE.SkinnedMesh
     peau.material = pres.matiere
-    const deLoin = new THREE.SkinnedMesh(loin.peau.geometry, loin.matiere)
+    if (apparence) peau.geometry = tailler(etoffe(pres), apparence)
+    const deLoin = new THREE.SkinnedMesh(apparence ? tailler(etoffe(loin), apparence) : loin.peau.geometry, loin.matiere)
     deLoin.bind(peau.skeleton, peau.bindMatrix)
     peau.parent!.add(deLoin)
     for (const m of [peau, deLoin]) {
@@ -53,13 +64,13 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
     racine.rotation.order = 'YXZ'
     racine.visible = false
     scene.add(racine)
-    const fusil = arme.clone()
+    const fusil = arme?.clone() ?? new THREE.Group()
     fusil.visible = true
     racine.add(fusil)
     const mixer = new THREE.AnimationMixer(racine)
     const actions = Object.fromEntries(Object.entries(jambes).map(([nom, clip]) => [nom, mixer.clipAction(clip).play()]))
     const allure = { attente: 1, 'marche-c': 0, 'course-b': 0 } as Record<string, number>
-    const vu = { cap: 0, x: 0, z: 0, vitesse: 0, vise: 0, tire: Infinity, vers: new THREE.Vector3(), hausse: 0, couche: 0, t: Math.random() * 9 }
+    const vu = { cap: 0, x: 0, z: 0, vitesse: 0, vise: 0, tire: Infinity, vers: new THREE.Vector3(), hausse: 0, couche: 0, assis: 0, peur: 0, t: Math.random() * 9 }
 
     /** Tourne un os autour de lui-même jusqu'à ce que son enfant soit vers ce point de la carte. */
     function pointer(quoi: THREE.Object3D, enfant: THREE.Object3D, but: THREE.Vector3) {
@@ -74,10 +85,17 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
       quoi.quaternion.premultiply(p).premultiply(tour).premultiply(p.invert())
       quoi.updateWorldMatrix(false, true)
     }
+    const vise2 = new THREE.Vector3()
+    /** Un point dit dans ses axes à lui : à gauche, en haut, devant. */
+    const chezLui = (gauche: number, haut: number, devant: number) => vise2.set(gauche, haut, devant).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vu.cap).add(racine.position)
     const [poignet, epaule, coude, axe, dehors] = [0, 1, 2, 3, 4].map(() => new THREE.Vector3()) as [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3]
     function tenir(cote: 'g' | 'd', prise: THREE.Vector3) {
-      const [bras, avant, main] = [os[`bras_${cote}`]!, os[`avantbras_${cote}`]!, os[`main_${cote}`]!]
       fusil.localToWorld(poignet.copy(prise))
+      porter(cote)
+    }
+    /** Plie ce bras pour que sa main soit à `poignet`. */
+    function porter(cote: 'g' | 'd') {
+      const [bras, avant, main] = [os[`bras_${cote}`]!, os[`avantbras_${cote}`]!, os[`main_${cote}`]!]
       bras.getWorldPosition(epaule)
       const [a, b] = [epaule.distanceTo(avant.getWorldPosition(un)), un.distanceTo(main.getWorldPosition(deux))]
       axe.copy(poignet).sub(epaule)
@@ -85,13 +103,36 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
       axe.normalize()
       const le = (a * a - b * b + l * l) / (2 * l)
       // Le coude tombe, un peu en dehors.
-      dehors.set(cote === 'g' ? 0.5 : -0.8, -1, 0).applyAxisAngle(THREE.Object3D.DEFAULT_UP, racine.rotation.y)
+      dehors.set(cote === 'g' ? (arme ? 0.5 : 0.25) : arme ? -0.8 : -0.25, -1, arme ? 0 : -0.8).applyAxisAngle(THREE.Object3D.DEFAULT_UP, racine.rotation.y)
       dehors.addScaledVector(axe, -dehors.dot(axe)).normalize()
       coude.copy(epaule).addScaledVector(axe, le).addScaledVector(dehors, Math.sqrt(Math.max(0, a * a - le * le)))
       pointer(bras, avant, coude)
       pointer(avant, main, epaule.addScaledVector(axe, l))
     }
     const levee = new THREE.Vector3()
+    /** Assis par terre, les genoux remontés. */
+    function asseoir(part: number) {
+      os.bassin!.position.y -= part * (repos.place.get('bassin')!.y - 0.17)
+      racine.updateWorldMatrix(true, true)
+      if (part < 0.5) return
+      for (const [cote, s] of [['g', 1], ['d', -1]] as const) {
+        const [cuisse, jambe, pied] = [os[`cuisse_${cote}`]!, os[`jambe_${cote}`]!, os[`pied_${cote}`]!]
+        pointer(cuisse, jambe, chezLui(0.15 * s, 0.55, 0.34))
+        pointer(jambe, pied, chezLui(0.12 * s, 0.08, 0.5))
+      }
+    }
+    /** Les bras de qui n'a pas d'arme : ils pendent et balancent, tiennent les genoux, ou couvrent la tête. */
+    function brasLibres() {
+      const course = Math.min(1, vu.vitesse / 3)
+      for (const [cote, s] of [['g', 1], ['d', -1]] as const) {
+        const balance = 0.3 * course * Math.sin(vu.t * 9 + (s > 0 ? 0 : Math.PI))
+        poignet.copy(chezLui(0.22 * s, 0.70 + 0.30 * course, 0.06 + 0.16 * course + balance)).lerp(chezLui(0.12 * s, 0.42, 0.4), vu.assis)
+        os.tete!.getWorldPosition(trois)
+        trois.y += 0.13
+        poignet.lerp(trois.add(un.set(0.1 * s, 0, 0.02).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vu.cap)), vu.peur)
+        porter(cote)
+      }
+    }
     return {
       racine, vu,
       /** Il tire vers ce point : l'arme monte à l'épaule. */
@@ -100,7 +141,7 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
         vu.hausse = Math.atan2(vers.y - de.y, Math.hypot(vers.x - de.x, vers.z - de.z))
         vu.tire = 0
       },
-      poser(x: number, y: number, z: number, cap: number, dt: number, oeil: THREE.Vector3, { aTerre = false, mort = false, geste = 0, toujours = false } = {}) {
+      poser(x: number, y: number, z: number, cap: number, dt: number, oeil: THREE.Vector3, { aTerre = false, mort = false, geste = 0, toujours = false, assis = false, peur = false }: Pose = {}) {
         const vitesse = dt > 0 ? Math.hypot(x - vu.x, z - vu.z) / dt : vu.vitesse
         const neuf = !racine.visible
         vu.vitesse += ((neuf || vitesse > 20 ? 0 : vitesse) - vu.vitesse) * (1 - Math.exp(-10 * dt))
@@ -109,6 +150,8 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
         vu.cap += Math.atan2(Math.sin(but - vu.cap), Math.cos(but - vu.cap)) * (neuf ? 1 : 1 - Math.exp(-12 * dt))
         vu.vise += ((!aTerre && !mort && (toujours || vu.tire < VISEE) ? 1 : 0) - vu.vise) * (1 - Math.exp(-9 * dt))
         vu.couche += ((aTerre || mort ? 1 - 0.45 * geste : 0) - vu.couche) * (neuf ? 1 : 1 - Math.exp(-7 * dt))
+        vu.assis += ((assis && vu.vitesse < 0.3 ? 1 : 0) - vu.assis) * (neuf ? 1 : 1 - Math.exp(-6 * dt))
+        vu.peur += ((peur ? 1 : 0) - vu.peur) * (1 - Math.exp(-7 * dt))
         racine.visible = true
         const { couche, vise } = vu
         racine.position.set(x, y + 0.13 * couche, z)
@@ -130,12 +173,13 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
         os.bassin!.position.copy(buste.position).multiplyScalar(repos.jambe).add(repos.place.get('bassin')!)
         if (couche > 0.3) for (const cote of ['g', 'd']) for (const nomOs of [`cuisse_${cote}`, `jambe_${cote}`, `pied_${cote}`]) os[nomOs]!.quaternion.slerp(auRepos.find(({ b }) => b.name === nomOs)!.tour, couche)
         racine.updateWorldMatrix(true, true)
+        if (vu.assis > 0.02) asseoir(vu.assis)
 
         const debout = 1 - Math.min(1, couche * 1.4)
         // De biais, l'épaule gauche en avant ; la tête reste vers la cible. Il court penché.
         const haut = THREE.Object3D.DEFAULT_UP
-        const biais = -DE_BIAIS * (0.35 + 0.65 * vise) * debout
-        tournerDans(os.ventre!, q.setFromAxisAngle(axe.set(Math.cos(vu.cap), 0, -Math.sin(vu.cap)), (0.05 + 0.03 * Math.min(6, vu.vitesse)) * debout + 0.015 * Math.sin(1.8 * vu.t)))
+        const biais = !arme ? 0 : -DE_BIAIS * (0.35 + 0.65 * vise) * debout
+        tournerDans(os.ventre!, q.setFromAxisAngle(axe.set(Math.cos(vu.cap), 0, -Math.sin(vu.cap)), (0.05 + 0.03 * Math.min(6, vu.vitesse) + 0.25 * vu.assis + 0.3 * vu.peur) * debout + 0.015 * Math.sin(1.8 * vu.t)))
         tournerDans(os.poitrine!, q.setFromAxisAngle(haut, biais))
         tournerDans(os.cou!, q.setFromAxisAngle(haut, -0.8 * biais))
         tournerDans(os.tete!, q.setFromAxisAngle(axe, -0.5 * vu.hausse * vise + 0.08 * vise))
@@ -154,7 +198,8 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
           fusil.quaternion.setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0.35))
         }
         fusil.updateWorldMatrix(true, true)
-        if (couche <= 0.5) {
+        if (couche <= 0.5 && !arme) brasLibres()
+        else if (couche <= 0.5) {
           tenir('d', POIGNEE)
           tenir('g', FUT)
         } else if (!mort) {
@@ -170,8 +215,12 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
     }
   }
 
-  const compagnon = creerAllie()
-  const veilleurs = lieu.vigies.map((v) => ({ ...v, corps: creerAllie() }))
+}
+
+export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, source: Source, arme: THREE.Object3D, lieu: Lagune) {
+  const creerAllie = creerCorpsVivant(scene, pres, loin, source)
+  const compagnon = creerAllie(arme)
+  const veilleurs = lieu.vigies.map((v) => ({ ...v, corps: creerAllie(arme) }))
   const milieu = { x: 86, z: 62 }
   let temps = 0
   return {
@@ -185,6 +234,76 @@ export function creerAllies(scene: THREE.Object3D, pres: Habit, loin: Habit, { c
       compagnon.poser(c.x, c.pieds, c.z, c.cap, dt, oeil, { aTerre: c.etape === 'aTerre', mort: c.etape === 'mort', geste: c.geste, toujours: c.etape === 'encercle' })
       // Un veilleur balaie l'eau du regard entre deux tirs, et garde l'arme là où il vient de tirer.
       for (const [i, { x, z, haut, corps }] of veilleurs.entries()) corps.poser(x, haut - PLATEFORME, z, Math.atan2(milieu.x - x, milieu.z - z) + 0.7 * Math.sin(0.13 * temps + 2 * i), dt, oeil, { toujours: true })
+    },
+  }
+}
+
+type Piece = keyof Apparence['teintes']
+const RIEN = { sans: new Set<Piece>(), usure: { habits: 0, peau: 0 }, ton: { chemise: 0, pantalon: 0, peau: 0 }, mousse: 0, brulures: [], plaques: { g: 0, d: 0 }, chair: { ventre: 0, poitrine: 0, bras: 0, jambes: 0 }, visage: { machoire: 0, nez: 0, long: 0, joues: 0, crane: 0 } }
+const TEINTES = Object.keys(style.palette)
+/** Les habits de chacun, chemise, pantalon et tablier, en teintes de `style.json` ; de quoi ne pas les confondre. Ceux qui ont un rôle ont les leurs. */
+const HABITS = [
+  ['coton-ecru', 'charbon', 'indigo'], ['indigo', 'brun', 'drap'], ['coton-vert', 'coton-noir', 'coton-ecru'], ['brun', 'indigo', 'corde'], ['chair', 'drap', 'coton-noir'], ['kaki', 'charbon', 'cuir'],
+  ['drap', 'brun', 'coton-ecru'], ['coton-noir', 'indigo', 'chair'], ['corde', 'coton-noir', 'cuir'], ['acier', 'brun', 'indigo'],
+] as const
+const DU_ROLE = { sonneur: ['laque', 'coton-noir', 'cuir'], soigneuse: ['ivoire', 'indigo', 'ivoire'], charpentier: ['corde', 'kaki', 'cuir'], veilleur: ['indigo', 'brun', 'cuir'] } as const
+const PEUR = 9 // mètres : une goule plus proche, et il se couvre la tête
+/** Leur place sur le bateau, vers la gauche et vers la proue (m). */
+const BANCS = [[0.55, 0.9], [-0.55, 0.5], [0.5, -0.3], [-0.5, -0.8]] as const
+
+/** Ceux qui s'abritent au temple (#123), et le compagnon à la proue du bateau. `femme`, `ancien`, `chapeau` : les trois corps, de près et de loin. */
+export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | 'ancien' | 'chapeau', [Habit, Habit]>, source: Source, arme: THREE.Object3D) {
+  const fabriques = Object.fromEntries(Object.entries(corps).map(([nom, [pres, loin]]) => [nom, creerCorpsVivant(scene, pres, loin, source)])) as Record<keyof typeof corps, ReturnType<typeof creerCorpsVivant>>
+  const EAU = -0.55 // la rivière (quartier.ts)
+  type Vivant = ReturnType<ReturnType<typeof creerCorpsVivant>>
+  let gens: Vivant[] | null = null
+  let aBord: number[] = []
+  const sauves = new Set<number>()
+  const habiller = ({ nom, role }: EtatSurvivant, rang: number) => {
+    const [chemise, pantalon, tablier] = role ? DU_ROLE[role] : HABITS[rang % HABITS.length]!
+    const teinte = (n: string) => TEINTES.indexOf(n)
+    const t = (k: number) => ((rang * 7 + k * 5) % 11) / 11 - 0.45 // toujours les mêmes, d'une partie à l'autre
+    const femme = nom.startsWith('la ')
+    const apparence: Apparence = {
+      ...RIEN, sans: new Set([...(femme && role !== 'soigneuse' && rang % 2 ? ['tablier'] : []), ...(rang % 3 === 1 ? ['chiffon'] : [])] as Piece[]),
+      teintes: { chemise: teinte(chemise), pantalon: teinte(pantalon), tablier: teinte(tablier), ...(rang % 2 && role !== 'sonneur' && { cheveux: teinte('cheveux-noirs') }) },
+      chair: { ventre: 0.02 * t(1), poitrine: 0.012 * t(2), bras: 0.006 * t(3), jambes: 0.01 * t(4) },
+      visage: { machoire: 0.25 * t(5), nez: 0.012 * t(6), long: 0.12 * t(7), joues: 0.01 * t(8), crane: 0.08 * t(9) }, ton: { chemise: 0.15 * t(2), pantalon: 0.12 * t(3), peau: 0.14 * t(4) },
+    }
+    // Le chapeau de paille aux gens de l'eau, et à celui qui veille.
+    return fabriques[femme ? 'femme' : role === 'veilleur' || /rameur|pêcheur/.test(nom) ? 'chapeau' : 'ancien'](role === 'veilleur' ? arme : null, apparence)
+  }
+  const barreur = fabriques.chapeau(null)
+  return {
+    remettre() {
+      aBord = []
+      sauves.clear()
+    },
+    tirer: (de: THREE.Vector3, vers: THREE.Vector3, { survivants }: EtatSanctuaire) => gens?.[survivants.findIndex((v) => v.role === 'veilleur')]?.tirer(de, vers),
+    image({ survivants, bateau }: EtatSanctuaire, ennemis: readonly { x: number; z: number; pieds: number }[], dt: number, oeil: THREE.Vector3) {
+      gens ??= survivants.map(habiller)
+      const surLeBateau = (qui: Vivant, [gauche, devant]: readonly [number, number], haut: number) => {
+        const [s, c] = [Math.sin(bateau.cap), Math.cos(bateau.cap)]
+        qui.poser(bateau.x + gauche * c + devant * s, EAU + haut, bateau.z - gauche * s + devant * c, bateau.cap, 0, oeil, { assis: true })
+      }
+      if (bateau.etape === 'absent') aBord = []
+      if (bateau.etape === 'absent') barreur.racine.visible = false
+      else barreur.poser(bateau.x + 3 * Math.sin(bateau.cap), EAU + 0.62, bateau.z + 3 * Math.cos(bateau.cap), bateau.cap, 0, oeil)
+      for (const [rang, v] of survivants.entries()) {
+        const qui = gens[rang]!
+        if (v.etape === 'sauve' && !sauves.has(rang)) {
+          sauves.add(rang)
+          aBord.push(rang)
+        }
+        if (v.etape === 'sauve' || v.etape === 'perdu') {
+          const banc = v.etape === 'sauve' ? aBord.indexOf(rang) : -1
+          if (banc < 0) qui.racine.visible = false
+          else surLeBateau(qui, BANCS[banc % BANCS.length]!, 0.15)
+          continue
+        }
+        const pres = v.etape === 'abri' && ennemis.some((e) => Math.hypot(e.x - v.x, e.z - v.z) < PEUR && Math.abs(e.pieds - v.pieds) < 2)
+        qui.poser(v.x, v.pieds, v.z, v.cap, dt, oeil, { aTerre: v.etape === 'traine', geste: v.etape === 'traine' ? 0.15 : 0, assis: v.etape === 'abri' && !v.role && rang % 3 !== 0, peur: pres && v.role !== 'veilleur' })
+      }
     },
   }
 }

@@ -67,6 +67,20 @@
       "etalonnage": { "saturation": [0.96, 1.02], "ombre": [0.86, 0.98, 1.06], "clair": [1.10, 1.0, 0.84], "voile": [[0.0028, 0.0028, 0.0028], [0.0030, 0.0032, 0.0046]], "epaule": 0.18, "blanc": 0.6 }
     }
   },
+  "temple": {
+    "lisez": "Ce que le niveau 3 change à la lumière et au ton : la nuit, une lune haute au sud-ouest, des lanternes (mêmes lecteurs que village). La lumière est cuite aussi claire qu'un jour gris et bleuie : une nuit cuite noire n'aurait plus de nuances dans l'image. oeil : il ne s'habitue pas, sinon la nuit redeviendrait le jour.",
+    "lumiere": {
+      "ciel": { "couleur": [0.36, 0.50, 0.80], "force": 0.30 },
+      "soleil": { "couleur": [0.62, 0.76, 1.0], "force": 1.15, "etendue": 1.5, "vers": [-0.52, 0.66, 0.54] },
+      "braise": { "couleur": [1.0, 0.70, 0.36], "force": 3.0, "etabli": 2.5, "auberge": 12 },
+      "sondes": { "pas": 1.0, "niveaux": [0.6, 2.4, 5.7, 7.4, 11.4], "passes": 1024, "qualite": 90 }
+    },
+    "shader": {
+      "crue": -20,
+      "oeil": { "jour": 0.5, "force": 0.84, "plus": 1, "ombre": 1.4, "clair": 0.5 },
+      "etalonnage": { "saturation": [0.96, 1.05], "ombre": [0.80, 0.96, 1.16], "clair": [1.06, 1.0, 0.90], "voile": [[0.0028, 0.0028, 0.0028], [0.0028, 0.0036, 0.0062]], "epaule": 0.18, "blanc": 0.6 }
+    }
+  },
   "shader": {
     "lisez": "Une seule matière pour tout (src/style/matiere.ts). usure, vert, obscurite : les réglages choisis par le porteur, les mêmes pour tout ce qui est à l'écran. etalonnage : le ton final, une paire par réglage (vert à 0, vert à 1).",
     "usure": 1,

@@ -166,6 +166,8 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
   }
   allumer(outils.cocktail.groupe)
   let lancee: 'grenade' | 'cocktail' = 'grenade'
+  /** La hallebarde du temple (#123), quand il l'a prise : elle remplace la mailloche. */
+  let [fauchard, lA] = [null as THREE.Group | null, false]
   let geste: { nom: GesteDeMain; t: number } | null = null
   const main = new THREE.Group()
   const eclair = creerLueur()
@@ -232,10 +234,11 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
   function bouger(dt: number, finie: boolean): boolean {
     if (geste) geste.t += dt
     if (geste && (finie || geste.t >= dureeDuGeste(geste.nom))) geste = null
-    const tenu = geste && (geste.nom === 'grenade' ? lancee : 'mailloche')
+    const tenu = geste && (geste.nom === 'grenade' ? lancee : geste.nom === 'fauche' ? null : 'mailloche')
     for (const [n, { groupe }] of Object.entries(outils)) groupe.visible = n === tenu
-    if (!geste || !tenu) return false
-    const { groupe, outil } = outils[tenu]
+    if (fauchard) fauchard.visible = geste?.nom === 'fauche'
+    if (!geste) return false
+    const { groupe, outil } = tenu ? outils[tenu] : { groupe: fauchard!, outil: fauchard! }
     const { place: ou, tourne: angles } = poserMain(geste.nom, geste.t)
     groupe.position.set(...ou)
     groupe.rotation.set(...angles)
@@ -248,7 +251,17 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     envol,
     /** Un coup de mailloche : sur le gong elle rebondit, ailleurs elle traverse. */
     frapper(touche: string | null) {
-      geste = { nom: touche === 'gong' ? 'gong' : 'coup', t: 0 }
+      geste = { nom: lA && fauchard ? 'fauche' : touche === 'gong' ? 'gong' : 'coup', t: 0 }
+    },
+    /** La hallebarde à sortir quand il l'a : un modèle couché, le fer vers -z. Deux mains la tiennent. */
+    armer(hallebarde: THREE.Mesh) {
+      const [droite, gauche] = [outils.mailloche.groupe.children[1]!.clone(), new THREE.Group().add(outils.mailloche.groupe.children[1]!.clone())]
+      gauche.position.y = 0.52
+      gauche.scale.x = -1
+      hallebarde.rotation.x = Math.PI / 2
+      fauchard = new THREE.Group().add(hallebarde, droite, gauche)
+      fauchard.visible = false
+      camera.add(fauchard)
     },
     /** Le cordon d'une grenade est tiré, ou la mèche d'un cocktail allumée : elle quitte la main une demi-seconde après. */
     degoupiller(quoi: typeof lancee = 'grenade') {
@@ -306,6 +319,7 @@ export async function creerArmeEnMain(moteur: THREE.WebGLRenderer, camera: THREE
     image({ avant, etat, part, vue, ecoule: dt, mains }: ImageDuJeu) {
       const { recharge, vise: visee } = etat.arme
       const tenueEnMain = armeEnMain(etat.arme)
+      lA = !!etat.sanctuaire?.hallebarde
       if (!tenueEnMain) {
         // Il n'a que la mailloche : elle seule se montre, le temps d'un coup.
         bouger(dt, etat.finie)

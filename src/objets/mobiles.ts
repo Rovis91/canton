@@ -48,7 +48,7 @@ const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle re
 /** Ce que l'affichage lit de la partie. */
 export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'passageVu' | 'pistolets' | 'blindee' | 'sortie'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits' | 'blindee'>) {
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits' | 'blindee' | 'sanctuaire'>) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
@@ -94,7 +94,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     racine.add(groupe)
     return { nom, sorte, groupe, etats, vigies, montre: -1, chute: null as { quoi: THREE.Object3D; t: number } | null }
   }
-  const emplacements = Object.entries(decor.emplacements ?? {}).map(([nom, volume], rang) => emplacer(nom, volume, rang))
+  const emplacements = Object.entries(decor.emplacements ?? {}).filter(([nom]) => !decor.sanctuaire?.portes[nom]).map(([nom, volume], rang) => emplacer(nom, volume, rang)) // les portes du temple : temple.ts
   /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
   const DU_DECOR = emplacements.length
   const ombrer = creerOmbresAuSoleil(moteur)

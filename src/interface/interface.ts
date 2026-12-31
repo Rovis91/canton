@@ -10,7 +10,7 @@ import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
 import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PETARDS, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
-import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PAROLES, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
+import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PAROLES, REPLIQUES, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
 const images = import.meta.glob<string>('./images/*.avif', { eager: true, query: '?url', import: 'default' })
 const url = (nom: string) => images[`./images/${nom}.avif`]!
@@ -101,6 +101,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <div class="annonce" aria-live="assertive"></div>
       <div class="crabe" role="img" hidden><b></b><div class="jauge"><i></i></div><p></p></div>
       <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div></div></div>
+      <div class="compagnon gens" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div></div></div>
       <p class="phrase parole" role="status"></p>
       <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
@@ -177,7 +178,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
-  const autreNiveau = (): Choix => (prise.niveau.numero === 1 ? { texte: 'Niveau 2', chinois: '第二', va: quandPret(() => prise.changerDeNiveau(2)) } : { texte: 'Niveau 1', chinois: '第一', va: quandPret(() => prise.changerDeNiveau(1)) })
+  const NOMBRES = { 1: ['Niveau 1', '第一'], 2: ['Niveau 2', '第二'], 3: ['Niveau 3', '第三'] } as const
+  const autresNiveaux = (): Choix[] => ([1, 2, 3] as const).filter((n) => n !== prise.niveau.numero).map((n) => ({ texte: NOMBRES[n][0], chinois: NOMBRES[n][1], va: quandPret(() => prise.changerDeNiveau(n)) }))
   const CHOIX: Record<Ecran, () => Choix[]> = {
     accueil: () => [
       jouer('Jouer', '開始'),
@@ -190,11 +192,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
           if (pret.oui) prise.regler('difficulte', nom)
         }, true),
       },
-      autreNiveau(),
+      ...autresNiveaux(),
       ...reglagesEtTouches,
     ],
     pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
-    fin: () => [...(bilan.victoire && prise.niveau.numero === 1 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(2)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), reglagesEtTouches[0]!]), { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
+    fin: () => [...(bilan.victoire && prise.niveau.numero < 3 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(prise.niveau.numero === 1 ? 2 : 3)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), reglagesEtTouches[0]!]), { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
     reglages: () => [
       { texte: 'Volume', chinois: '音量', regle: regle(() => jauge(Math.round(reglages.volume * 10)), (sens) => prise.regler('volume', cran(Math.round(reglages.volume * 10), sens) / 10)) },
       { texte: 'Souris', chinois: '鼠標', regle: regle(() => jauge(plusProche(reglages.sensibilite)), (sens) => prise.regler('sensibilite', VITESSES[cran(plusProche(reglages.sensibilite), sens)]!)) },
@@ -436,7 +438,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
   const compte = (nom: string, signe: string, n: number) => `<span class="kits" role="img" aria-label="${nom} : ${n}">${signe}<b>${n}</b></span>`
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, atouts, reserveDeGrenades, reserveDeCocktails, poches, score, multiplicateur, apercu }: Etat) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, atouts, reserveDeGrenades, reserveDeCocktails, poches, score, multiplicateur, apercu, sanctuaire }: Etat) {
     siChange('points', `${score} ${multiplicateur}`, () => {
       const b = $('.points')
       b.innerHTML = `${nombre(score)}<small>points${multiplicateur > 1 ? ` × ${fois(multiplicateur)}` : ''}</small>`
@@ -473,7 +475,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     // Une tourelle qu'on déplace ne dépense pas de kit : rien à compter.
     if (apercu?.deplace) compteur('chargeur', '', 'Tourelle en main')
     else if (enMain) compteur('chargeur', String(enMain.reste), `${enMain.nom} en main, ${enMain.reste} en poche`)
-    else if (!nom) compteur('chargeur', '', 'Mailloche : F pour frapper')
+    else if (!nom) compteur('chargeur', '', `${sanctuaire?.hallebarde ? 'Hallebarde' : 'Mailloche'} : F pour frapper`)
     else compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
     const vide = !apercu && !!nom && !recharge && balles === 0
     siChange('vide', String(vide), () => $('.coin.droit').classList.toggle('vide', vide))
@@ -494,8 +496,44 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (lagune!.compagnon.etape === 'encercle') return 'Sauve l’homme encerclé'
     return moment === 'intermede' && vague === 0 ? 'Prépare-toi : le premier assaut arrive' : ''
   }
+  /** Au temple : ce qu'il y a à faire, quand rien d'autre ne s'écrit. */
+  function auTemple({ sanctuaire, moment, vague, victoire, sortie }: Etat) {
+    const { places, bateau, hallebarde, survivants } = sanctuaire!
+    if (victoire) return sortie ? 'Le dernier bateau t’attend en bas de l’escalier' : 'Le jour se lève. Le bateau revient vous chercher.'
+    if (moment !== 'intermede') return ''
+    if (places) return `Le bateau peut en prendre ${places} : va dire à qui de partir`
+    if (survivants.some((v) => v.etape === 'part')) return 'Ils descendent au bateau'
+    if (!vague) return hallebarde ? 'Prépare-toi : le premier assaut arrive' : 'Monte au temple : une hallebarde y est accrochée'
+    return bateau.etape === 'amarre' ? 'Achète au bateau, barre les portes' : ''
+  }
+  function dessinerTemple({ sanctuaire: s }: Etat) {
+    const combien = (...etapes: string[]) => s!.survivants.filter((v) => etapes.includes(v.etape)).length
+    const [la, pris, sauves] = s ? [combien('abri', 'traine', 'revient', 'part'), combien('traine'), combien('sauve')] : [0, 0, 0]
+    siChange('gens', s ? `${la} ${pris} ${sauves}` : '', () => {
+      const bloc = $('.gens')
+      bloc.hidden = !s
+      if (!s) return
+      const dit = pris ? `${pris > 1 ? `${pris} sont emportés` : 'On en emporte un'} !` : `Au temple : ${la} — sauvés : ${sauves}`
+      bloc.className = `compagnon gens${pris ? ' aTerre' : ''}`
+      bloc.setAttribute('aria-label', dit)
+      bloc.querySelector('b')!.textContent = dit
+      bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(la / s.survivants.length)
+    })
+    const dragon = s?.dragon && !s.dragon.mort ? s.dragon : null
+    if (s) siChange('crabe', dragon ? `${jauge10(dragon.vie)} ${dragon.corps.length}` : '', () => {
+      const bloc = $('.crabe')
+      bloc.hidden = !dragon
+      if (!dragon) return
+      const n = dragon.corps.length
+      bloc.setAttribute('aria-label', `Le dragon de toile : ${jauge10(dragon.vie)}, ${n} porteurs`)
+      bloc.querySelector('b')!.textContent = 'Le dragon de toile'
+      bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(dragon.vie)
+      bloc.querySelector('p')!.innerHTML = n ? `<small>${n} le portent encore : abats-les</small>` : '<small>il est seul sous la tête : tire !</small>'
+    })
+  }
   const jauge10 = (part: number) => `${Math.round(Math.max(0, part) * 100)}%`
   function dessinerLagune({ lagune, pas }: Etat) {
+    if (!lagune) return
     phrase('parole', pas < parole.fin && pas >= parole.fin - 60 * 4 ? parole.texte : '')
     const c = lagune?.compagnon
     siChange('compagnon', c ? `${c.etape} ${jauge10(c.vie)} ${Math.ceil(c.reste)} ${jauge10(c.geste)}` : '', () => {
@@ -554,8 +592,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       dessinerJeu(etat)
       const { moment, vague, panier, liste } = etat
       dessinerLagune(etat)
-      const { lagune } = etat
-      const repos = lagune ? auVillage(etat) : moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
+      if (etat.sanctuaire) phrase('parole', etat.pas < parole.fin ? parole.texte : '')
+      dessinerTemple(etat)
+      const { lagune, sanctuaire } = etat
+      const repos = lagune ? auVillage(etat) : sanctuaire ? auTemple(etat) : moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
       phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : liste?.point === 'ravitailleur' ? 'E : acheter au bateau' : ''))
@@ -568,6 +608,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
       if (evenement.type === 'achat' && evenement.point !== 'panier' && commande) commande.avis = `${NOMS[evenement.article]} : c’est fait, tu l’as sur toi`
       if (evenement.type === 'parole') parole = { texte: `— ${PAROLES[evenement.phrase]}`, fin: pas + 60 * 3.5 }
+      if (evenement.type === 'replique') parole = { texte: `— ${REPLIQUES[evenement.phrase]}`, fin: pas + 60 * 4.5 }
       // Payée, elle part : le papier se referme.
       if (evenement.type === 'commande') fermerCommande()
     },

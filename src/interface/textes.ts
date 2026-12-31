@@ -1,4 +1,5 @@
 // Ce que l'interface écrit. Le chinois, en caractères traditionnels, n'a été relu par personne qui le lise : choix du porteur (docs/DECISIONS.md).
+import type { Replique } from '../partie/sanctuaire.ts'
 import { MUNITIONS, RECETTES, type Article } from '../partie/achats.ts'
 import type { NomArme } from '../partie/arme.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
@@ -70,6 +71,17 @@ export const PAROLES: Record<Parole, string> = {
   eau: 'Des bulles ! Ils viennent de l’eau !',
   bateau: 'Le bateau est à quai, va te ravitailler !',
   crabe: 'Tire sur ses cordes ! Sa carapace arrête tout !',
+}
+
+/** Ce que dit le vieux sonneur, au temple (#123). */
+export const REPLIQUES: Record<Replique, string> = {
+  arrivee: 'Monte, vite ! Nous sommes quatorze là-haut.',
+  reste: 'Le bateau n’en prend que deux à la fois. Reste, qu’ils partent.',
+  bateau: 'Il est là. À toi de dire qui descend.',
+  pris: 'Lâchez-moi ! À moi !',
+  dernier: 'Écoute les tambours… Ce soir-là aussi, le dragon sortait.',
+  dragon: 'Sa tête est de fer. Abats ceux qui le portent !',
+  aube: 'Le jour. Trente ans que je ne l’avais pas sonné.',
 }
 
 export const TOUCHES = [

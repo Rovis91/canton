@@ -16,7 +16,7 @@ const PLANCHES = 16 // par travée brisée
 const REMOUS = 24
 
 /** Un plan posé sur l'eau ou les planches, peint par ce morceau de programme : `p` va de −1 à 1, `t` est le temps, `k` une valeur à lui. */
-function creerPlan(dessin: string, ordre: number) {
+export function creerPlan(dessin: string, ordre: number) {
   const matiere = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { vert: reglages.vert, oeil: reglages.oeil, t: { value: 0 }, k: { value: 0 } },
@@ -34,7 +34,7 @@ function creerPlan(dessin: string, ordre: number) {
   return { plan, reglages: matiere.uniforms as { t: { value: number }; k: { value: number } } }
 }
 /** L'écume en V derrière ce qui avance vers le haut du dessin. */
-const SILLAGE = /* glsl */ `
+export const SILLAGE = /* glsl */ `
   float recul = (1.0 - p.y) * 0.5, v = abs(abs(p.x) - 0.12 - 0.75 * recul);
   float mousse = smoothstep(0.10 + 0.10 * recul, 0.0, v) + smoothstep(0.22, 0.0, abs(p.x)) * smoothstep(0.75, 0.0, recul);
   mousse *= smoothstep(0.28, 0.62, bruit(p * vec2(9.0, 7.0) + vec2(0.0, 3.0 * t)));

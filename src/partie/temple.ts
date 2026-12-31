@@ -141,7 +141,7 @@ type Objet = [modele: string, x: number, z: number, cap: number, emprise?: [numb
 export const OBJETS: Objet[] = [
   // la grande salle : l'autel au nord, sans aucune statue ; de quoi dormir et boire pour ceux qui s'y cachent
   ['autel', 50, 46.2, 0, [4.4, 1.2, 1.3], TERRASSE], ['nattes', 40.6, 47.6, 0, undefined, TERRASSE], ['nattes', 60, 48.4, 90, undefined, TERRASSE], ['nattes', 40.4, 60.6, 0, undefined, TERRASSE],
-  ['jarres', 61.4, 61.6, 270, [1.5, 1.8, 1.2], TERRASSE], ['caisses', 39.6, 50, 0, [2, 1.6, 1.2], TERRASSE], ['cloche-temple', 58.6, 60.8, 0, [1.6, 1.6, 2.6], TERRASSE], ['ratelier-hallebarde', 38, 58.4, 90, [0.6, 1.8, 2], TERRASSE],
+  ['jarres', 61.4, 61.6, 270, [1.5, 1.8, 1.2], TERRASSE], ['coffres', 39.6, 50, 0, [2, 1.6, 1.2], TERRASSE], ['cloche-temple', 58.6, 60.8, 0, [1.6, 1.6, 2.6], TERRASSE], ['ratelier-hallebarde', 38, 58.4, 90, [0.6, 1.8, 2], TERRASSE],
   // la terrasse et la cour
   ['brule-encens', 50, 77, 0, [2.2, 2.2, 2.6], COUR], ['bacs-plantes', 36, 68.4, 0, [2, 0.8, 0.8], TERRASSE], ['bacs-plantes', 64, 68.4, 0, [2, 0.8, 0.8], TERRASSE],
   ['banian-pot', 40, 80, 0, [1.8, 1.8, 1.4], COUR], ['banian-pot', 60, 80, 0, [1.8, 1.8, 1.4], COUR], ['charrette', 26, 64, 90, [1.6, 3, 1.3], COUR], ['pile-tuiles', 74.4, 46, 90, [1.4, 3, 1.2], COUR], ['pile-tuiles', 64, 32, 0, [3, 1.4, 1.2], COUR],

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { VILLAGE } from '../partie/village.ts'
-import { reperes } from './reperes.ts'
+import { TEMPLE } from '../partie/temple.ts'
+import { reperes, reperesDuTemple } from './reperes.ts'
 
 const lieu = VILLAGE.lagune!
 const etat = (plus: object, lagune: object = {}) => ({
@@ -17,4 +18,13 @@ test('le bateau se signale au calme, le compagnon à terre toujours, la sortie u
   expect(reperes(etat({ victoire: true, sortie: { x: [98, 104], z: [88, 91], niveau: 0 } }, amarre), lieu).map((r) => r.sorte)).toEqual(['depart'])
   // Tout près, plus rien à montrer.
   expect(reperes(etat({ moment: 'vague' }, { compagnon: { etape: 'encercle', x: 22, z: 21, pieds: 0, reste: 0 } }), lieu)).toEqual([])
+})
+
+test('au temple, ceux qu’on emporte se signalent toujours, le bateau au calme, puis le dernier départ', () => {
+  const dit = (plus: object, sanctuaire: object = {}) =>
+    reperesDuTemple({ joueur: { x: 50, z: 55, pieds: 6 }, moment: 'intermede', sortie: null, victoire: false, sanctuaire: { survivants: [{ etape: 'abri', x: 46, z: 50, pieds: 6 }], bateau: { etape: 'absent' }, ...sanctuaire }, ...plus } as unknown as Parameters<typeof reperesDuTemple>[0], TEMPLE.sanctuaire!).map((r) => r.sorte)
+  expect(dit({})).toEqual([])
+  expect(dit({}, { bateau: { etape: 'amarre' } })).toEqual(['bateau'])
+  expect(dit({ moment: 'vague' }, { bateau: { etape: 'amarre' }, survivants: [{ etape: 'traine', x: 51, z: 55, pieds: 6 }] })).toEqual(['compagnon'])
+  expect(dit({ victoire: true, sortie: {} }, { bateau: { etape: 'amarre' } })).toEqual(['depart'])
 })

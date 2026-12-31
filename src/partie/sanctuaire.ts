@@ -593,7 +593,7 @@ export function creerSanctuaire(jeu: Jeu) {
         continue
       }
       if (e.type === 'dragon') {
-        if (dragon!.proie === 'joueur' || !proies.length) continue
+        if (dragon?.proie !== 'salle' || !proies.length) continue
       } else {
         const petard = e.type === 'brute' ? undefined : claquent.find((p) => ecartDe(p, e) < PETARDS.rayon)
         if (petard) {

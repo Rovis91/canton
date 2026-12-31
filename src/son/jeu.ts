@@ -7,6 +7,7 @@ import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
 import type { CoupDuCrabe } from '../partie/lagune.ts'
+import type { NomDeCote } from '../partie/sanctuaire.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { EVEIL } from '../partie/revenants.ts'
 import { bruitDePas, foulee, PAS as FOULEES, type Endroit, type Position, type Sol } from './acoustique.ts'
@@ -93,6 +94,39 @@ const COUP_DU_CRABE: Record<CoupDuCrabe, Bruit[]> = {
   travee: [],
 }
 const DU_BATEAU = { cloche: [['vague-debut', { vitesse: 2.1, plus: -8 }], ['vague-debut', { vitesse: 2.1, plus: -9, dans: 0.9 }]], amarre: [['barricade-coup', { vitesse: 0.6, plus: 4 }], ['panier-descend', { dans: 0.3 }]], part: [['panier-monte', {}]] } satisfies Record<string, Bruit[]>
+
+/** Les bruits du temple (#123), de la même banque. À chaque entrée ses clochettes : le même bronze, plus ou moins aigu, et son rythme. */
+const tinter = (vitesse: number, ...temps: number[]): Bruit[] => temps.map((dans, i) => ['vague-debut', { vitesse: vitesse * (i % 2 ? 1.06 : 1), plus: 2, dans }])
+const CLOCHETTES: Record<NomDeCote, Bruit[]> = { sud: tinter(2.2, 0, 0.7), est: tinter(3.6, 0, 0.18, 0.36, 0.54), ouest: tinter(2.8, 0, 0.3, 0.9, 1.2), nord: tinter(4, 0, 0.5, 1) }
+type EtapesDe<T extends Evenement['type']> = Record<Extract<Evenement, { type: T; etape: string }>['etape'], Bruit[]>
+const D_UN_SURVIVANT: EtapesDe<'survivant'> = {
+  pris: [['joueur-touche', { vitesse: 1.2, plus: 14 }], ['joueur-touche', { vitesse: 1.32, plus: 12, dans: 0.7 }], ['joueur-touche', { vitesse: 1.15, plus: 12, dans: 1.8 }]],
+  libre: [['joueur-touche', { vitesse: 0.95, plus: 4 }]],
+  perdu: [['joueur-mort', { vitesse: 1.15, plus: 8 }]],
+  part: [['pas-bois', { plus: 10 }]],
+  sauve: [['barricade-coup', { vitesse: 0.8, plus: -2 }]],
+}
+const D_UNE_PORTE: EtapesDe<'porte'> = {
+  barree: [['rare-grincement', { vitesse: 1.2, plus: 12 }], ['barricade-coup', { vitesse: 0.6, plus: 8, dans: 0.9 }]],
+  ouverte: [['rare-grincement', { vitesse: 1.35, plus: 8 }]],
+  cedee: [['barricade-casse', { vitesse: 0.6, plus: 12 }], ['barricade-casse', { vitesse: 0.8, plus: 8, dans: 0.2 }]],
+}
+const DU_PALANQUIN: EtapesDe<'palanquin'> = { vient: [['rare-grincement', { vitesse: 0.7, plus: 14 }], ['goule-alerte', { vitesse: 0.7, plus: 8, dans: 0.3 }]], tombe: [['barricade-casse', { vitesse: 0.55, plus: 10 }], ['plomb-tombe', { vitesse: 0.6, plus: 8 }]] }
+const DES_PETARDS: EtapesDe<'petards'> = {
+  pose: [['bidon-meche', { vitesse: 2, plus: 0 }]],
+  // Des coups secs, serrés, jamais réguliers.
+  claque: Array.from({ length: 34 }, (_, i): Bruit => ['tir-pistolet', { vitesse: 1.7 + 0.5 * ((i * 7) % 5) / 5, plus: -4 - 3 * (i % 3), dans: 0.2 * i + 0.07 * ((i * 5) % 3) }]),
+  fin: [],
+}
+const DU_DRAGON: EtapesDe<'dragon'> = {
+  vient: [['vague-debut', { vitesse: 0.55, plus: 6 }], ['goule-attaque', { vitesse: 0.45, plus: 14, dans: 0.5 }], ['bidon-explosion', { vitesse: 0.5, plus: -6, dans: 0.1 }]],
+  pare: [['plomb-coup', { vitesse: 0.9, plus: 6 }]],
+  perd: [['filet-tombe', { vitesse: 0.7, plus: 8 }], ['goule-alerte', { vitesse: 0.5, plus: 12, dans: 0.1 }]],
+  avale: [['goule-attaque', { vitesse: 0.5, plus: 12 }], ['barricade-coup', { vitesse: 0.8, plus: 6, dans: 0.2 }]],
+  lache: [['goule-touchee', { vitesse: 0.5, plus: 10 }]],
+  seul: [['goule-alerte', { vitesse: 0.42, plus: 14 }], ['filet-tombe', { vitesse: 0.6, plus: 8 }]],
+  mort: [['goule-mort', { vitesse: 0.4, plus: 16 }], ['filet-tombe', { vitesse: 0.5, plus: 12, dans: 0.6 }], ['barricade-casse', { vitesse: 0.6, plus: 6, dans: 0.9 }]],
+}
 
 /** Suit une partie, puis la suivante : il suffit de lui donner son état, avec les événements des pas joués depuis la fois d'avant. */
 export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavillon[] = []) {
@@ -258,7 +292,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'bulles') bruire([['pas-eau', { vitesse: 0.7, plus: 14 }], ['pas-eau', { vitesse: 0.8, plus: 14, dans: 0.35 }]], e.point)
         else if (e.type === 'tirAllie') bruire([['tir-chasse', { vitesse: 1.25, plus: e.auteur === 'compagnon' ? -6 : -2 }]], e.de)
         else if (e.type === 'crabe') bruire(e.etape === 'coup' ? COUP_DU_CRABE[e.sorte!] : DU_CRABE[e.etape] ?? [], e.point)
-        else if (e.type === 'bateau') bruire(DU_BATEAU[e.etape], [etat.lagune!.bateau.x, 1.5, etat.lagune!.bateau.z])
+        else if (e.type === 'bateau') bruire(DU_BATEAU[e.etape], [(etat.lagune ?? etat.sanctuaire)!.bateau.x, 1.5, (etat.lagune ?? etat.sanctuaire)!.bateau.z])
+        else if (e.type === 'clochettes') bruire(CLOCHETTES[e.cote], e.point)
+        else if (e.type === 'survivant') bruire(D_UN_SURVIVANT[e.etape], e.point)
+        else if (e.type === 'porte') bruire(D_UNE_PORTE[e.etape], e.point)
+        else if (e.type === 'palanquin') bruire(DU_PALANQUIN[e.etape], e.point)
+        else if (e.type === 'petards') bruire(DES_PETARDS[e.etape], e.point)
+        else if (e.type === 'dragon') bruire(DU_DRAGON[e.etape], e.point)
+        else if (e.type === 'hallebarde') moteur.jouer('livraison-prise', { vitesse: 0.75 })
+        else if (e.type === 'replique') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'parole') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'compagnon' && (e.etape === 'touche' || e.etape === 'aTerre' || e.etape === 'mort')) {
           const c = etat.lagune!.compagnon

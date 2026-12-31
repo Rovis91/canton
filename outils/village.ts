@@ -1,5 +1,7 @@
-// Donne à Blender la carte du village flottant : src/partie/village.ts → outils/blender/decor/village.json. `npm run village`, à chaque changement de la carte ; un essai le rappelle.
+// Donne à Blender la carte des niveaux bâtis à la main : src/partie/village.ts et temple.ts → outils/blender/decor/village.json et temple.json. `npm run village`, à chaque changement de l'une ; un essai le rappelle.
 import { writeFileSync } from 'node:fs'
+import { PLAN_DU_TEMPLE } from '../src/partie/temple.ts'
 import { PLAN_DU_VILLAGE } from '../src/partie/village.ts'
 
-writeFileSync('outils/blender/decor/village.json', JSON.stringify(PLAN_DU_VILLAGE, (_, v) => (typeof v === 'number' ? +v.toFixed(4) : v)) + '\n')
+for (const [nom, plan] of Object.entries({ village: PLAN_DU_VILLAGE, temple: PLAN_DU_TEMPLE }))
+  writeFileSync(`outils/blender/decor/${nom}.json`, JSON.stringify(plan, (_, v) => (typeof v === 'number' ? +v.toFixed(4) : v)) + '\n')
