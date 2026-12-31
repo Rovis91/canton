@@ -4,7 +4,7 @@ import { distanceAuVolume, type Decor, type Surface, type Volume } from './decor
 import type { Difficulte } from './difficulte.ts'
 import { lePlusPres, type Equipe, type Place } from './equipe.ts'
 import { SORTIE_DE_L_EAU, type Ennemis, type TypeEnnemi } from './ennemis.ts'
-import { rampe } from './membres.ts'
+import { couche } from './membres.ts'
 import type { Agent, Navigation } from './navigation.ts'
 import type { Etat } from './partie.ts'
 import { PAS, enPas, irregulier } from './pas.ts'
@@ -423,7 +423,7 @@ export function creerLagune(jeu: Jeu) {
       if (e.type !== 'aquatique' || e.passage) continue
       const depuis = (aTerre.get(e.id) ?? 0) + 1
       aTerre.set(e.id, depuis)
-      if (depuis < enPas(AQUATIQUE.aTerre) || e.signal || Math.abs(e.pieds) > 0.5 || debouts.some((j) => plan(e, j.joueur) < AQUATIQUE.loin)) continue
+      if (depuis < enPas(AQUATIQUE.aTerre) || e.signal || e.renverse || Math.abs(e.pieds) > 0.5 || debouts.some((j) => plan(e, j.joueur) < AQUATIQUE.loin)) continue
       const bord = bords().find(({ dedans }) => plan(dedans, e) < 1.6)
       const vie = bord && ennemis.oter(e.id)
       if (!bord || !vie) continue
@@ -462,7 +462,7 @@ export function creerLagune(jeu: Jeu) {
   /** Le premier ennemi que rien ne cache d'ici, du plus proche au plus loin. */
   function viser(de: Triplet, portee: number, parmi = etat.ennemis) {
     const candidats = parmi.map((e) => {
-      const v: Triplet = [e.x - de[0], e.pieds + (rampe(e) ? 0 : MESURES[e.type].bassin) + 0.15 - de[1], e.z - de[2]]
+      const v: Triplet = [e.x - de[0], e.pieds + (couche(e) ? 0 : MESURES[e.type].bassin) + 0.15 - de[1], e.z - de[2]]
       const l = Math.hypot(...v) || 1e-6
       return { e, l, direction: [v[0] / l, v[1] / l, v[2] / l] as Triplet }
     })

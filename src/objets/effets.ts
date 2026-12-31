@@ -2,7 +2,7 @@
 // un anneau de points, les plus vieux réemployés. Aucun calcul par point ici : chacun naît avec sa vitesse, la carte graphique le déplace.
 // three 0.188, https://threejs.org/docs/pages/Points.html
 import * as THREE from 'three'
-import { auPlusPres, type Decor, type Volume } from '../partie/decor.ts'
+import { auPlusPres, distanceAuRayon, type Decor, type Volume } from '../partie/decor.ts'
 import type { Facon } from '../goules/membres.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { rampe } from '../partie/membres.ts'
@@ -29,10 +29,11 @@ const TROU: Sorte = { chute: 0, vie: 20, tailles: [0.07, 0.07], couleur: [0.012,
 const POUSSIERE: Sorte = { chute: 0.6, vie: 0.7, tailles: [0.12, 0.7], couleur: [0.36, 0.37, 0.3], opacite: 0.5, lueur: 0 }
 const ECLAT: Sorte = { chute: 9.8, vie: 0.8, tailles: [0.13, 0.09], couleur: [0.42, 0.31, 0.16], opacite: 1, lueur: 0 }
 const FEU: Sorte = { chute: -3, vie: 0.45, tailles: [0.7, 2.6], couleur: [0.95, 0.26, 0.04], opacite: 0.55, lueur: 0.6 }
-const FUMEE: Sorte = { chute: -0.8, vie: 2.6, tailles: [1.0, 4.4], couleur: [0.045, 0.048, 0.04], opacite: 0.42, lueur: 0 }
+/** La fumée s'ouvre en deux secondes au plus : on revoit les goules derrière elle avant leur coup. */
+const FUMEE: Sorte = { chute: -0.8, vie: 1.6, tailles: [1.0, 4.4], couleur: [0.045, 0.048, 0.04], opacite: 0.42, lueur: 0 }
 const ETINCELLE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.07, 0.03], couleur: [2.4, 1.2, 0.35], opacite: 1, lueur: 1 }
 const ECLAIR: Sorte = { chute: 0, vie: 0.13, tailles: [2.6, 4.2], couleur: [3, 2.5, 1.6], opacite: 0.9, lueur: 1 }
-const PANACHE: Sorte = { chute: -0.9, vie: 3.4, tailles: [0.8, 3.0], couleur: [0.055, 0.058, 0.05], opacite: 0.8, lueur: 0 }
+const PANACHE: Sorte = { chute: -0.9, vie: 1.9, tailles: [0.8, 3.0], couleur: [0.055, 0.058, 0.05], opacite: 0.8, lueur: 0 }
 const DEBRIS: Sorte = { chute: 9.8, vie: 1.3, tailles: [0.24, 0.2], couleur: [0.07, 0.065, 0.055], opacite: 1, lueur: 0, net: 'debris' }
 /** Le cocktail : le verre de la bouteille, puis ce qui monte du feu qu'il laisse. */
 const VERRE: Sorte = { chute: 9.8, vie: 0.9, tailles: [0.1, 0.07], couleur: [0.2, 0.34, 0.22], opacite: 1, lueur: 0, net: 'debris' }
@@ -65,6 +66,12 @@ const [VERS_UN_MUR, VERS_LE_SOL] = [2.5, 4]
 const TACHE = [0.3, 0.55] as const
 /** Le rayon d'explosion (m) auquel les valeurs ci-dessus sont dites, et la part de ce rayon que la brûlure couvre au sol. */
 const [RAYON_DIT, BRULURE] = [5, 0.28]
+/** L'éclair qu'elle jette autour d'elle : sa force pour ce rayon-là, et les secondes qu'il met à s'éteindre. */
+const LUEUR = { force: 5, duree: 0.3 }
+/** Son souffle se sent jusqu'à tant de fois son rayon dans ce qui est souple. */
+const SOUFFLE_SENTI = 2
+/** Aussi près de l'eau (m), sans rien entre les deux, elle la fait jaillir ; rien ne brûle ni ne poudroie. */
+const RAS_DE_L_EAU = 1.5
 
 /** jour : la lumière qu'il fait en un point (`quartier.jour`) ; la poussière d'une salle sombre est sombre, le feu non. */
 export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, jour: (p: THREE.Vector3) => number, decor: Decor) {
@@ -191,6 +198,33 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     rang = (rang + 1) % NOMBRE
     for (const c of champs) c.needsUpdate = true
   }
+  /** Combien l'éclair en cours était vif, vu de l'œil. */
+  let vif = 0
+  /** Un seul éclair et un seul souffle à la fois, les plus vifs : des bidons en chaîne ne font pas clignoter l'écran. Rend si c'est celui-ci. */
+  // shortcut: une explosion plus de 0,3 s après une autre reprend le souffle à zéro, le linge encore couché saute ; un second souffle si le porteur le remarque.
+  function eclairer([x, y, z]: Trio, rayon: number, k: number, oeil: THREE.Vector3) {
+    const neuf = k / (1 + oeil.distanceTo(ici.set(x, y, z)) / 6)
+    if (reglages.souffle.value.w < LUEUR.duree && neuf <= vif) return false
+    vif = neuf
+    reglages.lueur.value.set(x, y + 0.3, z, LUEUR.force * k)
+    reglages.souffle.value.set(x, y, z, 0)
+    reglages.portee.value = SOUFFLE_SENTI * rayon
+    return true
+  }
+  const eaux = (decor.dessin ?? decor.paves).filter((p) => p.type === 'eau')
+  const solides = (decor.dessin ?? decor.paves).filter((p) => p.type !== 'eau' && p.type !== 'fond')
+  /** Le dessus de l'eau juste sous ce point, si rien ne l'en sépare. */
+  function eauSous([x, y, z]: Trio) {
+    for (const { centre, taille } of eaux) {
+      const haut = centre[1] + taille[1] / 2
+      if (Math.abs(x - centre[0]) < taille[0] / 2 && Math.abs(z - centre[2]) < taille[2] / 2 && Math.abs(y - haut) < RAS_DE_L_EAU && !solides.some((p) => (distanceAuRayon([x, y, z], [0, -1, 0], p) ?? Infinity) < y - haut)) return haut
+    }
+    return null
+  }
+  function eclabousser([x, y, z]: Trio, force = 1) {
+    for (let i = 0; i < 16 * force; i++) lancer(JET, [x + h(0.35 * force), y + 0.05, z + h(0.35 * force)], [h(2.2) * Math.min(1.6, force), (2 + 3.5 * Math.random()) * Math.min(2, 0.5 + 0.5 * force), h(2.2) * Math.min(1.6, force)], 0.7 + 0.6 * Math.min(2, force))
+    for (let i = 0; i < 5 * force; i++) lancer(EMBRUN, [x + h(0.4 * force), y + 0.2, z + h(0.4 * force)], [h(1), 1 + force * Math.random(), h(1)], Math.min(2.2, 0.5 + 0.5 * force))
+  }
   /** Des gouttes, des giclées et des lambeaux jetés de ce point, vers `sens` et tout autour. */
   function gerbe([x, y, z]: Trio, [sx, , sz]: Trio, { giclees, gouttes, lambeaux, elan }: Omit<(typeof MORTS)['balle'], 'mare' | 'taches'>) {
     for (let i = 0; i < giclees; i++) lancer(GICLEE, [x + h(0.12 * giclees), y + h(0.15 * giclees), z + h(0.12 * giclees)], [sx * 0.8 + h(1.5), 1, sz * 0.8 + h(1.5)], 0.8 + 0.5 * Math.random())
@@ -286,14 +320,16 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
         if (fort && i % 2) lancer(POUSSIERE, [ou[0], y - 1.3, ou[2]], [h(1), 0.6, h(1)], 3)
       }
     },
-    /** Une explosion en ce point, à l'échelle de son rayon (m) : bidon, grenade, mine, tout ce qui souffle passe par ici. */
-    explosion([x, y, z]: Trio, rayon: number) {
+    /** Une explosion en ce point, à l'échelle de son rayon (m) : bidon, grenade, mine, tout ce qui souffle passe par ici. `oeil` : la caméra. */
+    explosion([x, y, z]: Trio, rayon: number, oeil: THREE.Vector3) {
       const k = Math.sqrt(rayon / RAYON_DIT) // deux fois plus de rayon ne fait pas deux fois plus gros à l'écran
       for (let i = 0; i < 12; i++) lancer(FUMEE, [x + h(0.6), y + 0.3 + h(0.5), z + h(0.6)], [h(3.4) * k, 1.6 + h(1.6), h(3.4) * k], k)
       for (let i = 0; i < 10; i++) lancer(PANACHE, [x + h(0.4), y + 0.4 + 0.18 * i * k, z + h(0.4)], [h(0.9), (1.2 + 0.55 * i) * k, h(0.9)], k)
       for (let i = 0; i < 18; i++) lancer(FEU, [x + h(0.4), y + h(0.4), z + h(0.4)], [h(8) * k, 2.4 + h(3.6), h(8) * k], k)
-      lancer(ECLAIR, [x, y + 0.3, z], [0, 0, 0], k) // après la fumée, qui sinon le cache
+      if (eclairer([x, y, z], rayon, k, oeil)) lancer(ECLAIR, [x, y + 0.3, z], [0, 0, 0], k) // après la fumée, qui sinon le cache
       for (let i = 0; i < 26; i++) lancer(ETINCELLE, [x, y, z], [h(14) * k, 5 + h(5), h(14) * k])
+      const eau = eauSous([x, y, z])
+      if (eau !== null) return eclabousser([x, eau, z], 3 * k)
       for (let i = 0; i < 24; i++) lancer(DEBRIS, [x + h(0.3), y + 0.1, z + h(0.3)], [h(9) * k, 5.5 + h(3.5), h(9) * k], 0.5 + Math.random())
       // Un anneau de poussière chassée au ras du sol, et la brûlure ; en l'air, sur un escalier ou au bord du vide, ni l'un ni l'autre.
       const sol = brulure(decor.dessin ?? decor.paves, [x, y + 0.05, z], 1.6, rayon * BRULURE)
@@ -304,12 +340,8 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       }
       traces.poser(sol, [h(1), 0, h(1)], 'brulure')
     },
-    /** La bouteille se brise en ce point : le verre vole, l'essence s'enflamme d'un coup. */
     /** De l'eau jaillit ; `force` 1 : un corps y tombe, 3 : le crabe en sort. */
-    eclabousser([x, y, z]: Trio, force = 1) {
-      for (let i = 0; i < 16 * force; i++) lancer(JET, [x + h(0.35 * force), y + 0.05, z + h(0.35 * force)], [h(2.2) * Math.min(1.6, force), (2 + 3.5 * Math.random()) * Math.min(2, 0.5 + 0.5 * force), h(2.2) * Math.min(1.6, force)], 0.7 + 0.6 * Math.min(2, force))
-      for (let i = 0; i < 5 * force; i++) lancer(EMBRUN, [x + h(0.4 * force), y + 0.2, z + h(0.4 * force)], [h(1), 1 + force * Math.random(), h(1)], Math.min(2.2, 0.5 + 0.5 * force))
-    },
+    eclabousser,
     /** Un allié tire, d'ici à là. */
     tracer(de: Trio, vers: Trio) {
       lancer({ ...ECLAIR, vie: 0.08, tailles: [0.5, 0.8] }, de, [0, 0, 0])
@@ -317,6 +349,7 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
       const n = Math.min(40, Math.ceil(a.distanceTo(b) / 0.8))
       for (let i = 1; i < n; i++) lancer(TRAIT, a.clone().lerp(b, i / n).toArray(), [0, 0, 0])
     },
+    /** La bouteille se brise en ce point : le verre vole, l'essence s'enflamme d'un coup. */
     briser([x, y, z]: Trio) {
       for (let i = 0; i < 12; i++) lancer(FEU, [x + h(0.5), y + 0.15 + h(0.15), z + h(0.5)], [h(5), 1.4 + h(1.4), h(5)], 0.7)
       for (let i = 0; i < 5; i++) lancer(FUMEE, [x + h(0.4), y + 0.4, z + h(0.4)], [h(1.5), 1.8, h(1.5)], 0.6)
@@ -346,11 +379,17 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     effacer() {
       ;(cours.array as Float32Array).fill(0)
       cours.needsUpdate = true
+      reglages.lueur.value.w = 0
+      reglages.souffle.value.w = 99
       estropies.clear()
       traces.effacer()
     },
     image(dt: number) {
       temps.value += dt
+      const { lueur: { value: eclat }, souffle: { value: souffle } } = reglages
+      const reste = (age: number) => Math.max(0, 1 - age / LUEUR.duree)
+      if (eclat.w) eclat.w *= reste(souffle.w + dt) / reste(souffle.w)
+      souffle.w += dt
       haut.value = moteur.getDrawingBufferSize(taille).y
     },
   }

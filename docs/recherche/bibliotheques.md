@@ -27,7 +27,9 @@
 
 **Escaliers et étages.** Une rampe sous des marches dessinées : de vraies marches font décoller le joueur qui descend au sprint. Pente de 26,6° (4 m sur 8 m) ; au-dessus de 30°, il glisse à l'arrêt ; au-dessus de 45°, il ne monte pas. Sur une rampe, les pieds se lisent 5 cm au-dessus du pavé : c'est le bas arrondi de la capsule. Un pavé ne se penche qu'autour d'un axe ; autour de x, un angle positif fait monter le nord (-z). Un tablier de pont laisse sauter dessous à partir de 3,30 m libres.
 
-**Corps qui tombent.** Les butées ne sont offertes par les types que sur les articulations à un axe ; le moteur en a sur les sphériques, par un accès non documenté (`src/goules/chute.ts`, essai `outils/essais/butee-rapier.mjs`). À l'impact, les os s'écartent jusqu'à 12 cm avec 4 itérations du solveur. Le sommeil ne vient pas seul : geler un cadavre par un délai. Trente corps complets coûtent moins d'une milliseconde par pas.
+**Corps qui tombent.** Les butées ne sont offertes par les types que sur les articulations à un axe ; le moteur en a sur les sphériques, par un accès non documenté (`src/goules/monde.ts`, essai `outils/essais/butee-rapier.mjs`). À l'impact, les os s'écartent jusqu'à 12 cm avec 4 itérations du solveur. Le sommeil ne vient pas seul : figer un cadavre par un délai.
+
+**Corps empilés** (mesuré sous Node le 31 décembre 2026). Un corps ne se touche pas lui-même, donc deux corps du même groupe de collision se traversent : 20 cm l'un dans l'autre, contre 2 cm au pire avec un groupe chacun. Il y a 16 groupes : 13 corps tombent à la fois. Figés (`Fixed`) dès qu'ils sont calmes, 60 corps coûtent 1,6 ms par pas, contre 11 ms sans figer. En figer un d'office pour faire de la place en laisse un sur quatre en l'air ; trop freinés, ils restent raides en travers du tas. `ColliderDesc.convexHull` ne rend pas null pour des points à plat : c'est `createCollider` qui jette.
 
 **Obsolète** : `newDynamic()`, `newStatic()`… (`dynamic()`, `fixed()`), `hit.toi`, `world.updateSceneQueries()`, `setTranslation()` pour déplacer (c'est une téléportation), les imports profonds dans le paquet.
 

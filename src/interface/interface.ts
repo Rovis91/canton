@@ -32,6 +32,8 @@ export interface Reglages {
   volume: number
   difficulte: string
   legere: boolean
+  /** De 0, l'image ne tremble jamais, à 1. */
+  secousses: number
 }
 type NiveauAffiche = Readonly<{ numero: 1 | 2 | 3; titre: string; chinois: string; phrase: string; vague: string }>
 /** Ce que le jeu prête à l'interface. */
@@ -209,7 +211,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <h1 class="p use" style="${boite(1300, 272, 560, 110)}">Jusqu’à quatre, chacun sur son ordinateur.</h1>
       <div class="p champs" style="${boite(1300, 400, 540, 190)}"><label>Ton nom<input class="nom" maxlength="16" autocomplete="off" spellcheck="false"></label><label>Code de l’ami<input class="code" maxlength="7" autocomplete="off" spellcheck="false" placeholder="pour rejoindre"></label></div>
       <p class="p avis" role="status" style="${boite(1300, 596, 560, 76)}"></p>${menuVide(1290, 676, 560)}</div>`,
-    reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
+    reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 158, 940, 764, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
   const jauge = (n: number) => `<span role="img" aria-label="${n} sur 10">${batons(10, n, 44, 24)}</span>`
@@ -300,6 +302,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     reglages: () => [
       { texte: 'Volume', chinois: '音量', regle: regle(() => jauge(Math.round(reglages.volume * 10)), (sens) => prise.regler('volume', cran(Math.round(reglages.volume * 10), sens) / 10)) },
       { texte: 'Souris', chinois: '鼠標', regle: regle(() => jauge(plusProche(reglages.sensibilite)), (sens) => prise.regler('sensibilite', VITESSES[cran(plusProche(reglages.sensibilite), sens)]!)) },
+      { texte: 'Secousses', chinois: '畫面跳', regle: regle(() => jauge(Math.round(reglages.secousses * 10)), (sens) => prise.regler('secousses', cran(Math.round(reglages.secousses * 10), sens) / 10)) },
       { texte: 'Image allégée', chinois: '簡化畫面', regle: regle(() => `<em>${reglages.legere ? 'oui' : 'non'}</em>`, () => prise.regler('legere', !reglages.legere), true) },
       retour,
     ],

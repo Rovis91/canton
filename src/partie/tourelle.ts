@@ -5,7 +5,7 @@ import type { Difficulte } from './difficulte.ts'
 import { PAS, enPas, irregulier } from './pas.ts'
 import type { Etat } from './partie.ts'
 import type { Triplet } from './physique.ts'
-import { rampe } from './membres.ts'
+import { couche } from './membres.ts'
 import { MESURES } from './zones.ts'
 
 /** L'axe de son canon, au-dessus de son pied ; et de combien elle le lève ou l'abaisse au plus, en radians : ceux du modèle. */
@@ -41,7 +41,7 @@ export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voi
       const origine: Triplet = [x, y - taille[1] / 2 + AXE, z]
       const cibles = voir()
         .map((ennemi) => {
-          const [dx, dy, dz] = [ennemi.x - origine[0], ennemi.pieds + (rampe(ennemi) ? AU_BUSTE : MESURES[ennemi.type].bassin + AU_BUSTE) - origine[1], ennemi.z - origine[2]]
+          const [dx, dy, dz] = [ennemi.x - origine[0], ennemi.pieds + (couche(ennemi) ? AU_BUSTE : MESURES[ennemi.type].bassin + AU_BUSTE) - origine[1], ennemi.z - origine[2]]
           const distance = Math.hypot(dx, dy, dz) || 1e-6
           return { boss: ennemi.type === 'boss', distance, direction: [dx / distance, dy / distance, dz / distance] as Triplet, lacet: Math.atan2(-dx, -dz), tangage: Math.asin(dy / distance) }
         })

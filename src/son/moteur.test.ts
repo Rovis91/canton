@@ -21,7 +21,7 @@ class Noeud {
   constructor(_: unknown, options: Record<string, unknown> = {}) {
     Object.assign(this, options)
     for (const nom of ['gain', 'frequency', 'pan', 'delayTime']) {
-      const reglage = { value: options[nom], setTargetAtTime: (v: number) => (reglages++, (reglage.value = v)), setValueAtTime: (v: number) => (reglage.value = v) }
+      const reglage = { value: options[nom], setTargetAtTime: (v: number) => (reglages++, (reglage.value = v)), setValueAtTime: (v: number) => (reglage.value = v), cancelScheduledValues: () => void annules++ }
       Object.assign(this, { [nom]: reglage })
     }
     noeuds.push(this)
@@ -56,6 +56,7 @@ BANQUE['goule-touchee'].b = [-20, -26, -31, -23].map((sonie, i) => ({ adresse: `
 
 let noeuds: Noeud[] = []
 let reglages = 0
+let annules = 0
 const contexte = { currentTime: 0, sampleRate: 8000, state: 'running', destination: {} }
 beforeEach(() => ((noeuds = []), (contexte.currentTime = 0)))
 const crees = (classe: typeof Noeud) => noeuds.filter((n) => n instanceof classe)
@@ -447,4 +448,27 @@ test('à la mort, le monde passe par le filtre sourd ; ce qui est dans la tête 
   expect(sourd.gain.value).toBeLessThan(1)
   moteur.etouffer(false)
   expect([clair.gain.value, sourd.gain.value]).toEqual([1, 0])
+})
+
+test('une explosion toute proche assourdit le reste un instant, pas elle ; mort entre-temps, le monde ne se rouvre pas', () => {
+  const moteur = creer()
+  const general = crees(Gain)[0]!
+  const [clair, sourd] = crees(Gain).filter((g) => g.vers.includes(general)) as [Noeud, Noeud]
+  const suite = [clair, sourd].map(({ gain }) => {
+    const appels: [number, number][] = []
+    Object.assign(gain, { setTargetAtTime: (v: number, quand: number) => void (appels.push([v, quand]), (gain.value = v)) })
+    return appels
+  })
+  moteur.jouer('grenade-explosion', { position, plein: true })
+  expect(crees(Cote).at(-1)!.vers).toEqual([general])
+  moteur.assourdir(1)
+  const [[ferme, puis], [ouvre, retombe]] = suite as [[number, number][], [number, number][]]
+  expect(ferme![0]).toBeLessThan(0.1)
+  expect(ouvre![0]).toBeGreaterThan(0.3)
+  expect([puis![0], retombe![0]]).toEqual([1, 0])
+  expect(puis![1]).toBeGreaterThan(ferme![1])
+  annules = 0
+  moteur.etouffer(true)
+  expect(annules).toBe(2) // la réouverture prévue est annulée
+  expect(clair.gain.value).toBe(0)
 })

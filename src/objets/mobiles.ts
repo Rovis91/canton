@@ -7,6 +7,8 @@ import type { Etat } from '../partie/partie.ts'
 import type { Fiche, Trio, Volume as VolumeSimple } from './donnees.ts'
 import { creerLueur } from './enMain.ts'
 import { creerBlindee } from './blindee.ts'
+import { creerDebris } from './debris.ts'
+import type { MondeDuJeu } from '../goules/commun.ts'
 import { creerFermetures } from './fermetures.ts'
 import { ChargeurDeModeles } from './glb.ts'
 import urlMobiles from './modeles/mobiles.glb?url'
@@ -17,7 +19,7 @@ import { chargerCommun, pasUv, QUARTIER, trouver, type creerQuartier } from './q
 import { APRES_LES_TACHES } from './sang.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerOmbresAuSoleil } from './soleil.ts'
-import { creerFantome, creerLisere, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
+import { creerFantome, creerLisere, creerMatiere, creerOmbre } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio; penche: Trio } }
 /** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. */
@@ -27,11 +29,14 @@ export const ETATS = {
   cloison: ['cloison', 'cloison-abimee', 'debris'],
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
+  mobilier: [], // dessiné avec le quartier (mobilier.ts)
   mine: ['mine'],
   barbele: ['barbeles', 'barbeles-abimes', 'barbeles-detruits'],
 } as const
+/** Ceux dont les pièces tombent une à une. */
+const FRAGILES = ['barricade-abimee', 'tourelle-pied-abime', 'tourelle-fourche-abimee', 'cloison-abimee', 'palissade-abimee', 'tas-caisses-abime', 'porte-fendue', 'briques-fendue', 'briques-tombee', 'bambous-fendue', 'rue-fendue', 'ligne-fendue', 'bouchon-fendue']
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
-const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
+const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]!]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
 const SUSPENSION_CLOCHE = 1.98 // mètres : où pend la cloche (objets_zones.py, CLOCHE)
 const [SUSPENSION, DUREE_BALANCE] = [2.92, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
@@ -45,9 +50,9 @@ const CHARNIERE: Trio = [0, 0.485, -0.275] // celle du couvercle (mobiles.py, CH
 const [RABAT, DUREE_RABAT] = [-1.6, 0.45] // radians, secondes : le couvercle rejeté en arrière, 0,1 m derrière la caisse
 
 /** Ce que l'affichage lit de la partie. */
-export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'passageVu' | 'pistolets' | 'blindee' | 'sortie'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
+export type EtatDesObjets = Pick<Etat, 'pas' | 'bidons' | 'boites' | 'moment' | 'emplacements'> & Partial<Pick<Etat, 'joueur' | 'apercu' | 'mines' | 'barbeles' | 'materiaux' | 'scelles' | 'ouvertures' | 'passageVu' | 'pistolets' | 'blindee' | 'sortie'>> & { caisses?: CaisseScellee[] } & { panier: Pick<Etat['panier'], 'arrivee' | 'enRoute'> }
 
-export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits' | 'blindee' | 'sanctuaire'>) {
+export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, decor: Pick<Decor, 'emplacements' | 'cassables' | 'bidons' | 'gong' | 'cloche' | 'atelier' | 'scelles' | 'fermetures' | 'passages' | 'zones' | 'endroits' | 'blindee' | 'sanctuaire'>, monde?: MondeDuJeu) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlMobiles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const racine = new THREE.Group()
@@ -93,7 +98,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     racine.add(groupe)
     return { nom, sorte, groupe, etats, vigies, montre: -1, chute: null as { quoi: THREE.Object3D; t: number } | null }
   }
-  const emplacements = Object.entries(decor.emplacements ?? {}).filter(([nom]) => !decor.sanctuaire?.portes[nom]).map(([nom, volume], rang) => emplacer(nom, volume, rang)) // les portes du temple : temple.ts
+  const emplacements = Object.entries(decor.emplacements ?? {}).filter(([nom]) => !decor.sanctuaire?.portes[nom] && decor.cassables?.[nom] !== 'mobilier').map(([nom, volume], rang) => emplacer(nom, volume, rang)) // les portes du temple : temple.ts ; le mobilier : mobilier.ts
   /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
   const DU_DECOR = emplacements.length
   const ombrer = creerOmbresAuSoleil(moteur)
@@ -151,6 +156,9 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
 
   // --- Ce qui ferme les zones, et les passages refaits ------------------------------------------------------------------------------------------
   const fermetures = creerFermetures(decor, exemplaire, creerFantome(), (nom) => MOBILES.objets[nom]!.volumes[0]!, racine)
+
+  // --- Ce qui cède tombe en ses pièces ; sans monde physique (la page des objets), d'un bloc ------------------------------------------------------
+  const debris = monde && creerDebris(racine, creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes }), FRAGILES.map((nom) => trouver(modeles, nom)), 'briques-tombee', monde)
 
   const blindee = decor.blindee && creerBlindee(decor.blindee.volume, exemplaire, racine)
 
@@ -223,17 +231,15 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   }
 
   let temps = 0
-  let souffle = 9
-  let force = 0
   return {
     /** L'état d'avant s'oublie : la prochaine image pose tout à sa place, sans chute ni voyage. */
     remettre() {
       heure = 0
       voyage = 0
-      souffle = 9
       sonne = DUREE_BALANCE
       sonneLaCloche = DUREE_BALANCE
       fermetures.remettre()
+      debris?.vider()
       blindee?.remettre()
       for (const { groupe } of emplacements.splice(DU_DECOR)) groupe.removeFromParent()
       for (const { groupe } of [...caisses.splice(0), ...barbeles.splice(0)]) groupe.removeFromParent()
@@ -259,14 +265,14 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     tirer(nom: string) {
       for (const v of emplacements.find((e) => e.nom === nom)?.vigies ?? []) v.tir = 0
     },
-    /** Une explosion éclaire ce qui est autour, d'autant plus qu'elle est proche de l'œil. */
-    exploser(point: Trio, oeil: THREE.Vector3) {
-      souffle = 0
-      force = 2.4 / (1 + oeil.distanceTo(new THREE.Vector3(...point)) / 6)
+    /** Une explosion chasse les débris qu'elle trouve. */
+    exploser(point: Trio, rayon: number) {
+      debris?.exploser(point, rayon)
     },
     image(etat: EtatDesObjets, dt: number) {
       temps += dt
-      souffle += dt
+      monde?.avancer(dt, 'debris')
+      debris?.image(dt)
       sonne = Math.min(DUREE_BALANCE, sonne + dt)
       heure = (heure + dt) % TOUR_DE_L_HEURE
       const secondes = DEPART_DE_L_HEURE + Math.floor(heure) // d'un trait à la fois
@@ -293,7 +299,10 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         const rang = !lu || lu.etat === 'vide' ? 2 : lu.etat === 'abimee' ? 1 : 0
         if (rang !== e.montre) {
           // Abattu sous les yeux du joueur : le dernier état bascule au sol pendant que ses débris apparaissent.
-          const quoi = rang === 2 && e.montre >= 0 && e.sorte !== 'tas' ? e.etats[e.montre]! : null
+          const cede = rang === 2 && e.montre >= 0
+          // Le dernier coup passe par l'état abîmé, même quand l'explosion l'a pris intact.
+          if (cede) debris?.briser(e.etats[1]!, etat)
+          const quoi = cede && !debris && e.sorte !== 'tas' ? e.etats[e.montre]! : null
           e.chute = quoi ? { quoi, t: 0 } : null
           e.montre = rang
           aOmbrer = true
@@ -317,7 +326,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
         const debout = e.etats[rang]
         if (debout && rang < 2) debout.position.z = lu?.touche ? 0.035 * Math.sin(temps * 90) : 0
       }
-      if (etat.ouvertures && fermetures.image(etat.ouvertures, etat.passageVu ?? null, dt, temps)) aOmbrer = true
+      if (etat.ouvertures && fermetures.image(etat.ouvertures, etat.passageVu ?? null, dt, temps, debris && ((objet) => debris.briser(objet, etat)))) aOmbrer = true
       blindee?.image(etat.blindee ?? 'fermee', !!etat.sortie, dt, temps)
       if (aOmbrer) ombrer([...emplacements.flatMap((e) => (e.montre < 2 ? [e.etats[e.montre]!] : [])), ...fermetures.debout()])
       aOmbrer = false
@@ -444,7 +453,6 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' || etat.panier.enRoute.length ? dt : -dt) / DUREE_VOYAGE))
       placerPanier(temps)
       livraison.visible = etat.panier.arrivee.length > 0
-      if (souffle < 0.35) reglages.lampe.value = Math.max(reglages.lampe.value, force * (1 - souffle / 0.35))
     },
   }
 }

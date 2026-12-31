@@ -13,6 +13,7 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 | Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; le quai, plus peuplé ; le coucher de soleil ; le menu de la touche B et la barre de chargement ; la voix du compagnon (sans voix chinoise dans Windows, une voix de remplacement à l'accent faux) |
 | Temple | #123 | à rejouer : la dureté, la lisibilité du début, les scènes du village, les bruits. La voix chinoise des habitants dépend du navigateur. La musique du quartier ne s'y entend plus : ce silence lui va-t-il ? La goule aquatique, les porteurs de palanquin ou du dragon et le dragon ont la voix de la goule ordinaire : en veut-il d'autres ? |
 | À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à deux, trois et quatre, jamais mesurée ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
+| Corps, explosions, débris | #125 | les morts qui s'empilent, la goule fauchée en pleine course, le marché et les portes qui éclatent, les secousses ; les goules qui choisissent leur chemin au coût, tapent dans la barricade quand la foule les bloque, et montent sur la dune de leurs morts : trop vite, trop tard ? La force des vagues n'a pas été remesurée depuis |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
 | Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
 | Fabriquer, poser | #103, #106, #109 | les prix en matériaux, l'écran de l'atelier en plein combat, la lisibilité des arcs de danger ; le panier garde un maximum par commande |
@@ -43,8 +44,7 @@ La machine ne porte qu'un calcul lourd à la fois : chacun passe par `npm run to
 3. La goule de base et la brute lui conviennent-elles ?
 4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), souffle des haut-parleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
 5. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
-6. Combien de corps bouchent un passage.
-7. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
+6. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
@@ -58,6 +58,7 @@ En jeu :
 - Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
 - Un revenant qui se relève se touche là où la partie le met, parfois à 1 m de là où on le voit ; il y vient à pas posés, en 2,2 s.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
+- Un mort sur 120 agite encore un bras deux ou trois secondes avant de se figer ; un revenant sur 300 saute de 26 cm en se relevant.
 - Une explosion s'arrête aux barreaux des rambardes, une balle passe.
 - Une explosion ne regarde que le milieu du corps : derrière un tas de 1,2 m, le joueur est épargné. À lui faire juger.
 - G sans grenade ne dit rien.
@@ -71,6 +72,7 @@ En jeu :
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
+- Le joueur traverse les tas de morts, les goules marchent dessus ; un tas creusé par deux grenades sous une goule qui passe la fait glisser d'un mètre.
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 - Par les lucarnes à barreaux du rez-de-chaussée, moins d'une apparition d'ennemi sur mille se voit.
 - Des dizaines de pièces entassées au même endroit pourraient être confondues par le plan de marche ; 200 sur 12 m passent.
@@ -85,7 +87,7 @@ Dans le code et les essais :
 
 - Les règles propres à chaque niveau sont encore appelées une par une dans `src/partie/partie.ts` : à ranger une fois les règles simplifiées du temple (#123) sur `main`.
 - Poser des pétards hors du temple arrête la partie (`sanctuaire!.accrocher`, `src/partie/partie.ts`) ; on n'en a pas ailleurs en jouant normalement.
-- La dureté du quartier n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
+- La dureté du quartier n'est mesurée dans aucune difficulté depuis les réglages du 2026-12-28. Avec les dunes et les coûts (#125), le robot campeur meurt à la deuxième vague dans 2 parties sur 14 en B, contre aucune sans : trop peu pour conclure. Mesures d'avant : la note « equilibrage-v1 » de `docs/recherche/`, au commit `a3efd99`.
 - Un grand meuble ôté (paravent, table renversée) peut laisser manquer, vu de plus de 15 m, un objet qu'il cachait, jusqu'à la liste entière suivante.
 - Un robot à court de balles ne frappe pas au corps à corps : à corriger avant toute série.
 - `src/partie/atteinte.test.ts` mesure un temps de calcul : il échoue parfois quand la machine est chargée.

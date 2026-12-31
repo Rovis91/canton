@@ -104,7 +104,7 @@ _Éviter_ : enceinte, sono, mégaphone
 **Raison d'être** : ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, de quel temps (`docs/EPOQUE.md`).
 _Éviter_ : raison diégétique, lore
 
-**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Dans le quartier : les tas de caisses.
+**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Dans le quartier : les tas de caisses, et le mobilier du marché (jarres, corbeilles, cages, valises, malles), qui vole en pièces.
 _Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la pose)
 
 **Tas de caisses** : un cassable en terrain ouvert, dont les ennemis font le tour.
@@ -200,6 +200,11 @@ _Éviter_ : sprinter, coureuse
 
 **Rampante** : ennemi vivant qui a perdu une jambe et avance à terre.
 
+**Sonné** : ennemi vivant qui titube après un choc : il recule et ne peut pas frapper.
+
+**Renversé** : ennemi vivant jeté à terre, qui se relèvera ; les balles le touchent là où il gît.
+_Éviter_ : gisant (lui est mort)
+
 **Gisant** : mort qui se relèvera.
 
 **Revenant** : ennemi mort qui s'est relevé.
@@ -243,9 +248,14 @@ _Éviter_ : abri, planque
 **Accès** : une des façons d'arriver à l'endroit où est le joueur (un escalier, un pont, une rue, un mur à grimper). Les ennemis se les partagent.
 _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
-**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit.
+**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le **coût** du détour au temps de la casser, et prend le moins cher. Casser ne coûte presque rien à la brute.
 
-**Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
+**Coût** : ce que vaut un chemin pour un ennemi, compté en temps de marche ; un objet, un mur, une foule arrêtée ou des morts l'alourdissent.
+
+**Dune** : le tas que font les morts, sur lequel les ennemis marchent.
+_Éviter_ : rampe (celle d'un escalier)
+
+**Percée** : le moins cher trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
 
 **Replacement** : le retour à une place, comme une apparition, d'un ennemi bloqué, resté presque immobile sans attaquer ni attendre son tour.
 

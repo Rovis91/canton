@@ -11,6 +11,9 @@ export interface Ressort {
   vitesse: Triplet
 }
 export const ressort = (): Ressort => ({ angle: [0, 0, 0], vitesse: [0, 0, 0] })
+/** Un ressort par partie que les coups secouent. Le bassin et les bras ne bougent pas quand elle arme ou donne un coup : c'est l'affaire de qui les montre (brancher.ts). */
+export const ressorts = () => ({ buste: ressort(), tete: ressort(), bassin: ressort(), bras_g: ressort(), bras_d: ressort() })
+export type Ressorts = ReturnType<typeof ressorts>
 /** La secousse est à son plus fort après 1 / RAIDEUR seconde, et finie en trois quarts de seconde. */
 const RAIDEUR = 9
 /** Au plus, de combien une partie tourne sous une rafale (radians). */
@@ -37,16 +40,21 @@ const SECOUSSES: Record<Zone, { buste: number; tete: number; tour: number; plong
   bras: { buste: 0.2, tete: 0, tour: 0.85, plonge: 0 },
   jambes: { buste: 0, tete: -0.15, tour: 0.15, plonge: 0.65 },
 }
+/** Le bras touché : de combien il est jeté dans le sens du coup, et de combien il s'ouvre ; le bassin suit le tour du buste pour cette part. */
+const [JETE, OUVRE, SUIT] = [0.8, 0.5, 0.4]
 /** Une brute encaisse, une sprinteuse et un échafaudeur volent. */
 const POIDS: Record<TypeEnnemi, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25, echafaudeur: 1.25, pecheur: 1, boss: 0.2, chien: 1.4, aquatique: 1, porteur: 0.6, dragon: 0.3 }
 
 /** `sens` : où va le coup, de longueur 1 vu de dessus ; `cote` : 1 touché à gauche, -1 à droite, 0 au milieu. */
-export function secouer(buste: Ressort, tete: Ressort, type: TypeEnnemi, zone: Zone, [sx, , sz]: Triplet, cote: number) {
+export function secouer(r: Ressorts, type: TypeEnnemi, zone: Zone, [sx, , sz]: Triplet, cote: number) {
   const s = SECOUSSES[zone]
   const p = POIDS[type]
   // Ce qui est poussé vers `sens` bascule autour de l'axe couché en travers.
-  frapper(buste, [p * (sz * s.buste + s.plonge), -p * cote * sz * s.tour, -p * (sx * s.buste + 0.5 * cote * s.plonge)])
-  frapper(tete, [p * sz * s.tete, 0, -p * sx * s.tete])
+  frapper(r.buste, [p * (sz * s.buste + s.plonge), -p * cote * sz * s.tour, -p * (sx * s.buste + 0.5 * cote * s.plonge)])
+  frapper(r.tete, [p * sz * s.tete, 0, -p * sx * s.tete])
+  frapper(r.bassin, [0, -p * SUIT * cote * sz * s.tour, 0])
+  // Il pend : ce qui le jette vers `sens` le tourne à l'inverse du buste, qui se dresse.
+  if (zone === 'bras' && cote) frapper(cote > 0 ? r.bras_g : r.bras_d, [-p * sz * JETE, -p * cote * sz * OUVRE, p * sx * JETE])
 }
 
 /** Ce que ces morts poussent de plus qu'une balle. Plus fort, une sprinteuse abattue dans le dos sortirait du décor que sa chute connaît. */
