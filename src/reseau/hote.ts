@@ -1,8 +1,8 @@
 // L'hôte (#124) : il joue la seule vraie partie, y fait entrer les gestes de ses invités, et rend à chacun l'état vu de sa place. Sans navigateur : la liaison lui est prêtée.
-import type { Commandes, Equipement, Geste, Partie } from '../partie/partie.ts'
+import { COMMANDES_NEUTRES, type Commandes, type Equipement, type Geste, type Partie } from '../partie/partie.ts'
 import { EQUIPE } from '../partie/equipe.ts'
 import { aplatir, appliquer, ecart, type Arbre } from './ecart.ts'
-import { lireGeste, nomPropre, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
+import { lireGeste, nomPropre, REPRISE, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
 
 /** Un état tous les deux pas : trente par seconde. */
 const CADENCE = 2
@@ -32,17 +32,12 @@ interface Invite {
   evenements: Arbre[]
 }
 
-const FRAPPES = ['tir', 'recharger', 'frapper', 'lancer', 'cocktail', 'poser', 'valider'] as const
-const RANGS = ['prendre', 'acheter', 'retirer'] as const
-/** Le second geste, avec ce que le premier demandait une seule fois. */
-function reunir(un: Commandes, deux: Commandes): Commandes {
-  const c = { ...deux }
-  for (const cle of FRAPPES) c[cle] ||= un[cle]
-  for (const cle of RANGS) c[cle] ??= un[cle]
-  return c
-}
+const CLES = Object.keys(REPRISE) as (keyof Commandes)[]
+const choisir = (c: Commandes, cles: (keyof Commandes)[]) => Object.fromEntries(cles.map((cle) => [cle, c[cle]])) as Partial<Commandes>
+/** Le second geste, avec ce que le premier demandait et que lui ne demande pas. */
+const reunir = (un: Commandes, deux: Commandes): Commandes => ({ ...deux, ...choisir(un, CLES.filter((cle) => REPRISE[cle] !== 'tenu' && deux[cle] === COMMANDES_NEUTRES[cle])) })
 /** Le même geste, continué : ce qui se demande une fois ne se redemande pas. */
-const continuer = (c: Commandes): Commandes => ({ ...c, frapper: false, lancer: false, cocktail: false, poser: false, valider: false, prendre: null, acheter: null, retirer: null })
+const continuer = (c: Commandes): Commandes => ({ ...c, ...choisir(COMMANDES_NEUTRES, CLES.filter((cle) => REPRISE[cle] === 'une fois')) })
 
 export interface OptionsDeLHote {
   version: string
