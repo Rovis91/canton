@@ -206,6 +206,35 @@ test('les goules aquatiques sortent de l’eau près du joueur, après leurs bul
   partie.liberer()
 })
 
+test('au fond d’une ruelle, loin de tout bord, les goules aquatiques sortent quand même : l’assaut peut finir', async () => {
+  const eau = { ...difficulte, vagues: [{ goules: 6, brutes: 0, aquatiques: 6, cadence: 0.2 }], derniere: 3 }
+  const partie = await seul({ difficulte: eau, armure: 1e6, depart: { x: -18, z: 9 } })
+  assaillir(partie)
+  const sorties = new Set<number>()
+  expect(jouer(partie, () => ({}), (e) => {
+    for (const a of e.ennemis) if (a.type === 'aquatique') sorties.add(a.id)
+    return sorties.size >= 6
+  }, 60)).toBe(true)
+  partie.liberer()
+})
+
+test('trente à la fois au plus, même si plusieurs sortent de l’eau au même pas', async () => {
+  const eau = { ...difficulte, vagues: [{ goules: 90, brutes: 0, aquatiques: 90, cadence: 0.02 }], derniere: 3 }
+  for (const graine of [1, 2, 3]) {
+    const partie = await seul({ difficulte: eau, graine, armure: 1e7, depart: { x: 72.5, z: 60 } })
+    assaillir(partie)
+    let foule = 0
+    // Il tire en tournant : des places se libèrent sans cesse. Un ennemi de trop lève une erreur, et la partie s'arrêtait.
+    jouer(partie, (e) => ({ tir: true, lacet: e.pas / 40 }), (e) => {
+      for (const p of e.arme.portees) p.balles = 30
+      return (foule = Math.max(foule, e.ennemis.length)) < 0
+    }, 40)
+    expect(foule).toBeGreaterThan(partie.etat.plafond - 3)
+    expect(foule).toBeLessThanOrEqual(partie.etat.plafond)
+    partie.liberer()
+  }
+}, 60_000)
+
 test('le compagnon délivré suit le joueur, tombe, se relève', async () => {
   const { x, z } = lagune!.compagnon
   const partie = await seul({ depart: { x: x + 2, z: z + 1 } })

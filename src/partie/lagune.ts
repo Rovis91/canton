@@ -3,6 +3,7 @@
 import { distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { SORTIE_DE_L_EAU, type Ennemis, type TypeEnnemi } from './ennemis.ts'
+import { rampe } from './membres.ts'
 import type { Agent, Navigation } from './navigation.ts'
 import type { Etat } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
@@ -39,16 +40,16 @@ export interface Lagune {
 /** Dans l'eau : l'allure (m/s) ; ce que retirent la chute, puis le froid à chaque tic (s) ; à quelle distance d'un bord on s'y accroche (m), et le temps de s'y hisser (s). */
 export const NAGE = { allure: 3.2, chute: 12, froid: 8, tic: 1, prise: 1.5, hisser: 0.8 }
 /** Au village (porteur, 2026-12-31 : trois tourelles tenaient le niveau sans lui) : l'argent qu'on y emporte au plus, combien de tourelles y tiennent debout ensemble, et ce que chaque tir use de la leur. */
-export const RATION = { argent: 500, tourelles: 2, usure: 1.2 }
+export const RATION = { argent: 500, tourelles: 2, usure: 2 }
 /** L'accalmie, en secondes ; face au crabe, combien d'ennemis il y a toujours, et toutes les combien de secondes il en vient un. */
 export const ACCALMIE = { duree: 60, avecLeCrabe: 4, renfort: 5 }
 /** D'où ils viennent : à quelle distance du joueur ceux qui marchent se hissent sur un bord, ceux de l'eau aussi (m) ; la part qui vient de la ville à pied, moindre loin du quai ; de combien un bord vaut mieux dans son dos ; combien de bords ne resservent pas aussitôt, et à combien l'un de l'autre. */
-const ABORDS = { marcheurs: [8, 24], nageuses: [3.5, 14], ville: 0.4, villeDeLoin: 0.15, loinDuQuai: 75, dos: 4, frais: 9, ecart: 5 } as const
+const ABORDS = { marcheurs: [6, 18], nageuses: [3.5, 14], ville: 0.4, villeDeLoin: 0.15, loinDuQuai: 75, dos: 4, frais: 9, ecart: 5 } as const
 const BATEAU = { allure: 10, taille: [9.4, 2.2, 3.4] as Triplet }
 /** La goule aquatique : son allure dans l'eau, les secondes de bulles avant qu'elle sorte ou morde, d'où elle replonge, et ce qu'elle attend à terre avant. */
 export const AQUATIQUE = { allure: 8, bulles: 1.2, loin: 16, aTerre: 4, morsure: 1.5 }
-export const COMPAGNON = { vie: 120, allure: 7, portee: 24, delai: 1, degats: 16, aTerre: 45, relever: 3, pres: 2.2, repos: 4, soin: 5, leurres: 3, /** Il se poste entre ces distances du joueur (m), change de place après tant de secondes, et rejoint au-delà. */ poste: [3.5, 9], bouge: [1.6, 3.6], rejoint: 12 } as const
-const VIGIE = { delai: [6, 14] as const, foule: 14, portee: 70, degats: 220 }
+export const COMPAGNON = { vie: 120, allure: 7, portee: 24, delai: 1, degats: 5, aTerre: 45, relever: 3, pres: 2.2, repos: 4, soin: 5, leurres: 3, /** Il se poste entre ces distances du joueur (m), change de place après tant de secondes, et rejoint au-delà. */ poste: [3.5, 9], bouge: [1.6, 3.6], rejoint: 12 } as const
+const VIGIE = { delai: [16, 30] as const, foule: 14, portee: 70, degats: 220 }
 /**
  * Le crabe ficelé. Dans son repère (droite, haut, avant), il porte quatre ficelles, un ventre et une carapace qui arrête tout. `coups` : les secondes de signal,
  * le rayon, et la part des dégâts d'une goule que chacun retire.
@@ -255,6 +256,8 @@ export function creerLagune(jeu: Jeu) {
         .filter(({ dedans, dehors, haut }) => {
           const [dx, dz] = [dedans.x - dehors.x, dedans.z - dehors.z]
           return plan({ x, z }, { x: dedans.x - dx / 2, z: dedans.z - dz / 2 }) < NAGE.prise && (vx * dx + vz * dz) / allure / Math.hypot(dx, dz) > 0.3 && navigation.sol({ x: dedans.x, y: haut, z: dedans.z }, { x: 0.3, y: 0.4, z: 0.3 }) !== null
+            // Ni sous une pièce posée au bord : il la traverserait.
+            && !etat.emplacements.some((e) => e.solidite > 0 && Math.abs(e.volume.centre[1] - haut) < 3 && distanceAuVolume(dedans, e.volume) < 0.35)
         })
         .sort((a, b) => plan(a.dedans, { x, z }) - plan(b.dedans, { x, z }))
       if (bord) {
@@ -331,11 +334,11 @@ export function creerLagune(jeu: Jeu) {
 
   // --- Les goules aquatiques, tant qu'elles nagent ---
   let nees = 0
-  const nageuses: (EtatLagune['nageuses'][number] & { vie: number; attente: number; bord: (typeof tousLesBords)[number] | null })[] = []
+  const nageuses: (EtatLagune['nageuses'][number] & { vie: number; attente: number; bord: (typeof tousLesBords)[number] | null; /** Où était le joueur quand elle a choisi son bord. */ choix: Ici })[] = []
   /** Les pas passés à terre par chacune, par son `id` d'ennemi. */
   const aTerre = new Map<number, number>()
   function plonger(ou: Ici, vie: number) {
-    nageuses.push({ id: ++nees, x: ou.x, z: ou.z, cap: 0, bulles: 0, vers: null, vie, attente: enPas(hasard()), bord: null })
+    nageuses.push({ id: ++nees, x: ou.x, z: ou.z, cap: 0, bulles: 0, vers: null, vie, attente: enPas(hasard()), bord: null, choix: ou })
   }
   function nager() {
     const { joueur } = etat
@@ -344,8 +347,9 @@ export function creerLagune(jeu: Jeu) {
       if (n.bulles === 0) {
         // Vers un bord près du joueur : jamais deux au même.
         const pris = (p: Ici) => nageuses.some((a) => a !== n && a.vers && plan(a.vers, p) < 1.5)
-        if (!proie && (!n.vers || plan(n.vers, joueur) > AQUATIQUE.loin)) {
-          n.bord = choisirUnBord(ABORDS.nageuses, pris) ?? choisirUnBord([2.2, 60], pris)
+        if (!proie && (!n.vers || (plan(n.vers, joueur) > AQUATIQUE.loin && plan(n.choix, joueur) > 5))) {
+          n.bord = choisirUnBord(ABORDS.nageuses, pris) ?? choisirUnBord([2.2, 30], pris) ?? choisirUnBord([2.2, 60], pris)
+          n.choix = { x: joueur.x, z: joueur.z }
           n.vers = n.bord?.dedans ?? null
         }
         const but = proie ? joueur : n.bord?.dehors
@@ -375,7 +379,7 @@ export function creerLagune(jeu: Jeu) {
       }
       const ou = n.bord
       n.vers = n.bord = null
-      if (!ou || !nePasGener(ou.dedans) || plan(ou.dedans, joueur) < 1 || etat.ennemis.length >= etat.plafond) continue
+      if (!ou || !nePasGener(ou.dedans) || plan(ou.dedans, joueur) < 1 || ennemis.etat().length >= etat.plafond) continue
       nageuses.splice(nageuses.indexOf(n), 1)
       sortir('aquatique', ou, n.vie)
     }
@@ -423,7 +427,7 @@ export function creerLagune(jeu: Jeu) {
   /** Le premier ennemi que rien ne cache d'ici, du plus proche au plus loin. */
   function viser(de: Triplet, portee: number, parmi = etat.ennemis) {
     const candidats = parmi.map((e) => {
-      const v: Triplet = [e.x - de[0], e.pieds + MESURES[e.type].bassin + 0.15 - de[1], e.z - de[2]]
+      const v: Triplet = [e.x - de[0], e.pieds + (rampe(e) ? 0 : MESURES[e.type].bassin) + 0.15 - de[1], e.z - de[2]]
       const l = Math.hypot(...v) || 1e-6
       return { e, l, direction: [v[0] / l, v[1] / l, v[2] / l] as Triplet }
     })
@@ -751,6 +755,8 @@ export function creerLagune(jeu: Jeu) {
     nageuses: () => nageuses.length,
     /** Fait entrer cet ennemi : à pied, d'une ruelle de la ville ; sinon de l'eau, par un bord. Une goule aquatique nage d'abord. Faux : pas de place à ce pas. */
     entrer({ type, vie }: { type: TypeEnnemi; vie: number }): boolean {
+      // Compté sur l'instant : plusieurs peuvent sortir de l'eau au même pas.
+      if (ennemis.etat().length >= etat.plafond) return false
       const { joueur } = etat
       if (type === 'aquatique') {
         const loin = bords().filter(({ dedans, haut }) => haut < 0.1 && plan(dedans, joueur) > 20 && plan(dedans, joueur) < 55)

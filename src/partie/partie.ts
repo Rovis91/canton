@@ -811,7 +811,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)
       if (touche) atteindre(touche, origine, direction, 'tourelle')
     },
-    decor.lagune ? (nom) => construction.abimer(nom, RATION.usure) : undefined,
+    decor.lagune ? (nom) => void (construction.abimer(nom, RATION.usure) && tomber(nom, 'tourelle')) : undefined,
   )
 
   const PAS_DE_MECHE = enPas(difficulte.bidon.meche)

@@ -52,11 +52,11 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
  * deuxième, les chiens au quatrième, une nuée au sixième, des brutes au huitième ; le crabe vient au dernier, avec quelques goules pour qu'on ne le regarde pas tranquille. Compté pour la difficulté normale.
  */
 const ASSAUTS: Partial<Vague>[] = [
-  { goules: 38, brutes: 5, sprinteuses: 5, echafaudeurs: 4, aquatiques: 8, chiens: 2, cadence: 0.7 },
-  { goules: 44, brutes: 2, sprinteuses: 5, aquatiques: 18, cadence: 0.65 },
-  { goules: 48, brutes: 8, echafaudeurs: 8, aquatiques: 10, cadence: 0.65 },
-  { goules: 54, brutes: 3, aquatiques: 18, chiens: 5, cadence: 0.6 },
-  { goules: 58, brutes: 10, pecheurs: 4, aquatiques: 14, cadence: 0.6 },
+  { goules: 42, brutes: 7, sprinteuses: 9, echafaudeurs: 4, aquatiques: 10, chiens: 2, cadence: 0.45 },
+  { goules: 46, brutes: 3, sprinteuses: 10, aquatiques: 20, cadence: 0.45 },
+  { goules: 50, brutes: 9, sprinteuses: 6, echafaudeurs: 8, aquatiques: 12, cadence: 0.45 },
+  { goules: 54, brutes: 3, aquatiques: 18, chiens: 6, cadence: 0.45 },
+  { goules: 58, brutes: 10, pecheurs: 4, aquatiques: 14, cadence: 0.45 },
   { goules: 86, sprinteuses: 44, aquatiques: 14, cadence: 0.42 },
   { goules: 66, brutes: 6, aquatiques: 36, pecheurs: 3, cadence: 0.5 },
   { goules: 58, brutes: 18, pecheurs: 4, aquatiques: 12, cadence: 0.6 },
@@ -65,7 +65,7 @@ const ASSAUTS: Partial<Vague>[] = [
   { goules: 114, brutes: 20, sprinteuses: 18, aquatiques: 30, pecheurs: 5, chiens: 4, cadence: 0.38 },
   { goules: 18, aquatiques: 9, cadence: 5, crabe: true },
 ]
-const PLUS: Record<NomDifficulte, [nombre: number, cadence: number]> = { A: [0.7, 1.35], B: [1, 1], C: [1.25, 0.85] }
+const PLUS: Record<NomDifficulte, [nombre: number, cadence: number]> = { A: [0.85, 1.2], B: [1, 1], C: [1.25, 0.85] }
 const assautsDuVillage = (nom: NomDifficulte): Difficulte => ({
   ...vaguesDuQuartier(nom),
   vagues: ASSAUTS.map(({ cadence, crabe, ...troupe }) => ({ goules: 0, brutes: 0, ...Object.fromEntries(Object.entries(troupe).map(([type, n]) => [type, Math.round((n as number) * PLUS[nom][0])])), ...(crabe && { crabe }), cadence: cadence! * PLUS[nom][1] })),

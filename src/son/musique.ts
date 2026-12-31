@@ -17,18 +17,19 @@ const BASSE: Note[] = [[0, 38, 1], [8, 36, 0.8], [12, 33, 0.9], [16, 41, 0.8], [
 const TAMBOUR: Note[] = [[0, 0, 1], [1.5, 0, 0.5], [16, 0, 0.8], [17.5, 0, 0.4], [32, 0, 1], [33.5, 0, 0.5], [48, 0, 0.8], [62, 0, 0.35], [62.75, 0, 0.45], [63.5, 0, 0.6]]
 const GONG: Note[] = [[0, 0, 1], [32, 0, 0.6]]
 
-/** La boucle entière, entre −1 et 1. */
-export function composer(frequence: number): Float32Array<ArrayBuffer> {
+/** La boucle entière, entre −1 et 1, note à note : d'un bloc, elle figerait la page une demi-seconde. */
+export function* composer(frequence: number): Generator<undefined, Float32Array<ArrayBuffer>> {
   const long = Math.round(TEMPS * BOUCLE * frequence)
   const [sec, sortie] = [new Float32Array(long), new Float32Array(long)]
   let graine = 7
   const hasard = () => ((graine = (graine * 16807) % 2147483647) / 2147483647) * 2 - 1
-  const poser = (temps: number, duree: number, son: (i: number) => number) => {
+  const poser = (temps: number, duree: number, son: (i: number) => number): undefined => {
     const debut = Math.round(temps * TEMPS * frequence)
     for (let i = 0; i < duree * frequence; i++) sec[(debut + i) % long]! += son(i)
   }
   const hz = (note: number) => 440 * 2 ** ((note - 69) / 12)
   for (const [temps, note, force] of CITHARE) {
+    yield
     // Une corde pincée (Karplus et Strong) : un souffle qui tourne dans un anneau et s'y adoucit.
     const anneau = Float32Array.from({ length: Math.round(frequence / hz(note)) }, hasard)
     for (let tour = 0; tour < 2; tour++) for (let i = 0; i < anneau.length; i++) anneau[i] = (anneau[i]! + anneau[(i + 1) % anneau.length]!) / 2
@@ -39,16 +40,16 @@ export function composer(frequence: number): Float32Array<ArrayBuffer> {
       return 0.5 * force * valeur * Math.min(1, i / 40)
     })
   }
-  for (const [temps, note, force] of BASSE) poser(temps, 9, (i) => {
+  for (const [temps, note, force] of BASSE) yield poser(temps, 9, (i) => {
     const t = i / frequence
     const phase = 2 * Math.PI * hz(note) * t
     return 0.11 * force * Math.min(1, t / 1.6) * Math.min(1, (9 - t) / 4) * (Math.sin(phase) + 0.4 * Math.sin(2 * phase + 0.5 * Math.sin(0.7 * t)) + 0.16 * Math.sin(3.003 * phase))
   })
-  for (const [temps, , force] of TAMBOUR) poser(temps, 1.6, (i) => {
+  for (const [temps, , force] of TAMBOUR) yield poser(temps, 1.6, (i) => {
     const t = i / frequence
     return 0.42 * force * Math.exp(-4.2 * t) * Math.sin(2 * Math.PI * (52 * t - 2.6 * Math.exp(-18 * t)))
   })
-  for (const [temps, , force] of GONG) poser(temps, 12, (i) => {
+  for (const [temps, , force] of GONG) yield poser(temps, 12, (i) => {
     const t = i / frequence
     return [[98, 1, 0.35], [147.6, 0.6, 0.5], [203, 0.5, 0.7], [271, 0.35, 0.9], [388, 0.25, 1.5]].reduce((s, [f, a, d]) => s + 0.07 * force * a! * Math.exp(-d! * t) * Math.min(1, t / 0.05) * Math.sin(2 * Math.PI * f! * t + 1.5 * Math.sin(2.1 * t)), 0)
   })
@@ -57,6 +58,7 @@ export function composer(frequence: number): Float32Array<ArrayBuffer> {
   const echos = [[0.21, 0.24], [0.37, 0.18], [0.61, 0.14], [0.97, 0.1], [1.43, 0.07]].map(([t, force]) => [Math.round(t! * frequence), force!] as const)
   let fort = 0
   for (let i = 0; i < long; i++) {
+    if (i % 50000 === 0) yield
     sourd += 0.3 * (echos.reduce((s, [de, force]) => s + force * sec[(i - de + long) % long]!, 0) - sourd)
     sortie[i] = sec[i]! + sourd
     fort = Math.max(fort, Math.abs(sortie[i]!))
@@ -78,12 +80,20 @@ export function creerMusique() {
       if (!navigator.userActivation?.hasBeenActive) return
       contexte = new AudioContext()
       force = new GainNode(contexte, { gain: 0 })
-      const boucle = composer(FREQUENCE)
-      const buffer = contexte.createBuffer(1, boucle.length, FREQUENCE)
-      buffer.copyToChannel(boucle, 0)
-      const source = new AudioBufferSourceNode(contexte, { buffer, loop: true })
-      source.connect(force).connect(contexte.destination)
-      source.start()
+      force.connect(contexte.destination)
+      const travail = composer(FREQUENCE)
+      const avancer = () => {
+        const fin = performance.now() + 6
+        let pas = travail.next()
+        while (!pas.done && performance.now() < fin) pas = travail.next()
+        if (!pas.done) return void setTimeout(avancer)
+        const buffer = contexte!.createBuffer(1, pas.value.length, FREQUENCE)
+        buffer.copyToChannel(pas.value, 0)
+        const source = new AudioBufferSourceNode(contexte!, { buffer, loop: true })
+        source.connect(force!)
+        source.start()
+      }
+      avancer()
     }
     if (!contexte) return
     force!.gain.setTargetAtTime(voulue ? volume * FORCE : 0, contexte.currentTime, FONDU / 3)

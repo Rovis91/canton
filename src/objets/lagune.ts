@@ -130,8 +130,7 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       bateau.position.set(b.x, eau + 0.05 * Math.sin(1.4 * temps), b.z)
       bateau.rotation.set(0.018 * Math.sin(1.1 * temps), b.cap, 0.03 * Math.sin(1.5 * temps + 1))
       const file = b.etape === 'arrive' || b.etape === 'part'
-      const recule = b.etape === 'part' ? Math.PI : 0
-      poser(sillage, b.x - 5 * Math.sin(b.cap + recule), eau + 0.02, b.z - 5 * Math.cos(b.cap + recule), b.cap + recule, file ? 0.8 : 0)
+      poser(sillage, b.x - 5 * Math.sin(b.cap), eau + 0.02, b.z - 5 * Math.cos(b.cap), b.cap, file ? 0.8 : 0)
 
       for (const pont of ponts) {
         const tombee = etat.brisees.includes(pont.nom)

@@ -20,7 +20,7 @@ export const PAROLES: Record<Parole, Replique> = {
   cordes: ['先斷牠四條繩，胸甲就會掉。再打牠的肚子！', 'Coupe ses quatre cordes : son plastron tombera. Ensuite, tire dans son ventre !'],
   corde: ['斷了一條！', 'Une corde de moins !'],
   ventre: ['肚子露出來了，打！', 'Son ventre est nu : tire dedans !'],
-  ecume: ['牠吐泡了！離開紅圈！', 'Il crache ! Sors du cercle rouge !'],
+  ecume: ['牠吐泡了！離開橙圈！', 'Il crache ! Sors du cercle orange !'],
   fini: ['牠沉了……我們贏了！', 'Il coule… On a réussi !'],
 }
 export const OUVERTURE_EN_CHINOIS = '你被選為敲鑼人'

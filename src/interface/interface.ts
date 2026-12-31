@@ -525,7 +525,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const { crabe, jets } = lagune!
     if (crabe && crabe.etape !== 'mort') {
       const cible = [...(crabe.coup && crabe.coup.sorte !== 'balayage' ? [[crabe.coup.x, crabe.coup.z, CRABE.coups[crabe.coup.sorte].rayon]] : []), ...jets.map((j) => [j.vers[0], j.vers[2], CRABE.coups.ecume.rayon])]
-      if (cible.some(([x, z, rayon]) => Math.hypot(x! - joueur.x, z! - joueur.z) < rayon! + 0.4)) return 'Il te vise : sors du cercle rouge !'
+      if (cible.some(([x, z, rayon]) => Math.hypot(x! - joueur.x, z! - joueur.z) < rayon! + 0.4)) return 'Il te vise : sors du cercle orange !'
       const cordes = crabe.ficelles.filter((f) => f > 0).length
       return cordes ? `Coupe ses cordes en tirant dessus : encore ${cordes}` : 'Son ventre est nu : tire dedans !'
     }

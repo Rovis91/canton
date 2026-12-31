@@ -5,6 +5,7 @@ import { OUVERTURE_EN_CHINOIS, traduire } from './paroles.ts'
 import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
+import { RATION } from '../partie/lagune.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -97,6 +98,8 @@ async function creerLaPartie() {
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
 let charge = false
+/** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
+let allegeeSeule = false
 /** Le niveau de cette page est choisi. */
 let choix = () => {}
 /** Les menus ont leur son à eux, dès l'ouverture de la page. */
@@ -114,7 +117,7 @@ const ihm = creerInterface(element('interface'), {
   niveaux: NIVEAUX,
   charger: () => choix(),
   changerDeNiveau(numero) {
-    garder(false)
+    if (charge) garder(false)
     location.search = adresseDe(parametres, numero)
   },
   difficultes: DIFFICULTES,
@@ -249,7 +252,7 @@ function afficherMenu() {
   if (finie && victoire && !nomRobot) {
     if (niveau.numero === 1) {
       rangerArrivee(emporter(partie.etat), stockage)
-      emporte = 'Tout ce que tu portes te suit.'
+      emporte = `Tout ce que tu portes te suit, et ${RATION.argent} au plus de ton argent.`
     } else if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') {
       gagnerLeFusil(stockage)
       emporte = 'Tu emportes son fusil de précision.'
@@ -301,6 +304,7 @@ async function recommencer() {
 function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
   if (!charge) {
     Object.assign(reglages, { [nom]: valeur })
+    retenir()
     return volumeDesMenus()
   }
   if (nom === 'legere') {
@@ -321,8 +325,6 @@ chaque((module) => module.volume?.(reglages.volume))
 // Image allégée : moins de points, ni pluie, ni lointain, ni gravure. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
 const saccade = creerVeille()
 let choisie = reglages.legere
-/** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
-let allegeeSeule = false
 function alleger(oui: boolean) {
   reglages.legere = oui
   affichage.alleger(oui)
