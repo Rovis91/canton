@@ -21,34 +21,33 @@ import { FACTEUR, MESURES, croiserCouche, distanceTete, teteSupposee, zoneDuCorp
  * par la spec ; le reste est valeur de sensation :
  * vitesse en m/s (la goule à 4 m/s est le choix du porteur, DECISIONS.md du 2026-12-24 ; la sprinteuse, plus vite que lui quand il marche,
  * se sème « en courant », même pressée par `HATE` : jamais 7,3 ou plus, 2026-12-26), puis les deux portées, mesurées au sol
- * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `contreUnMur` : la part de son coup
- * qu'un mur plein reçoit (porteur, 2026-12-27 : « quasi indestructibles, sauf pour certains types d'ennemis »). `allure` : tous sautent
+ * du bord de l'ennemi au centre du joueur : celle où il donne le signal, celle où son coup porte. `allure` : tous sautent
  * d'un étage plutôt que d'en redescendre par l'escalier (porteur, 2026-12-27), la sprinteuse, l'échafaudeur et le chien passent en plus par les petits trous (#91), et l'échafaudeur grimpe (#87). Points de vie et dégâts
  * dépendent du préréglage de difficulté, et l'allure des plus lents y est relevée en B et en C (#103) : difficulte.ts.
  */
 export const TYPES = {
-  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
-  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6, contreUnMur: 1, allure: 'saut' },
-  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'glisse' },
-  echafaudeur: { ...GABARITS.echafaudeur, vitesse: 6.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'grimpe' },
+  goule: { ...GABARITS.goule, vitesse: 4, portee: 1.2, frappe: 1.6, allure: 'saut' },
+  brute: { ...GABARITS.brute, vitesse: 2.5, portee: 1.2, frappe: 1.6, allure: 'saut' },
+  sprinteuse: { ...GABARITS.sprinteuse, vitesse: 7, portee: 1.2, frappe: 1.6, allure: 'glisse' },
+  echafaudeur: { ...GABARITS.echafaudeur, vitesse: 6.5, portee: 1.2, frappe: 1.6, allure: 'grimpe' },
   // De loin, il lance son filet (`FILET`, filet.ts) ; au contact, c'est une goule.
-  pecheur: { ...GABARITS.pecheur, vitesse: 3.5, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  pecheur: { ...GABARITS.pecheur, vitesse: 3.5, portee: 1.2, frappe: 1.6, allure: 'saut' },
   // Le plus rapide (#111), loin du sprint du joueur (11 m/s) : il ne se hâte donc jamais (`presser`). Bas, il passe les petits trous sans ralentir.
-  chien: { ...GABARITS.chien, vitesse: 9, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'glisse' },
+  chien: { ...GABARITS.chien, vitesse: 9, portee: 1.2, frappe: 1.6, allure: 'glisse' },
   // Lente à terre, rapide dans l'eau, où elle n'est pas un ennemi en jeu (`AQUATIQUE`, lagune.ts).
-  aquatique: { ...GABARITS.aquatique, vitesse: 2.6, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  aquatique: { ...GABARITS.aquatique, vitesse: 2.6, portee: 1.2, frappe: 1.6, allure: 'saut' },
   // Avec tout son plomb ; il accélère à chaque plaque perdue (`BOSS`, boss.ts). Son coup vaut autant de fois sur tout ce qui est construit.
-  boss: { ...GABARITS.boss, vitesse: 2.5, portee: 1.4, frappe: 1.9, contreUnMur: 5, allure: 'saut' },
+  boss: { ...GABARITS.boss, vitesse: 2.5, portee: 1.4, frappe: 1.9, allure: 'saut' },
   // Il porte le palanquin ou le corps du dragon (sanctuaire.ts) ; lâché, c'est une goule.
-  porteur: { ...GABARITS.porteur, vitesse: 4, portee: 1.2, frappe: 1.6, contreUnMur: 0.1, allure: 'saut' },
+  porteur: { ...GABARITS.porteur, vitesse: 4, portee: 1.2, frappe: 1.6, allure: 'saut' },
   // Celui qui tient la tête du dragon de toile : il mène le cortège, et ne descend que par les marches.
-  dragon: { ...GABARITS.dragon, vitesse: 3.4, portee: 1.5, frappe: 2.3, contreUnMur: 5, allure: 'marche' },
+  dragon: { ...GABARITS.dragon, vitesse: 3.4, portee: 1.5, frappe: 2.3, allure: 'marche' },
 } satisfies Record<string, { allure: Allure } & Record<string, unknown>>
 export type TypeEnnemi = keyof typeof TYPES
 /** Sa hauteur, debout ou à terre. */
 export const hauteurDe = (e: { type: TypeEnnemi; perdus?: readonly Membre[] }) => (rampe(e) ? RAMPER.hauteur : TYPES[e.type].hauteur)
-/** Ce que le coup d'un ennemi de ce type retire à une pièce de cette sorte. */
-export const coupSur = (sorte: SorteDePiece | undefined, type: TypeEnnemi, degats: number) => degats * (sorte === 'mur' || type === 'boss' || type === 'dragon' ? TYPES[type].contreUnMur : 1)
+/** Ce que le coup d'un ennemi de ce type retire à une pièce : cinq fois plus pour les deux géants. */
+export const coupSur = (type: TypeEnnemi, degats: number) => degats * (type === 'boss' || type === 'dragon' ? 5 : 1)
 /**
  * Quand il ne reste que ce nombre d'ennemis dans la vague, ils vont tant de fois plus vite : une goule va alors aussi vite que le
  * joueur qui marche, un peu plus en B et en C, loin de son sprint (11 m/s). Valeurs de sensation, réglées par la simulation.
@@ -551,10 +550,8 @@ export function creerEnnemis(
     for (const { nom, sorte } of debout.values()) {
       if (sorte !== 'tourelle') continue
       for (const attaque of abordsDeLaTourelle(emplacements[nom]!, p.corps)) {
-        const percee = navigation.percee(point(p.corps), attaque, !boss, TYPES[p.type].allure)
+        const percee = navigation.percee(point(p.corps), attaque, TYPES[p.type].allure)
         if (!percee) continue
-        // Murée, elle ne les attire pas : ils passeraient la vague sur le mur, le dos au joueur.
-        if (!boss && percee.fermees.some((ferme) => debout.get(ferme)?.sorte === 'mur')) break
         if (percee.longueur < limite) {
           limite = percee.longueur
           const [premiere] = percee.fermees
@@ -572,7 +569,7 @@ export function creerEnnemis(
   }
   /** Les secondes que met cet ennemi, seul, à prendre ce chemin en cassant ce qui le ferme. */
   const tempsDeLaPercee = (p: Ennemi, { longueur, fermees }: { longueur: number; fermees: string[] }, debout: Map<string, Barricade>) =>
-    fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, coupSur(debout.get(nom)?.sorte, p.type, (forces?.[p.type].degats ?? 0) * partDuCoup(p.perdus))) * PAS, longueur / vitesseDe(p))
+    fermees.reduce((temps, nom) => temps + pasPourDetruire(debout.get(nom)?.solidite ?? 0, coupSur(p.type, (forces?.[p.type].degats ?? 0) * partDuCoup(p.perdus))) * PAS, longueur / vitesseDe(p))
 
   /**
    * Détour ou destruction (spec E2) : le détour, où toute barricade debout est infranchissable, contre la percée, le plus court
@@ -580,7 +577,6 @@ export function creerEnnemis(
    * détour ; sans détour, il casse. Le joueur collé à une barricade, le détour finit au point ouvert le plus proche de lui : il ne
    * compte que si l'ennemi l'y touche, sinon une barricade en travers d'un coin rendrait le joueur intouchable. Sans chemin du
    * tout (joueur en l'air, hors du maillage), il garde sa dernière cible.
-   * Un mur ne se perce qu'en dernier : tant qu'une barricade ferme un autre passage, si loin soit-il, c'est elle que casse la goule.
    * Le boss va d'abord à la tourelle debout la plus proche, où qu'elle soit (#89) ; sans tourelle, il va comme la brute.
    * La brute ne compare pas (spec #68, S18) : elle prend la percée et casse tout ce qu'elle y trouve. Une seule exception : le joueur collé à
    * une pièce, du même côté qu'elle, qui l'atteint donc sans rien traverser.
@@ -609,7 +605,7 @@ export function creerEnnemis(
     p.bute = null
     // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
     if (pres) joueur = { x: pres.x, z: pres.z, pieds: pres.y }
-    const percee = navigation.percee(point(p.corps), point(joueur), TYPES[p.type].contreUnMur < 1, TYPES[p.type].allure)
+    const percee = navigation.percee(point(p.corps), point(joueur), TYPES[p.type].allure)
     if (!percee) return
     // Une tourelle plus près de lui que le joueur, en marchant (S14) : il s'en prend à elle. La brute ne se détourne pas.
     const droit = p.type === 'brute' || p.type === 'boss'
@@ -635,8 +631,7 @@ export function creerEnnemis(
    * rejoindre. Le détour ou la percée peuvent finir à quelques centimètres de la portée, ou manquer : il ne reste pas planté là.
    */
   function buter(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>): boolean {
-    const dure = (nom: string) => +(debout.get(nom)!.sorte === 'mur' && TYPES[p.type].contreUnMur < 1)
-    const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => dure(a) - dure(b) || distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
+    const proches = [...debout.keys()].filter((nom) => autour(nom, joueur)).sort((a, b) => distanceAuVolume(p.corps, emplacements[a]!) - distanceAuVolume(p.corps, emplacements[b]!))
     for (const barricade of proches)
       for (const attaque of abords(emplacements[barricade]!, p.corps, p.corps.pieds)) {
         if (navigation.chemin(point(p.corps), attaque, false, TYPES[p.type].allure) === null) continue
@@ -772,14 +767,14 @@ export function creerEnnemis(
   }
 
   /** Où apparaît un ennemi de ce type (apparition.ts), caché de tous ces joueurs ; null : nulle part pour l'instant. */
-  function placeLibre(type: TypeEnnemi, pour: Regard | readonly Regard[], sauf?: Ennemi, parmi = navigation.places): Corps | null {
+  function placeLibre(type: TypeEnnemi, pour: Regard | readonly Regard[], sauf?: Ennemi, parmi = navigation.places, auMoins?: number): Corps | null {
     const [joueur, ...autres] = tous(pour)
     // Une pièce posée ferme le sol sous elle ; deux ennemis ne se recoupent pas.
     const libre = (p: Point) => {
       const lui = { type, corps: { x: p.x, z: p.z, pieds: p.y } }
-      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null && autres.every((j) => Math.hypot(p.x - j.x, p.z - j.z) > AU_MOINS)
+      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null && autres.every((j) => Math.hypot(p.x - j.x, p.z - j.z) > (auMoins ?? AU_MOINS))
     }
-    const place = choisirPlace(parmi, joueur!, hasard, libre, (p) => [joueur!, ...autres].some((j) => voit(j, p)))
+    const place = choisirPlace(parmi, joueur!, hasard, libre, (p) => [joueur!, ...autres].some((j) => voit(j, p)), auMoins)
     return place && { x: place.x, z: place.z, pieds: place.y }
   }
 
@@ -802,8 +797,8 @@ export function creerEnnemis(
     },
     /** Une tourelle posée là, une goule pourrait venir la frapper : elle n'est pas perchée hors de leur sol. */
     atteignable: (volume: Volume) => [...abordsDeLaTourelle(volume, { x: volume.centre[0], z: volume.centre[2] + 1 })].some(relie),
-    /** `parmi` : ces places seulement. */
-    placeLibre: (type: TypeEnnemi, joueur: Regard | readonly Regard[], parmi?: readonly Point[]) => placeLibre(type, joueur, undefined, parmi),
+    /** `parmi` : ces places seulement ; `auMoins` : à quelle distance du joueur. */
+    placeLibre: (type: TypeEnnemi, joueur: Regard | readonly Regard[], parmi?: readonly Point[], auMoins?: number) => placeLibre(type, joueur, undefined, parmi, auMoins),
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]

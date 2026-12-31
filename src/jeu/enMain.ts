@@ -24,8 +24,6 @@ export function creerPieceEnMain(enRetard: boolean) {
     deplace?: string
     /** Son aperçu est déjà venu. */
     vue?: boolean
-    /** Il en portait un kit, ou il a cliqué : sans kit, elle n'a plus rien à dire. */
-    servie?: boolean
   } | null = null
   return {
     /** Il a une pièce en main : l'arme est rangée. */
@@ -49,19 +47,17 @@ export function creerPieceEnMain(enRetard: boolean) {
         return { apercu: null, poser: false, rangee: true }
       }
       piece.crans += molette
-      piece.servie ||= clic || etat[KITS[piece.sorte]] > 0
       return { apercu: { lacet: lacetDePose(lacet, piece.crans), sorte: piece.sorte, deplace: piece.deplace }, poser: clic, rangee: false }
     },
     /**
      * Après un pas : plus rien en main une fois le dernier kit posé, ou la tourelle à sa nouvelle place ou détruite entre-temps.
      * Chez un invité, la pièce reste en main jusqu'à la réponse de l'hôte, qui a le dernier mot.
-     * Sortie sans aucun kit, elle y reste jusqu'au clic : c'est elle qui fait lire ce qui manque.
      */
     accorder(etat: Vu) {
       if (!piece) return
       const { deplace, sorte } = piece
       if (deplace === undefined) {
-        if (piece.servie && etat[KITS[sorte]] === 0) piece = null
+        if (etat[KITS[sorte]] === 0) piece = null
         return
       }
       if (etat.apercu?.deplace === deplace) piece.vue = true

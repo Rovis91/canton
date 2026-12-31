@@ -30,7 +30,6 @@ const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], 
 export const DU_CHIEN = { repos: { nom: 'sprinteuse-repos', vitesse: 1.7, plus: 3 }, alerte: { nom: 'goule-attaque', vitesse: 2.1, plus: 0 }, attaque: { nom: 'goule-attaque', vitesse: 1.45, plus: 0 } } as const
 /** Ce qu'on pose et qui n'a pas le bruit du bois d'une barricade ou d'un cassable. */
 const SIENS: Partial<Record<string, Record<'frappe' | 'chute' | 'pose', NomSon>>> = {
-  mur: { frappe: 'mur-coup', chute: 'mur-casse', pose: 'mur-pose' },
   tourelle: { frappe: 'tourelle-coup', chute: 'tourelle-chute', pose: 'tourelle-reprise' },
 }
 /** Le claquoir d'une tourelle : secondes entre deux coups, l'ennemi le plus proche à ces mètres ou moins, et à ces mètres ou plus. Entre les deux, en proportion. */
@@ -92,7 +91,9 @@ const COUP_DU_CRABE: Record<CoupDuCrabe, Bruit[]> = {
   jet: [['filet-lance', { vitesse: 0.7, plus: 6 }]],
   travee: [],
 }
-const DU_BATEAU = { cloche: [['vague-debut', { vitesse: 2.1, plus: -8 }], ['vague-debut', { vitesse: 2.1, plus: -9, dans: 0.9 }]], amarre: [['barricade-coup', { vitesse: 0.6, plus: 4 }], ['panier-descend', { dans: 0.3 }]], part: [['panier-monte', {}]] } satisfies Record<string, Bruit[]>
+// La cloche s'entend de partout, à pleine force : au large, elle n'arrivait pas (porteur, 2026-12-31) ; à quai, elle sonne encore deux coups.
+const CLOCHE_DU_BATEAU = [0, 0.75, 1.5, 2.6, 3.35, 4.1]
+const DU_BATEAU = { cloche: [], amarre: [['vague-debut', { vitesse: 2.1 }], ['vague-debut', { vitesse: 2.1, dans: 0.75 }], ['barricade-coup', { vitesse: 0.6, plus: 4 }], ['panier-descend', { dans: 0.3 }]], part: [['panier-monte', {}]] } satisfies Record<string, Bruit[]>
 
 /** Les bruits du temple (#123), de la même banque. */
 type EtapesDe<T extends Evenement['type']> = Record<Extract<Evenement, { type: T; etape: string }>['etape'], Bruit[]>
@@ -298,6 +299,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'bulles') bruire([['pas-eau', { vitesse: 0.7, plus: 14 }], ['pas-eau', { vitesse: 0.8, plus: 14, dans: 0.35 }]], e.point)
         else if (e.type === 'tirAllie') bruire([['tir-chasse', { vitesse: 1.25, plus: e.auteur === 'compagnon' ? -6 : -2 }]], e.de)
         else if (e.type === 'crabe') bruire(e.etape === 'coup' ? COUP_DU_CRABE[e.sorte!] : DU_CRABE[e.etape] ?? [], e.point)
+        else if (e.type === 'bateau' && e.etape === 'cloche') for (const dans of CLOCHE_DU_BATEAU) moteur.jouer('vague-debut', { vitesse: 2.1, dans })
         else if (e.type === 'bateau') bruire(DU_BATEAU[e.etape], [(etat.lagune ?? etat.sanctuaire)!.bateau.x, 1.5, (etat.lagune ?? etat.sanctuaire)!.bateau.z])
         else if (e.type === 'garde') bruire(D_UN_GARDE[e.etape], e.point)
         else if (e.type === 'survivant') bruire(D_UN_SURVIVANT[e.etape], e.point)

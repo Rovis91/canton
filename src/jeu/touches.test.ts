@@ -60,19 +60,18 @@ test('la barricade en main fait face au joueur, au cran de 15 degrés près, et 
   expect([degres(4, 0), degres(8, 0), degres(4, 1), degres(-4, -2)]).toEqual([0, 15, 15, -30])
 })
 
-test('B passe d’un kit porté à l’autre, puis range ; sans kit, elle montre la barricade, pour lire ce qui manque', () => {
-  const suite = (barricade: number, mur: number, tourelle = 0, mine = 0, barbele = 0) => {
-    const portes = { barricade, mur, tourelle, mine, barbele, petards: 0 }
+test('B passe d’un kit porté à l’autre, puis range ; sans kit, elle ne sort rien', () => {
+  const suite = (barricade: number, tourelle = 0, mine = 0, barbele = 0) => {
+    const portes = { barricade, tourelle, mine, barbele, petards: 0 }
     const premier = kitSuivant(null, portes)
     const second = kitSuivant(premier, portes)
     return [premier, second, second && kitSuivant(second, portes)]
   }
-  expect(suite(2, 1)).toEqual(['barricade', 'mur', null])
-  expect(suite(2, 1, 1)).toEqual(['barricade', 'mur', 'tourelle'])
-  expect(suite(0, 0, 1)).toEqual(['tourelle', null, null])
-  expect(suite(1, 0, 0, 1)).toEqual(['barricade', 'mine', null])
-  expect(suite(0, 0, 0, 1, 1)).toEqual(['mine', 'barbele', null])
-  expect(suite(1, 0)).toEqual(['barricade', null, null])
-  expect(suite(0, 1)).toEqual(['mur', null, null])
-  expect(suite(0, 0)).toEqual(['barricade', null, null])
+  expect(suite(2, 1)).toEqual(['barricade', 'tourelle', null])
+  expect(suite(2, 1, 1)).toEqual(['barricade', 'tourelle', 'mine'])
+  expect(suite(0, 1)).toEqual(['tourelle', null, null])
+  expect(suite(1, 0, 1)).toEqual(['barricade', 'mine', null])
+  expect(suite(0, 0, 1, 1)).toEqual(['mine', 'barbele', null])
+  expect(suite(1)).toEqual(['barricade', null, null])
+  expect(suite(0)).toEqual([null, null, null])
 })

@@ -1,6 +1,6 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, estKit, prixDuKit, tourellesPayees, type Article, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
+import { ARTICLES, ATOUTS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, estKit, prixDuKit, tourellesPayees, type Article, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
 import { BARBELE, COMPTEURS, KITS, MINE, TAILLES, creerKits, seDresse, viserLaPose, type Apercu, type DemandeDePose, type Kits, type SorteDePiece } from './pose.ts'
 import { atteintVolume, bronze, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
@@ -187,7 +187,7 @@ type Fait =
   | { type: 'sortie' }
   | { /** Le joueur se tient dans ce feu (son `id`), allumé en ce point : ces points sont retirés à son armure et à sa vie. */ type: 'brulure'; feu: number; point: Triplet; degats: number }
 
-/** Ce qui se tient sur un emplacement : rien, ou une barricade, un mur, et ce qu'il lui reste de solidité. */
+/** Ce qui se tient sur un emplacement : rien, ou une barricade, et ce qu'il lui reste de solidité. */
 export interface EtatEmplacement extends Barricade {
   volume: Volume
   /** Posée par le joueur, là où il a voulu : elle n'est pas dans le décor. */
@@ -585,7 +585,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     }
     if (equipement) {
       const { portees, enMain, argent: _, poches: __, score: ___, ...reste } = structuredClone(equipement)
-      Object.assign(arme.etat, { portees, enMain })
+      // Rien au-dessus du plein : un équipement d'avant ce plafond portait mille balles de pistolet.
+      Object.assign(arme.etat, { portees: portees.map((p) => ({ ...p, reserve: Math.min(p.reserve, ARMES[p.nom].reserve) })), enMain })
       Object.assign(perso, reste)
     }
     if (options.seconde) arme.porter(options.seconde)
@@ -759,9 +760,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     if (!point || (etat.moment !== 'intermede' && point !== 'atelier')) return null
     const { portees } = moi.arme.etat
     const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
-    // À l'armurerie, les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet y est sans fin.
     const plein = (article: Article) =>
-      (article === 'munitions' && portees.every((portee) => portee.reserve >= ARMES[portee.nom].reserve)) ||
+      (article === 'munitions' && moi.arme.plein()) ||
       (article === 'soins' && etat.vie >= etat.vieMax && !lagune?.blesse()) ||
       (article === 'grenades' && etat.reserveDeGrenades >= GRENADES.auPlus) ||
       (article === 'cocktails' && etat.reserveDeCocktails >= COCKTAILS.auPlus) ||
@@ -783,7 +783,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           const prix = prixDe(nom, inscrits)
           const unique = nom in ARMES || nom in ATOUTS
           // Un lot de grenades qui ne tiendrait pas sur lui serait payé pour rien : ce qu'il porte déjà compte.
-          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMur' ? MURS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'munitions' ? MUNITIONS.parCommande : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
+          const place = nom === 'kit' ? KITS_PAR_COMMANDE : nom === 'kitMine' ? MINES_PAR_COMMANDE : nom === 'kitBarbele' ? BARBELES_PAR_COMMANDE : nom === 'kitTourelle' ? Infinity : nom === 'grenades' ? Math.floor((GRENADES.auPlus - etat.reserveDeGrenades) / GRENADES.lot) : nom === 'cocktails' ? Math.floor((COCKTAILS.auPlus - etat.reserveDeCocktails) / COCKTAILS.lot) : 1
           const complet = inscrits + combien(enRoute, nom) >= place
           const poches = !place && !inscrits && !combien(enRoute, nom)
           const etatArticle: EtatArticle =
@@ -800,7 +800,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         articles: ARTICLES.atelier.filter((nom) => nom !== 'kitPetards' || decor.sanctuaire).map((nom) => {
           // Ce qui est déjà payé au panier compte : il ne tiendrait plus sur lui.
           const attendus = [...etat.panier.enRoute, ...etat.panier.arrivee].filter((a) => a === nom).length + 1
-          const sansPlace = (nom === 'grenades' && etat.reserveDeGrenades + attendus * GRENADES.lot > GRENADES.auPlus) || (nom === 'cocktails' && etat.reserveDeCocktails + attendus * COCKTAILS.lot > COCKTAILS.auPlus)
+          const sansPlace = (nom === 'grenades' && etat.reserveDeGrenades + attendus * GRENADES.lot > GRENADES.auPlus) || (nom === 'cocktails' && etat.reserveDeCocktails + attendus * COCKTAILS.lot > COCKTAILS.auPlus) || (nom === 'munitions' && moi.arme.plein())
           const manque = MATERIAUX.some((sorte) => etat.poches[sorte] < (RECETTES[nom][sorte] ?? 0))
           const finies = etat.moment === 'vague' ? etat.vague - 1 : etat.vague
           return { nom, prix: 0, etat: nom === 'kitTourelle' && !enVente(finies) ? 'tropTot' : sansPlace ? 'plein' : manque ? 'manque' : 'disponible', inscrits: 0, somme: 0 }
@@ -811,7 +811,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       total: 0,
       reste: etat.argent,
       articles: ARTICLES[point].filter((nom) => nom !== 'bateau' || sanctuaire).map((nom) => {
-        const prix = prixDe(nom) * (nom === 'munitions' && point === 'ravitailleur' ? 1 / MUNITIONS.part : 1)
+        const prix = prixDe(nom)
         return { nom, prix, etat: possede(nom) ? 'possede' : plein(nom) || (nom === 'bateau' && !sanctuaire!.bateauDePlus.possible()) ? 'plein' : prix > etat.argent ? 'tropCher' : 'disponible', inscrits: 0, somme: 0 }
       }),
     }
@@ -849,7 +849,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   etat.sanctuaire = sanctuaire?.etat ?? null
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(REPIT.entre), premier: enPas(REPIT.premier), dernier: sanctuaire.dernier, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi), presse: lagune.presse } : sanctuaire ? { calme: enPas(REPIT.entre), premier: enPas(REPIT.premier), dernier: sanctuaire.dernier, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
   if (options.sortie && decor.blindee) resteDeVictoire = enPas(1)
   const porte = decor.blindee ? physique.ajouter(decor.blindee.volume, 'mur') : null
   if (porte !== null) {
@@ -946,6 +946,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)
       if (touche) atteindre(touche, origine, direction, 'tourelle')
     },
+    creerHasard((options.graine ?? 1) ^ 0x70e11e),
   )
 
   const PAS_DE_MECHE = enPas(difficulte.bidon.meche)
@@ -1139,8 +1140,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     }
     if (etat.liste.point === 'atelier') for (const sorte of MATERIAUX) etat.poches[sorte] -= RECETTES[nom as keyof typeof RECETTES][sorte] ?? 0
     depenser(prix, estKit(nom))
-    if (nom === 'munitions' && etat.liste.point === 'ravitailleur') fournirTout()
-    else recevoir(nom)
+    recevoir(nom)
     // Servi, il n'attend plus : l'assaut suit de près le dernier achat, jamais plus tard que l'accalmie prévue (porteur, 2026-12-31).
     if (lagune && etat.liste.point === 'ravitailleur') {
       if (ecourtee.vague !== etat.vague) ecourtee = { vague: etat.vague, fin: etat.pas + etat.compteARebours }
@@ -1176,11 +1176,6 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const achetes = journal.vagues.flatMap((v) => v.achats.map((a): string => a.article))
     if (journal.toutAchete === null && TOUT.every((article) => achetes.includes(article))) journal.toutAchete = vagueDuJournal.numero
   }
-  /** Le bateau vend le plein, toutes armes comprises, d'un seul achat : un tiers de réserve passait inaperçu (porteur, 2026-12-31). */
-  function fournirTout() {
-    moi.arme.remplir(1)
-    moi.arme.fournir(MUNITIONS.balles / MUNITIONS.part)
-  }
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
     if (estKit(nom)) etat[KITS[SORTE_DU_KIT[nom]]]++
@@ -1188,13 +1183,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') moi.arme.porter(nom)
-    else if (nom === 'munitions') {
-      moi.arme.remplir(MUNITIONS.part)
-      moi.arme.fournir(MUNITIONS.balles)
-    } else if (nom === 'soins') {
-      etat.vie = etat.vieMax
-      lagune?.soigner(1)
-    } else if (nom === 'armure') {
+    else if (nom === 'munitions') moi.arme.remplir()
+    else if (nom === 'soins') soigner()
+    else if (nom === 'armure') {
       etat.armure = JOUEUR.armure
       lagune?.armer()
     } else {
@@ -1204,22 +1195,24 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     }
   }
 
+  /** Tout soin rend toute la vie, la sienne et celle du compagnon, d'où qu'il vienne (porteur, 2026-12-31). */
+  function soigner() {
+    etat.vie = etat.vieMax
+    lagune?.soigner()
+  }
+
   /** Ce que le joueur peut prendre de ce contenu, au plus `reste`. */
   function prendreDansLaCaisse(contenu: Contenu, reste: number) {
     if (contenu === 'munitions') {
-      // Le pistolet n'a pas de réserve pleine : elles rentrent toujours. Le double d'une boîte laissée par une goule.
-      moi.arme.remplir(2 * PART_BOITE)
-      moi.arme.fournir(2 * BALLES_BOITE)
+      if (moi.arme.plein()) return 0
+      moi.arme.remplir()
     } else if (contenu === 'mine') etat.kitsMine += reste
     else if (contenu === 'grenades') {
       reste = Math.min(reste, GRENADES.auPlus - etat.reserveDeGrenades)
       etat.reserveDeGrenades += reste
     } else {
-      // Ce qui sort de la caisse sert aux deux : au plus blessé de dire combien.
-      const compagnon = etat.lagune?.compagnon
-      reste = Math.min(reste, Math.max(etat.vieMax - etat.vie, compagnon?.etape === 'suit' ? (1 - compagnon.vie) * etat.vieMax : 0))
-      etat.vie = Math.min(etat.vieMax, etat.vie + reste)
-      lagune?.soigner(reste / etat.vieMax)
+      if (etat.vie >= etat.vieMax && !lagune?.blesse()) return 0
+      soigner()
     }
     return reste
   }
@@ -1457,8 +1450,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const loin = (objet: { x: number; z: number; pieds: number }) => Math.hypot(objet.x - etat.joueur.x, objet.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(etat.joueur.pieds - objet.pieds) > MEME_NIVEAU
     if (!etat.chute) etat.boites = etat.boites.filter((boite) => {
       if (loin(boite)) return true
-      arme.remplir(PART_BOITE)
-      arme.fournir(BALLES_BOITE)
+      arme.remplir(PART_BOITE, BALLES_BOITE)
       return false
     })
     // Relever un coéquipier passe avant tout ce que la même touche fait au même endroit.

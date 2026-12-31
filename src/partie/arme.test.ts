@@ -55,7 +55,7 @@ test('les durées s’arrondissent au pas supérieur', () => {
 test('avant le premier pas, le joueur porte le pistolet seul, chargeur plein', async () => {
   const partie = await creerPartie()
   expect(partie.etat.pas).toBe(0)
-  expect(partie.etat.arme).toEqual({ portees: [{ nom: 'pistolet', balles: p.chargeur, reserve: p.reserve }], enMain: 0, recul: 0, recharge: 0, vise: false })
+  expect(partie.etat.arme).toEqual({ portees: [{ nom: 'pistolet', balles: p.chargeur, reserve: Infinity }], enMain: 0, recul: 0, recharge: 0, vise: false })
   partie.liberer()
 })
 
@@ -97,15 +97,17 @@ function vider(partie: Partie, balles: number, delai: number) {
 test.for(NOMS)('%s : chargeur, rechargement au clic sur chargeur vide et à la touche, pris sur la réserve à la fin du rechargement', async (nom) => {
   const a = ARMES[nom]
   const partie = await partieArmee({ ennemis: [] }, nom)
-  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve })
+  // Le pistolet, dans un décor où il ne se trouve pas, a des munitions sans fin.
+  const reserve = nom === 'pistolet' ? Infinity : a.reserve
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve })
   vider(partie, a.chargeur, enPas(a.delai))
   expect(enMain(partie).balles).toBe(0)
   // Chargeur vide : le clic ne tire pas, il recharge.
   expect(pas(partie, { tir: true })).toBe(false)
   attendre(partie, enPas(a.rechargement) - 1)
-  expect(enMain(partie)).toEqual({ nom, balles: 0, reserve: a.reserve })
+  expect(enMain(partie)).toEqual({ nom, balles: 0, reserve })
   attendre(partie, 1)
-  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve - a.chargeur })
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: reserve - a.chargeur })
   // La touche de rechargement fait de même, pour la balle qui manque, et on ne tire pas pendant le rechargement : le délai
   // entre deux tirs est passé, lui seul ne retient donc pas ce clic.
   expect(pas(partie, { tir: true })).toBe(true)
@@ -115,15 +117,14 @@ test.for(NOMS)('%s : chargeur, rechargement au clic sur chargeur vide et à la t
   attendre(partie, enPas(a.rechargement) - 2)
   expect(enMain(partie).balles).toBe(a.chargeur - 1)
   attendre(partie, 1)
-  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: a.reserve - a.chargeur - 1 })
+  expect(enMain(partie)).toEqual({ nom, balles: a.chargeur, reserve: reserve - a.chargeur - 1 })
   // Chargeur plein, la touche ne lance rien.
   attendre(partie, 1, { recharger: true })
   expect(partie.etat.arme.recharge).toBe(0)
   partie.liberer()
 })
 
-test('C21 : le pistolet ne manque jamais de munitions, sa réserve est sans fin', async () => {
-  expect(p.reserve).toBe(Infinity)
+test('C21 : dans un décor où il ne se trouve pas, le pistolet ne manque jamais de munitions', async () => {
   const partie = await partieArmee({ ennemis: [] })
   for (let chargeur = 0; chargeur < 3; chargeur++) {
     vider(partie, p.chargeur, enPas(p.delai))
@@ -169,7 +170,7 @@ test('C21 : changer d’arme est immédiat, annule le rechargement en cours et g
   // Le pistolet pris en main tire au même pas.
   expect(pas(partie, { prendre: 0, tir: true })).toBe(true)
   expect(arme.enMain).toBe(0)
-  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'chasse', balles: chasse.chargeur - 1, reserve: chasse.reserve }])
+  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: Infinity }, { nom: 'chasse', balles: chasse.chargeur - 1, reserve: chasse.reserve }])
   // Son rechargement est lancé, puis annulé par le changement d'arme : il n'aura pas lieu, même le temps passé.
   attendre(partie, 1, { recharger: true })
   expect(arme.recharge).toBeGreaterThan(0)
@@ -178,7 +179,7 @@ test('C21 : changer d’arme est immédiat, annule le rechargement en cours et g
   attendre(partie, enPas(p.rechargement) + 1)
   attendre(partie, 1, { prendre: 0 })
   expect(arme).toMatchObject({ enMain: 0, recharge: 0 })
-  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: p.reserve }, { nom: 'chasse', balles: chasse.chargeur - 1, reserve: chasse.reserve }])
+  expect(arme.portees).toEqual([{ nom: 'pistolet', balles: p.chargeur - 1, reserve: Infinity }, { nom: 'chasse', balles: chasse.chargeur - 1, reserve: chasse.reserve }])
   // Prendre l'arme déjà en main, ou une arme qu'on ne porte pas, ne change rien.
   for (const prendre of [0, 2, -1, 0.5]) {
     attendre(partie, 1, { prendre })
@@ -438,13 +439,13 @@ test('une arme lourde en main empêche de courir, même en enchaînant les sauts
   partie.liberer()
 })
 
-test('la sulfateuse a sa place : au clic tenu elle blesse le plus par seconde, mais elle vise le plus mal des armes à une balle, se recharge le plus lentement et vide sa réserve le plus vite', () => {
+test('la sulfateuse a sa place : au clic tenu elle blesse le plus par seconde, mais elle vise le plus mal des armes à une balle et se recharge le plus lentement ; sa réserve lui donne au moins le temps de celle du fusil d’assaut', () => {
   const { sulfateuse, ...autres } = ARMES
   const parSeconde = (a: (typeof ARMES)[NomArme]) => (a.degats * a.plombs) / (enPas(a.delai) * PAS)
   const tenue = (a: (typeof ARMES)[NomArme]) => ((a.chargeur + a.reserve) * enPas(a.delai)) * PAS
   expect(sulfateuse.continu).toBe(true)
   expect(parSeconde(sulfateuse)).toBeGreaterThan(2 * parSeconde(autres.assaut))
-  expect(tenue(sulfateuse)).toBeLessThan(tenue(autres.assaut))
+  expect(tenue(sulfateuse)).toBeGreaterThan(tenue(autres.assaut))
   for (const a of Object.values(autres)) expect(sulfateuse.rechargement).toBeGreaterThan(a.rechargement)
   for (const a of [autres.pistolet, autres.assaut]) {
     expect(sulfateuse.dispersion).toBeGreaterThan(a.dispersion)
@@ -457,7 +458,7 @@ test('#113 : un pistolet dans chaque main ; deux fois plus vite et deux fois plu
   const jouer = (pas: number, commandes: Partial<CommandesArme> = {}) => Array.from({ length: pas }, () => arme.avancer({ tir: false, viser: false, recharger: false, prendre: null, rechargement: 1, lacet: 0, tangage: 0, ...commandes })).filter(Boolean).length
   // Les mains vides, puis des balles achetées d'avance, puis un fusil.
   expect([jouer(5, { tir: true, viser: true }), armeEnMain(arme.etat)]).toEqual([0, null])
-  arme.fournir(30)
+  arme.remplir(1, 30)
   arme.porter('chasse')
   arme.prendrePistolet(10)
   expect(arme.etat.portees[0]).toEqual({ nom: 'pistolet', balles: p.chargeur, reserve: 40 })

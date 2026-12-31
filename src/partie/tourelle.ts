@@ -2,7 +2,7 @@
 // proche que rien ne masque et tire. Elle ne vise jamais le joueur ; ses balles n'agissent que sur les ennemis.
 import type { EtatEnnemi } from './ennemis.ts'
 import type { Difficulte } from './difficulte.ts'
-import { PAS, enPas } from './pas.ts'
+import { PAS, enPas, irregulier } from './pas.ts'
 import type { Etat } from './partie.ts'
 import type { Triplet } from './physique.ts'
 import { rampe } from './membres.ts'
@@ -23,10 +23,11 @@ const versLAngle = (de: number, vers: number) => de + Math.max(-ROTATION * PAS, 
 
 /**
  * @param voir Les ennemis en jeu, à l'instant : ceux que la tourelle d'avant vient de tuer n'y sont plus.
- * @param libre Rien, ni décor, ni mur plein, ni cassable, ni bidon, sur ce rayon. Une barricade ne compte pas.
+ * @param libre Rien, ni décor, ni cassable, ni bidon, sur ce rayon. Une barricade ne compte pas.
  * @param tirer Une balle part, jusqu'à cette distance.
+ * @param hasard Sa cadence n'est jamais deux fois la même (porteur, 2026-12-31).
  */
-export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voir: () => EtatEnnemi[], libre: (origine: Triplet, direction: Triplet, portee: number) => boolean, tirer: (origine: Triplet, direction: Triplet, portee: number) => void) {
+export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voir: () => EtatEnnemi[], libre: (origine: Triplet, direction: Triplet, portee: number) => boolean, tirer: (origine: Triplet, direction: Triplet, portee: number) => void, hasard: () => number) {
   /** Le premier pas où chacune peut tirer de nouveau. */
   const prets = new Map<string, number>()
   return () => {
@@ -53,7 +54,7 @@ export function creerTourelles(etat: Etat, reglages: Difficulte['tourelle'], voi
       e.regard = { lacet: versLAngle(e.regard.lacet, cible.lacet), tangage: versLAngle(e.regard.tangage, cible.tangage) }
       const alignee = Math.abs(ecart(e.regard.lacet, cible.lacet)) < 1e-6 && Math.abs(e.regard.tangage - cible.tangage) < 1e-6
       if (!alignee || etat.pas < (prets.get(e.nom) ?? 0)) continue
-      prets.set(e.nom, etat.pas + enPas(reglages.delai))
+      prets.set(e.nom, etat.pas + enPas(reglages.delai * irregulier(hasard)))
       etat.evenements.push({ type: 'tirTourelle', emplacement: e.nom })
       tirer(origine, cible.direction, cible.distance)
     }

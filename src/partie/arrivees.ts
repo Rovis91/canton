@@ -34,6 +34,6 @@ afterEach(() => void (ici = null))
 /** À passer à `vi.mock('./apparition.ts', …)` : la vraie règle, sauf après `arriverPar`. */
 export const imposer = (vrai: typeof Apparition): typeof Apparition => ({
   ...vrai,
-  choisirPlace: (places, joueur, hasard, libre, vue) =>
-    ici ? (ici.flatMap(({ x, z, pieds }) => NEUF.map(([dx, dz]) => ({ x: x + dx, y: pieds, z: z + dz }))).find((p) => Math.hypot(p.x - joueur.x, p.z - joueur.z) > 1.2 && libre(p)) ?? null) : vrai.choisirPlace(places, joueur, hasard, libre, vue),
+  choisirPlace: (places, joueur, hasard, libre, vue, auMoins) =>
+    ici ? (ici.flatMap(({ x, z, pieds }) => NEUF.map(([dx, dz]) => ({ x: x + dx, y: pieds, z: z + dz }))).find((p) => Math.hypot(p.x - joueur.x, p.z - joueur.z) > 1.2 && libre(p)) ?? null) : vrai.choisirPlace(places, joueur, hasard, libre, vue, auMoins),
 })

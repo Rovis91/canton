@@ -1,4 +1,5 @@
-// Les voix chinoises (porteur, 2026-12-31) : celles que le navigateur prête, le cantonais d'abord. Aucun fichier n'est livré ; sans voix chinoise sur la machine, on ne lit que le texte.
+// Les voix chinoises (porteur, 2026-12-31) : celles que le navigateur prête, le cantonais d'abord. Aucun fichier n'est livré ; sans voix
+// chinoise sur la machine, celle d'une autre langue lit le cantonais tel qu'il s'entend (PAROLES_DITES, src/jeu/paroles.ts).
 // https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis
 
 export type Qui = 'compagnon' | 'sonneur' | 'annonce' | 'habitant'
@@ -16,17 +17,26 @@ export function choisirLaVoix<V extends { lang: string; name: string }>(voix: V[
   return mieux && note(mieux) ? mieux : undefined
 }
 
+/** Sans elle : la langue qui a le plus des sons du cantonais, écrits à l'allemande ; d'homme si son nom le dit. */
+const REPLI = ['de', 'nl', 'it', 'fr', 'en', 'es']
+export function choisirLeRepli<V extends { lang: string; name: string }>(voix: V[]): V | undefined {
+  const rang = ({ lang, name }: V) => 2 * REPLI.indexOf(lang.slice(0, 2).toLowerCase()) + (/stefan|conrad|frank|cosimo|paul|george|david|mark\b/i.test(name) ? 0 : 1)
+  return voix.filter(({ lang }) => REPLI.includes(lang.slice(0, 2).toLowerCase())).toSorted((a, b) => rang(a) - rang(b))[0]
+}
+
 export function creerVoix() {
   const synthese = globalThis.speechSynthesis as SpeechSynthesis | undefined
   let volume = 1
   // La liste n'arrive souvent qu'après la première demande.
   synthese?.getVoices()
   return {
-    dire(texte: string, qui: Qui) {
-      const voix = synthese && choisirLaVoix(synthese.getVoices())
+    /** `ecrit` en chinois ; `dite` : la même, comme elle s'entend. */
+    dire(ecrit: string, dite: string, qui: Qui) {
+      const chinoise = synthese && choisirLaVoix(synthese.getVoices())
+      const voix = chinoise ?? (synthese && choisirLeRepli(synthese.getVoices()))
       if (!voix || !volume) return
-      synthese.cancel()
-      synthese.speak(Object.assign(new SpeechSynthesisUtterance(texte), { voice: voix, lang: voix.lang, volume, ...TIMBRES[qui] }))
+      synthese!.cancel()
+      synthese!.speak(Object.assign(new SpeechSynthesisUtterance(chinoise ? ecrit : dite), { voice: voix, lang: voix.lang, volume, ...TIMBRES[qui] }))
     },
     taire: () => synthese?.cancel(),
     volume: (part: number) => void (volume = Math.min(1, part)),

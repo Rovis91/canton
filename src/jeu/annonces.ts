@@ -14,7 +14,7 @@ export interface Annonce {
 }
 export const PAS_D_ANNONCE = 3 * 60
 
-export const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
+export const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 
@@ -54,7 +54,7 @@ function dire(e: Evenement, etat: Etat, decor: Decor, niveau: Niveau['numero']):
   }
   if (e.type === 'mine') return 'Mine posée'
   if (e.type === 'barbele' && e.etape === 'pose') return 'Barbelés posés'
-  if (e.type === 'butin') return `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(e.combien)}`, mine: 'une mine' }[e.contenu]}`
+  if (e.type === 'butin') return `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: 'des soins, toute la vie revient', mine: 'une mine' }[e.contenu]}`
   if (e.type === 'acces' && e.etape === 'ouvert') return `Accès ouvert : tes points comptent × ${fois(etat.multiplicateur)} — ${ACCES.materiaux} bois, ${ACCES.materiaux} ferraille, ${ACCES.materiaux} poudre`
   if (e.type === 'demontage') return `${PIECES[e.sorte].Nom} démonté${PIECES[e.sorte].e}`
   if (e.type === 'brulure') return `Le feu te brûle : −${e.degats}`

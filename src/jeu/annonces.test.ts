@@ -29,12 +29,12 @@ test('le grappin qui tient passe devant les événements, un pas à la fois ; la
 
 test('ce que pose ou prend un coéquipier ne se dit qu’à lui ; ce qui arrive à tous se dit à tous', () => {
   const pose = { type: 'pose', emplacement: 'p' }
-  const emplacements = [{ nom: 'p', sorte: 'mur' }]
-  expect(dit([pose], { emplacements })).toBe('Mur posé')
+  const emplacements = [{ nom: 'p', sorte: 'tourelle' }]
+  expect(dit([pose], { emplacements })).toBe('Tourelle posée')
   expect(dit([{ ...pose, par: 1 }], { emplacements })).toBeNull()
   // Tombée au pas même où elle est posée.
   expect(dit([pose])).toBe('Barricade posée')
-  for (const e of [{ type: 'mine' }, { type: 'barbele', etape: 'pose' }, { type: 'demontage', sorte: 'mur' }, { type: 'passage', etape: 'fait', sorte: 'passage', nom: Object.keys(xiguan.decor.passages!)[0] }]) {
+  for (const e of [{ type: 'mine' }, { type: 'barbele', etape: 'pose' }, { type: 'demontage', sorte: 'barricade' }, { type: 'passage', etape: 'fait', sorte: 'passage', nom: Object.keys(xiguan.decor.passages!)[0] }]) {
     expect(dit([e])).toMatch(/\S/)
     expect(dit([{ ...e, par: 1 }])).toBeNull()
   }
@@ -69,5 +69,5 @@ test('une commande, une livraison et une caisse disent ce qu’on y prend', () =
   expect(dit([{ type: 'commande' }])).toBe('Commande partie : elle redescendra après la vague')
   expect(dit([{ type: 'commande' }], { victoire: true }, village.decor, 2)).toBe('Ta commande redescend tout de suite')
   expect(dit([{ type: 'livraison', articles: ['kit', 'chasse', 'kit'] }])).toBe('Livraison prise : Kit de barricade × 2, Fusil de chasse')
-  expect(dit([{ type: 'butin', contenu: 'soins', combien: 12.3 }])).toBe('Pris dans la caisse : des soins, +13')
+  expect(dit([{ type: 'butin', contenu: 'soins', combien: 12.3 }])).toBe('Pris dans la caisse : des soins, toute la vie revient')
 })

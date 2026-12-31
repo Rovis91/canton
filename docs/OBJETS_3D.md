@@ -178,14 +178,14 @@
 | Le bateau-restaurant | le village flottant | avant | vu | Un restaurant flottant à galeries : colonnes rouges, verres de couleur, grand toit aux coins relevés. |
 | La jonque de l'armée | le village flottant | pendant | supposé | Une jonque réquisitionnée, échouée ; sa voile lattée pend, son œil peint regarde encore les pontons. |
 | Le chantier de bateaux | le village flottant | avant | décrit | Une coque en membrures sur sa cale, une autre à calfater quille en l'air. |
-| Sampans | le village flottant | avant | vu | Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur. |
+| Pirogues et tours de guet | le village flottant, le temple | maintenant | supposé | Des troncs creusés après les bombes. Trois tours de bambou montées sur des flotteurs de tôle portent un guetteur. Au temple, un sampan. |
 | Outils de pêche | le village flottant | avant | vu | Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche. |
 | Lanternes et fanions | le village flottant | avant | supposé | Tendus entre deux perches, ils montrent de loin par où passent les pontons. |
 | Au bord des pontons | le village flottant | avant, pendant | supposé | Un seau, des jarres, un filet, des herbes en pot : chacun rangeait dehors ce que sa maison ne pouvait pas contenir. |
 | La ville au-dessus du quai | le village flottant | avant | vu | Les immeubles à balcons du bord de la rivière et la cheminée d'une filature : le linge y est encore, personne ne le rentre. |
 | Maisons sur pilotis | le village flottant | avant, pendant | vu | Ceux qui n'avaient pas de bateau ont bâti sur la vase, avec ce que la rivière apportait. |
 | Grands filets levants | le village flottant | avant | vu | On descend le filet, on attend, on le lève à deux : il nourrissait une famille. Il est resté levé. |
-| Jonques au mouillage | le village flottant | avant, pendant | vu | Les voiles lattées, cousues de pièces. Leurs équipages sont descendus à terre le premier jour. |
+| Épaves de fer | le village flottant | pendant | supposé | Une vedette de la marine coulée par l'arrière, un chaland coupé en deux. Tout ce qui était en bois a brûlé ; le fer est resté. |
 | Le caboteur échoué | le village flottant | pendant | supposé | Il fuyait vers la mer, trop chargé. Il s'est couché sur le banc de vase. |
 | Le pont de fer | le village flottant | avant, pendant | décrit | Le pont de la ville sur la rivière ; l'armée en a fait sauter une travée pour couper la route. |
 | L'îlot de la pagode | le village flottant | avant | vu | Une tour de brique qui guidait les bateaux. Des buissons poussent sur ses toits. |

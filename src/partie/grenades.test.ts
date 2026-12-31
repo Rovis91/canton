@@ -212,7 +212,7 @@ test('un cocktail laisse un feu qui brûle qui s’y tient, allume un bidon, lai
 
 test('le feu brûle aussi le joueur, moins, par à-coups et pas avant le premier ; une barricade debout l’en protège', async () => {
   for (const abri of [false, true]) {
-    const partie = await creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kitsMur: 1 })
+    const partie = await creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kits: 1 })
     // À deux pas de lui.
     jouer(partie, 1, { cocktail: true, tangage: -0.7 })
     for (let n = 0; n < enPas(3) && !partie.etat.feux.length; n++) jouer(partie, 1, { tangage: -0.7 })
@@ -220,8 +220,8 @@ test('le feu brûle aussi le joueur, moins, par à-coups et pas avant le premier
     const loin = Math.hypot(feu!.x, feu!.z)
     expect(loin).toBeLessThan(FEU.rayon)
     if (abri) {
-      jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mur', ou: { x: 0, z: feu!.z / 2 } }, poser: true })
-      if (!partie.etat.emplacements.some((e) => e.sorte === 'mur')) throw new Error(`mur refusé : ${partie.etat.apercu?.refus}, feu à ${loin} m`)
+      jouer(partie, 1, { apercu: { lacet: 0, ou: { x: 0, z: feu!.z / 2 } }, poser: true })
+      if (!partie.etat.emplacements.some((e) => e.sorte === 'barricade')) throw new Error(`barricade refusée : ${partie.etat.apercu?.refus}, feu à ${loin} m`)
     }
     const depart = partie.etat.pas
     const brulures = jouer(partie, enPas(FEU.tic) * 3 + 1).filter((e) => e.type === 'brulure')
@@ -238,15 +238,15 @@ test('le feu brûle aussi le joueur, moins, par à-coups et pas avant le premier
 })
 
 test('une pièce posée sur le feu l’éteint', async () => {
-  const partie = await creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kitsMur: 1 })
+  const partie = await creerPartie({ decor: PLACE, difficulte: B, ennemis: [], kits: 1 })
   jouer(partie, 1, { cocktail: true, tangage: -0.5 })
   for (let n = 0; n < enPas(3) && !partie.etat.feux.length; n++) jouer(partie, 1, { tangage: -0.5 })
   const { x, z } = partie.etat.feux[0]!
   jouer(partie, enPas(FEU.tic) * 2)
   expect(partie.etat.feux).toHaveLength(1)
-  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mur', ou: { x, z } }, poser: true })
+  jouer(partie, 1, { apercu: { lacet: 0, ou: { x, z } }, poser: true })
   jouer(partie, enPas(FEU.tic) * 2)
-  expect([partie.etat.emplacements.filter((e) => e.sorte === 'mur').length, partie.etat.feux.length]).toEqual([1, 0])
+  expect([partie.etat.emplacements.filter((e) => e.sorte === 'barricade').length, partie.etat.feux.length]).toEqual([1, 0])
   partie.liberer()
 })
 

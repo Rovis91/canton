@@ -254,13 +254,13 @@ test('à l’atelier : seuls les matériaux partent, jamais l’argent, et l’o
   // Les pétards, au temple seulement (#123).
   for (const nom of ARTICLES.atelier.filter((nom) => nom !== 'kitPetards')) expect(ARTICLES.panier).toContain(nom)
   // Les poches vides, rien ne se fabrique et rien n'est retiré.
-  fabriquer(partie, 'kitMur')
-  expect(etat.evenements).toContainEqual({ type: 'refus', article: 'kitMur', raison: 'manque' })
-  expect(etat.kitsMur).toBe(0)
+  fabriquer(partie, 'kit')
+  expect(etat.evenements).toContainEqual({ type: 'refus', article: 'kit', raison: 'manque' })
+  expect(etat.kits).toBe(0)
   Object.assign(etat.poches, { bois: 20, ferraille: 20, poudre: 20 })
   Object.assign(etat, { reserveDeGrenades: 0, reserveDeCocktails: 0 })
   const poches = { ...etat.poches }
-  for (const [nom, compte] of [['kit', 'kits'], ['kitMur', 'kitsMur'], ['kitMine', 'kitsMine'], ['kitBarbele', 'kitsBarbele'], ['grenades', 'reserveDeGrenades'], ['cocktails', 'reserveDeCocktails']] as const) {
+  for (const [nom, compte] of [['kit', 'kits'], ['kitMine', 'kitsMine'], ['kitBarbele', 'kitsBarbele'], ['grenades', 'reserveDeGrenades'], ['cocktails', 'reserveDeCocktails']] as const) {
     pas(partie)
     expect(ligne(partie, nom)).toMatchObject({ prix: 0, etat: 'disponible' })
     fabriquer(partie, nom)
@@ -270,8 +270,12 @@ test('à l’atelier : seuls les matériaux partent, jamais l’argent, et l’o
   }
   expect(etat.panier.enRoute).toEqual([])
   expect([etat.journal.argentDepense, etat.journal.partConstructions]).toEqual([0, 0])
-  expect(etat.journal.vagues[0]!.achats).toHaveLength(6)
+  expect(etat.journal.vagues[0]!.achats).toHaveLength(5)
   expect(etat.journal.vagues[0]!.achats.every((a) => a.point === 'atelier' && a.prix === 0)).toBe(true)
+  // Des balles seulement s'il en manque : pleines, elles prendraient les matériaux pour rien.
+  for (const p of etat.arme.portees) p.reserve = 9999
+  pas(partie)
+  expect(ligne(partie, 'munitions')).toMatchObject({ etat: 'plein' })
   // Pas plus de grenades ici que du panier.
   Object.assign(etat.poches, { ferraille: 9, poudre: 9 })
   etat.reserveDeGrenades = GRENADES.auPlus - 1
@@ -306,7 +310,7 @@ test('la tourelle ne se fabrique pas avant la vague où elle se commande, même 
 test('les tas de la partie suffisent à chaque objet', () => {
   for (const nom of ARTICLES.atelier) expect(Math.max(...Object.values(RECETTES[nom])), nom).toBeLessThanOrEqual(TAS_PAR_MATERIAU)
   // Le porteur, 2026-12-30 : « juste en craftant quelques munitions et une tourelle, ça m'a pris toutes les ressources ».
-  const panoplie = { kitTourelle: 2, munitions: 4, kitMine: 2, kitBarbele: 2, grenades: 2 }
+  const panoplie = { kitTourelle: 2, munitions: 2, kitMine: 2, kitBarbele: 2, grenades: 2 }
   for (const sorte of MATERIAUX) {
     const somme = Object.entries(panoplie).reduce((n, [nom, combien]) => n + combien * (RECETTES[nom as keyof typeof panoplie][sorte] ?? 0), 0)
     expect(somme, sorte).toBeLessThanOrEqual(TAS_PAR_MATERIAU)

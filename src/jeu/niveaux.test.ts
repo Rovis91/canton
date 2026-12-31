@@ -22,7 +22,7 @@ test('l’adresse dit le niveau, et garde ses autres paramètres', () => {
 test('ce qu’il porte en sortant du quartier est ce qu’il porte au village, soigné', async () => {
   const stockage = tiroir()
   const { village } = DECORS
-  const porte = { ...structuredClone(DE_QUOI_COMMENCER), vie: 12, argent: 431, atouts: ['cuirEpais' as const], vieMax: 150, kitsMur: 4 }
+  const porte = { ...structuredClone(DE_QUOI_COMMENCER), vie: 12, argent: 431, atouts: ['cuirEpais' as const], vieMax: 150, kits: 4 }
   const premiere = await creerPartie({ ...village, difficulte: village.difficultes.B, equipement: porte })
   rangerArrivee(emporter(premiere.etat), stockage)
   premiere.liberer()
@@ -45,8 +45,10 @@ test('un équipement rangé par une version d’avant se relit sans rien perdre 
     stockage().setItem('canton-arrivee', texte)
     return equipementDArrivee(stockage)
   }
-  expect(relire(ancien)).toEqual({ ...JSON.parse(ancien), kitsPetards: 0 })
-  const complet = { ...JSON.parse(ancien), kitsPetards: 6 }
+  // Du temps des murs, chacun devient une barricade.
+  const { kitsMur, ...reste } = JSON.parse(ancien)
+  expect(relire(ancien)).toEqual({ ...reste, kits: reste.kits + kitsMur, kitsPetards: 0 })
+  const complet = { ...reste, kitsPetards: 6 }
   for (const compteur of COMPTEURS) expect(relire(JSON.stringify({ ...complet, [compteur]: undefined })), compteur).toEqual({ ...complet, [compteur]: 0 })
 })
 

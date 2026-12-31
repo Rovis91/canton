@@ -85,10 +85,11 @@
   :is(.accueil, .chargement, .plusieurs) .menu .ici .val u { color: var(--encre); }
   .chargement .titre b { width: 330px; font-size: 48px; line-height: 56px; letter-spacing: .04em; word-break: normal; }
   .chargement .titre .zh { font-size: 96px; }
-  /* On ne sait pas combien il reste : un trait d'encre qui va et vient, plein quand c'est prêt. */
-  .attente { overflow: hidden; background: rgb(240 230 202 / .16); }
-  .attente::before { content: ""; position: absolute; inset: 0; background: var(--rouille); transform-origin: left; animation: attente 1.8s ease-in-out infinite alternate; }
-  .attente.finie::before { animation: none; }
+  /* Le coup de brosse du menu, qui s'encre à mesure que les fichiers arrivent ; il ne revient jamais en arrière. */
+  .attente > .brosse { fill: rgb(240 230 202 / .14); }
+  .attente span { position: absolute; inset: 0; clip-path: inset(0 calc(100% - 100% * var(--part, 0)) 0 0); transition: clip-path .7s ease-out; }
+  .attente span .brosse { fill: var(--rouille); }
+  .attente ~ .menu [aria-disabled="true"] .brosse { visibility: hidden; } /* un seul trait à la fois : le bouton prend le sien quand on peut entrer */
   /* Six lignes à l'accueil : un peu plus serrées, au-dessus du cachet. */
   .accueil .menu button { height: 80px; margin-bottom: 5px; }
   :is(.accueil, .chargement) .cachet { left: 1300px; top: 940px; width: 92px; height: 92px; }
@@ -261,6 +262,24 @@
   .message { top: calc(400px * var(--e)); }
   .annonce:empty ~ .message { top: calc(60px * var(--e)); }
   .invite { top: 60%; }
+  /* B : ce qu'on peut poser. */
+  .pieces { position: absolute; left: 50%; bottom: calc(230px * var(--e)); padding: 14px 34px 16px; background: rgb(22 25 26 / .88); color: #f0e6ca; text-align: center; transform: translateX(-50%) scale(max(.62, var(--e))); transform-origin: 50% 100%; clip-path: polygon(0 3%, 1% 40%, .2% 62%, 1.2% 98%, 30% 100%, 64% 98.5%, 99% 100%, 99.8% 70%, 99% 44%, 100% 2%, 70% 1%, 36% 0); }
+  .pieces h2 { font-size: 30px; font-weight: 700; }
+  .pieces h2 .zh { margin-left: 14px; color: #f08a4a; }
+  .pieces ul { display: flex; gap: 14px; margin: 8px 0; padding: 0; list-style: none; }
+  .pieces li { position: relative; display: grid; grid-template-columns: auto auto; place-content: center; align-items: center; column-gap: 14px; width: 270px; height: 150px; }
+  .pieces li .brosse { left: -10px; top: 0; fill: var(--rouille); visibility: hidden; }
+  .pieces li.ici .brosse { visibility: visible; }
+  .pieces li > :not(.brosse) { position: relative; }
+  .pieces li > svg:not(.brosse) { justify-self: end; width: 58px; height: 58px; }
+  .pieces li b { justify-self: start; font-size: 46px; }
+  .pieces li :is(strong, small) { grid-column: 1 / 3; }
+  .pieces li strong { font-size: 26px; }
+  .pieces li strong::first-letter { text-transform: uppercase; }
+  .pieces li small { font-size: 20px; }
+  .pieces li.rien > :is(svg, b, strong) { opacity: .5; }
+  .pieces p { font-size: 24px; color: #f7b27e; }
+  .pieces:not([hidden]) ~ .invite { top: 40%; }
   /* Le village flottant : ce que dit le compagnon, ce qu'il lui reste, et le crabe. */
   .parole { top: auto; bottom: 23%; width: max-content; max-width: calc(1330px * var(--e)); font-family: "Canton main", "Microsoft JhengHei", "PingFang TC", "Noto Sans CJK TC", sans-serif; font-size: calc(35px * var(--e)); }
   .jauge { height: 16px; border: 3px solid #f0e6ca; background: rgb(22 25 26 / .7); }
@@ -309,5 +328,4 @@
 @media (prefers-reduced-motion: reduce) {
   .interface .annonce .use { animation-timing-function: step-end; }
 }
-@keyframes attente { from { transform: scaleX(.05); } to { transform: scaleX(.95); } }
 @keyframes alarme { to { filter: brightness(1.55); } }

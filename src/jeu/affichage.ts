@@ -50,10 +50,9 @@ const TEINTE_BARRICADE = 0x8a6a3f
 // Les cassables : une forme et une teinte par sorte, aucune orange (le joueur ne les pose pas). Le bidon est rouge sombre.
 const TEINTES_CASSABLES: Record<SorteDeCassable, number> = { cloison: 0xe6dcc0, palissade: 0x5b4630, tas: 0xb08d57 }
 const TEINTE_BIDON = 0x8f1d1d
-/** Ce que le joueur pose, tant qu'aucun modèle ne le remplace : sa forme (le mur plein est un bloc, sans jour entre les planches), et la part de l'image qui le remplacera. */
+/** Ce que le joueur pose, tant qu'aucun modèle ne le remplace : sa forme, et la part de l'image qui le remplacera. */
 const A_POSER: Record<SorteDeKit, { forme: 'planches' | 'bloc' | 'tourelle'; part: Part }> = {
   barricade: { forme: 'planches', part: 'barricades' },
-  mur: { forme: 'bloc', part: 'barricades' },
   tourelle: { forme: 'tourelle', part: 'tourelles' },
   mine: { forme: 'bloc', part: 'mines' },
   barbele: { forme: 'bloc', part: 'barbeles' },
