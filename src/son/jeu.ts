@@ -6,7 +6,8 @@ import type { NomArme } from '../partie/arme.ts'
 import { distanceAuRayon, distanceAuVolume, endroit, type Decor, type Pave, type Volume } from '../partie/decor.ts'
 import type { EtatEnnemi } from '../partie/ennemis.ts'
 import { PAS } from '../partie/pas.ts'
-import type { Etat } from '../partie/partie.ts'
+import type { CoupDuCrabe } from '../partie/lagune.ts'
+import type { Etat, Evenement } from '../partie/partie.ts'
 import { EVEIL } from '../partie/revenants.ts'
 import { bruitDePas, foulee, PAS as FOULEES, type Endroit, type Position, type Sol } from './acoustique.ts'
 import { type Choix, type NomSon } from './banque.ts'
@@ -55,13 +56,43 @@ const DESCENTE = 3.5
 /** Secondes entre le dernier ennemi et le gong de la victoire : son râle finit, le vent reste seul, et le gong ouvre l'écran de fin (S19). */
 const SILENCE = 3
 
-const matiere = (la: Endroit & { niveau?: number }): Sol => (la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
+/** Tout le village flottant est de planches ; tombé dedans, on patauge. */
+const matiere = (la: Endroit & { niveau?: number }, village = false): Sol => (village || la.nature === 'pont' || (la.niveau ?? 0) > 1 ? 'bois' : 'pierre')
 
 /** Un haut-parleur du quartier : le bout de son pavillon, et de quoi le placer dans le moteur. */
 export interface Pavillon {
   point: readonly [x: number, y: number, z: number]
   placer: ReturnType<Moteur['pavillon']>
 }
+
+/**
+ * Les bruits du village flottant (#121), tirés de la banque : l'eau est celle de la grenade qui y tombe, le crabe a la voix d'une goule très ralentie et le bruit de tout ce qui
+ * casse. `dans`, `vitesse` et `plus` : quand, à quelle allure, et de combien plus fort (dB).
+ */
+// shortcut: pas un fichier de plus ; de vrais enregistrements d'eau et de carapace si le porteur ne les reconnaît pas.
+type Bruit = readonly [NomSon, { vitesse?: number; plus?: number; dans?: number }]
+const EAU_QUI_SAUTE: Bruit[] = [['grenade-plouf', { vitesse: 0.75, plus: 4 }]]
+const GERBE: Bruit[] = [['grenade-plouf', { vitesse: 0.4, plus: 14 }], ['grenade-plouf', { vitesse: 0.55, plus: 10, dans: 0.25 }]]
+const DU_CRABE: Partial<Record<Extract<Evenement, { type: 'crabe' }>['etape'], Bruit[]>> = {
+  bulles: [['pas-eau', { vitesse: 0.5, plus: 22 }], ['pas-eau', { vitesse: 0.6, plus: 20, dans: 0.4 }], ['bidon-explosion', { vitesse: 0.3, plus: -4 }]],
+  sort: [...GERBE, ['goule-attaque', { vitesse: 0.38, plus: 12, dans: 0.3 }], ['barricade-casse', { vitesse: 0.55, plus: 6 }]],
+  plonge: GERBE,
+  // Ses pinces grincent, puis claquent : c'est ce qui prévient.
+  signal: [['rare-grincement', { vitesse: 1.5, plus: 14 }], ['plomb-coup', { vitesse: 0.5, plus: 8, dans: 0.35 }]],
+  carapace: [['plomb-coup', { vitesse: 1.35 }]],
+  touche: [['goule-touchee', { vitesse: 0.6, plus: 6 }]],
+  ficelle: [['filet-lance', { vitesse: 1.6, plus: 8 }], ['goule-alerte', { vitesse: 0.42, plus: 12, dans: 0.15 }]],
+  travee: [['barricade-casse', { vitesse: 0.6, plus: 10 }], ['barricade-casse', { vitesse: 0.75, plus: 8, dans: 0.3 }], ...GERBE],
+  mort: [['goule-mort', { vitesse: 0.35, plus: 16 }], ['barricade-casse', { vitesse: 0.5, plus: 8, dans: 0.8 }], ['grenade-plouf', { vitesse: 0.35, plus: 16, dans: 1.4 }]],
+}
+const COUP_DU_CRABE: Record<CoupDuCrabe, Bruit[]> = {
+  pince: [['barricade-casse', { vitesse: 0.8, plus: 6 }], ['plomb-tombe', { vitesse: 0.7, plus: 4 }]],
+  balayage: [['geste', { vitesse: 0.5, plus: 20 }], ['barricade-coup', { vitesse: 0.6, plus: 8, dans: 0.1 }]],
+  masse: [['bidon-explosion', { vitesse: 0.6, plus: -4 }], ['barricade-casse', { vitesse: 0.6, plus: 6 }]],
+  ecume: [['filet-lance', { vitesse: 0.7, plus: 6 }]],
+  travee: [],
+}
+const DU_BATEAU = { cloche: [['vague-debut', { vitesse: 2.1, plus: -8 }], ['vague-debut', { vitesse: 2.1, plus: -9, dans: 0.9 }]], amarre: [['barricade-coup', { vitesse: 0.6, plus: 4 }], ['panier-descend', { dans: 0.3 }]], part: [['panier-monte', {}]] } satisfies Record<string, Bruit[]>
 
 /** Suit une partie, puis la suivante : il suffit de lui donner son état, avec les événements des pas joués depuis la fois d'avant. */
 export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavillon[] = []) {
@@ -168,7 +199,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
 
       // Le joueur : ses pas, et ses pieds qui retombent.
       const metres = Math.hypot(x - joueur.x, z - joueur.z)
-      const sol = matiere(ici)
+      const sol = etat.lagune?.dansLEau ? 'eau' : matiere(ici, !!decor.lagune)
       /** Une image lente couvre plusieurs pas de la partie. */
       const auPlus = SAUT * Math.max(1, etat.pas - dernier)
       const allure = metres / ((etat.pas - dernier) * PAS || Infinity)
@@ -217,6 +248,22 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       if (gagnee) moteur.jouer('victoire', { dans: SILENCE })
       else if (etat.evenements.some((e) => e.type === 'prime')) panierEnBas = etat.pas + DESCENTE / PAS
       for (const e of etat.evenements) {
+        const bruire = (bruits: readonly Bruit[], [px, py, pz]: readonly [number, number, number]) => {
+          const la = depuis(px, py - 1, pz)
+          for (const [nom, lecture] of bruits) moteur.jouer(nom, { ...la, ...lecture })
+        }
+        if (e.type === 'eau') {
+          if (e.etape === 'froid') { if (!meurt) moteur.jouer('joueur-touche', { plus: -6 }) } else moteur.jouer('grenade-plouf', { vitesse: e.etape === 'entre' ? 0.7 : 1.1, plus: e.etape === 'entre' ? 6 : 0 })
+        } else if (e.type === 'surgit' || e.type === 'plonge') bruire(EAU_QUI_SAUTE, e.point)
+        else if (e.type === 'bulles') bruire([['pas-eau', { vitesse: 0.7, plus: 14 }], ['pas-eau', { vitesse: 0.8, plus: 14, dans: 0.35 }]], e.point)
+        else if (e.type === 'tirAllie') bruire([['tir-chasse', { vitesse: 1.25, plus: e.auteur === 'compagnon' ? -6 : -2 }]], e.de)
+        else if (e.type === 'crabe') bruire(e.etape === 'coup' ? COUP_DU_CRABE[e.sorte!] : DU_CRABE[e.etape] ?? [], e.point)
+        else if (e.type === 'bateau') bruire(DU_BATEAU[e.etape], [etat.lagune!.bateau.x, 1.5, etat.lagune!.bateau.z])
+        else if (e.type === 'parole') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
+        else if (e.type === 'compagnon' && (e.etape === 'touche' || e.etape === 'aTerre' || e.etape === 'mort')) {
+          const c = etat.lagune!.compagnon
+          bruire([['joueur-touche', { vitesse: 0.9, plus: 2 }], ...(e.etape === 'touche' ? [] : [['chute-corps', { dans: 0.3 }] as const])], [c.x, c.pieds + 1, c.z])
+        }
         if (e.type === 'cocktail') {
           // Le chiffon prend dans la main, le geste, puis le verre et l'essence.
           if (e.etape === 'allume') moteur.jouer('bidon-meche', { vitesse: 2.5, plus: -6 }) // une allumette
@@ -336,7 +383,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           moteur.jouer('livraison-prise', { plus: -4, vitesse: 1.15, dans: 0.35 })
         }
         else if (e.type === 'rature' || (e.type === 'achat' && e.point === 'panier')) moteur.jouer('papier-crayon')
-        else if (e.type === 'achat' && e.point === 'atelier') moteur.jouer('livraison-prise', { vitesse: 0.8 })
+        else if (e.type === 'achat' && (e.point === 'atelier' || e.point === 'ravitailleur')) moteur.jouer('livraison-prise', { vitesse: 0.8 })
         else if (e.type === 'refus') moteur.jouer('achat-refuse')
         // Celui qui attend déjà sous la grue : le panier descend d'abord.
         else if (e.type === 'livraison') moteur.jouer('livraison-prise', { dans: Math.max(0, (panierEnBas - etat.pas) * PAS) })
@@ -436,7 +483,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         if (ennemi.vie < suivi.avant.vie) moteur.jouer(frappes.has(ennemi.id) ? 'mailloche-goule' : 'goule-touchee', lecture)
         const auMur = ennemi.passage === 'grimpe'
         const fait = Math.hypot(ennemi.x - suivi.avant.x, ennemi.z - suivi.avant.z, auMur ? ennemi.pieds - suivi.avant.pieds : 0)
-        if (fait > 0 && fait < auPlus && (loin < PAS_AU_PLUS || ennemi.type === 'boss')) suivi.marcher(fait, auMur ? 'pierre' : matiere(la.endroit), auMur ? { ...sienne, plus: AU_MUR } : ennemi.type === 'boss' ? la : sienne)
+        if (fait > 0 && fait < auPlus && (loin < PAS_AU_PLUS || ennemi.type === 'boss')) suivi.marcher(fait, auMur ? 'pierre' : matiere(la.endroit, !!decor.lagune), auMur ? { ...sienne, plus: AU_MUR } : ennemi.type === 'boss' ? la : sienne)
         suivi.avant = ennemi
       }
       ennemis = vus
@@ -456,8 +503,9 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       // Les haut-parleurs se taisent aussi dans le silence de la victoire.
       for (const { point: [hx, hy, hz], placer } of pavillons) placer(etat.victoire ? undefined : depuis(hx, hy - 1, hz))
 
-      // L'eau : une seule voix, au bord le plus proche.
-      if (eaux.length) {
+      // L'eau : une seule voix, au bord le plus proche. Au village, elle est partout sous les planches.
+      if (decor.lagune) eau ??= moteur.jouer('fond-eau', { boucle: true, plus: -4 })
+      else if (eaux.length) {
         const bords = eaux.map(({ centre, taille }) => {
           const [bx, bz] = ([0, 2] as const).map((axe) => Math.min(Math.max(axe ? z : x, centre[axe] - taille[axe] / 2), centre[axe] + taille[axe] / 2)) as [number, number]
           return { x: bx, y: centre[1] + taille[1] / 2, z: bz }

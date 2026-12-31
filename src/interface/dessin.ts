@@ -89,6 +89,9 @@ export const FERRAILLE = signe(52, `<path d="M17 6H47L62 32L47 58H17L2 32Z"/><ci
 export const POUDRE = signe(52, `<path d="M14 5H50Q60 32 50 59H14Q4 32 14 5Z"/><path d="M11 16H53M9 26H55M9 40H55M11 50H53" fill="none" stroke-width="4"/><circle cx="32" cy="33" r="5" fill="${ENCRE}"/>`)
 /** Du fil, sans rien à remplir : le même tracé deux fois, l'encre dessous, le crème dessus. */
 const fil = (trait: string, large: number) => `<path d="M5 58L20 12M20 58L5 12M44 58L59 12M59 58L44 12M4 24Q18 14 32 24T60 24M4 46Q18 36 32 46T60 46M25 12V28M39 18V34M25 34V50M39 40V56" fill="none" stroke="${trait}" stroke-width="${large}"/>`
+/** Le chapeau de paille du compagnon ; une corde nouée du crabe. */
+export const CHAPEAU = signe(62, '<path d="M32 10L61 43Q32 56 3 43Z"/><path d="M32 10L22 48M32 10L42 48M15 30Q32 37 49 30M9 37Q32 46 55 37" fill="none"/>')
+export const CORDE = signe(40, '<path d="M4 26H24V38H4ZM40 26H60V38H40Z"/><path d="M32 18Q46 18 46 32Q46 46 32 46Q18 46 18 32Q18 18 32 18Z"/><path d="M24 24L40 40M24 32L34 42M32 22L42 32" fill="none"/>')
 export const BARBELES = signe(62, fil(ENCRE, 9) + fil(CREME, 4.5))
 export const MUR = signe(62, '<path d="M5 9L16 5L27 8L38 4L49 7L59 5V60H5Z"/><path d="M16 5V60M27 8V60M38 4V60M49 7V60" fill="none"/><path d="M2 18H62V26H2ZM2 42H62V50H2Z"/>')
 

@@ -163,3 +163,26 @@ small {
   border-radius: 3px;
   background: rgb(20 24 23 / 75%);
 }
+
+/* Les repères du village flottant : une enseigne sur ce qui compte, au bord de l'image si l'on ne regarde pas vers elle. */
+#reperes { position: fixed; inset: 0; pointer-events: none; }
+#reperes p { position: absolute; left: 0; top: 0; margin: 0; display: grid; justify-items: center; gap: 2px; color: #f0e6ca; font: 600 max(13px, 1.7vh) "Canton titre", serif; text-shadow: 0 1px 4px #000, 0 0 2px #000; white-space: nowrap; }
+#reperes p[hidden] { display: none; }
+#reperes i { display: grid; place-items: center; width: 4.4vh; height: 4.4vh; background: #a8391a; border: 2px solid #f0e6ca; font: 2.8vh "Canton chinois", serif; rotate: 45deg; }
+#reperes i > * { rotate: -45deg; font-style: normal; }
+#reperes .compagnon i { background: #d2691e; }
+#reperes span { margin-top: 1vh; }
+
+/* L'œil dans la lunette du fusil de précision : le tube tout autour, ses fils et leurs repères. */
+#lunette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(#0c0d0e, #0c0d0e) 50% 50% / 1.5px 76vh no-repeat,
+    linear-gradient(#0c0d0e, #0c0d0e) 50% 50% / 76vh 1.5px no-repeat,
+    linear-gradient(#0c0d0e, #0c0d0e) calc(50% - 29vh) 50% / 18vh 5px no-repeat,
+    linear-gradient(#0c0d0e, #0c0d0e) calc(50% + 29vh) 50% / 18vh 5px no-repeat,
+    linear-gradient(#0c0d0e, #0c0d0e) 50% calc(50% + 29vh) / 5px 18vh no-repeat,
+    radial-gradient(circle at 50% 50%, transparent 34vh, rgb(8 9 10 / 55%) 37.4vh, #08090a 38vh, #17191b 40vh, #050606 41vh);
+}

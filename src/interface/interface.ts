@@ -4,12 +4,13 @@
 import { MATERIAUX } from '../partie/decor.ts'
 import { TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
+import { COMPAGNON } from '../partie/lagune.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
-import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
+import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PAROLES, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
 const images = import.meta.glob<string>('./images/*.avif', { eager: true, query: '?url', import: 'default' })
 const url = (nom: string) => images[`./images/${nom}.avif`]!
@@ -98,6 +99,9 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <div class="coin droit"><div class="use"><div class="miroir">${brosse(548, 184, 47)}</div><span class="p balles" style="left:98px;top:20px"></span><b class="p" role="img" data-c="chargeur" style="right:32px;top:36px;font-size:88px;line-height:112px"></b></div></div>
       <p class="points" role="img"></p>
       <div class="annonce" aria-live="assertive"></div>
+      <div class="crabe" role="img" hidden><b></b><div class="jauge"><i></i></div><p></p></div>
+      <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div></div></div>
+      <p class="phrase parole" role="status"></p>
       <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
     <div class="ouverture" role="status" hidden><p></p>${zh('你被選為敲鑼人')}<small>Clic ou Espace : passer</small></div>
@@ -150,7 +154,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <h1 class="p use" style="${boite(1300, 300, 540, 110)}">${prise.niveau.phrase}</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
     pause: () => composer(`${lieu('lieu-grue', 'height:100%;opacity:.8')}`, img('gravure-sonneur-dos', 80, 110, 1180), enseigne('暫停', 'PAUSE') + panneau(1062, 260, 640, 560, 0.7, menuVide(66, 76, 508))),
     fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, bilan.victoire ? `${tombee('gravure-brute', 1060, 640, 640)}${tombee('gravure-goule-traine', 420, 700, 520)}${img('gravure-sonneur', -60, 60, 1330)}` : `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
-      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${fins[prise.niveau.numero][bilan.victoire ? 0 : 1]}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>${prise.niveau.vague} ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span>${bilan.emporte ? `<span class="main">${bilan.emporte}</span>` : ''}</p>${menuVide(66, 372, 508)}`)),
+      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${fins[prise.niveau.numero][bilan.victoire ? 0 : 1]}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>${prise.niveau.vague} ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span>${bilan.emporte ? `<span class="main">${bilan.emporte}</span>` : ''}</p>${menuVide(66, bilan.emporte ? 392 : 372, 508)}`)),
     reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
@@ -262,7 +266,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   // ---- La commande ----
   let etat: Etat | null = null
   /** La commande ouverte, ou l'atelier : la ligne choisie, et ce que la partie vient d'en dire. */
-  let commande: { choisie: number; avis: string; atelier: boolean } | null = null
+  let commande: { choisie: number; avis: string; atelier: boolean; bateau?: boolean } | null = null
   let file: Demande[] = []
   let ecrite = ''
   const lignesDuTicket = (articles: Pick<Ligne, 'nom' | 'inscrits' | 'somme'>[]) => articles.filter((a) => a.inscrits).map((a) => `<li><span>${NOMS[a.nom]}${a.inscrits > 1 ? ` × ${a.inscrits}` : ''}</span><b>${nombre(a.somme)}</b></li>`)
@@ -288,18 +292,18 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     scene.querySelector('.avis')!.textContent = avis
     scene.querySelector('.lu')!.textContent = dire(liste.articles[choisie]!)
   }
-  function ouvrirCommande() {
-    commande = { choisie: 0, avis: '', atelier: false }
+  function ouvrirCommande(bateau: boolean) {
+    commande = { choisie: 0, avis: '', atelier: false, bateau }
     prise.tenirLaSouris(false)
     ecrite = ''
     scene.hidden = false
     scene.className = 'scene commande'
     scene.innerHTML = `<div class="p voile"></div><div class="p cote milieu">${feuille(110, 14, 1040, 1052, -0.6, `<div class="p imprime" style="${boite(64, 46, 912, 962)}"><u style="top:109px"></u></div>
-      <div class="p encre use rouge" style="${boite(64, 58, 470, 90, 'text-align:center')}">${zh('訂貨單', 'font-size:76px;letter-spacing:12px')}</div><h2 class="p main encre use" style="left:600px;top:66px;transform:rotate(-2deg)">Commande</h2>
+      <div class="p encre use rouge" style="${boite(64, 58, 470, 90, 'text-align:center')}">${zh('訂貨單', 'font-size:76px;letter-spacing:12px')}</div><h2 class="p main encre use" style="left:600px;top:66px;transform:rotate(-2deg)">${bateau ? 'Le bateau' : 'Commande'}</h2>
       <div class="p liste encre use" style="${boite(69, 160, 902, 848)}"><ol></ol></div><svg class="p tour encre" style="left:50px;top:160px" width="940" height="56" fill="none" stroke="var(--rouille)" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M70 3C260 -2 700 -2 880 2C936 6 934 49 886 54C700 58 240 58 50 55C-4 50 2 8 110 1"/></svg>`, 'main')}
-      ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>Total ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
-      <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p"><kbd>Espace</kbd>Mettre au panier</b></div>
-      <p class="p aide"><kbd>Clic gauche</kbd> cocher <kbd>Clic droit</kbd> enlever<br><kbd>Échap</kbd> refermer</p><p class="lu" role="status"></p></div>`
+      ${feuille(1236, 44, 560, 800, 1.5, `<div class="p imprime" style="${boite(48, 44, 464, 700)}"></div><div class="p cachet">${SCEAU}</div><div class="p main ticket encre use" style="${boite(74, 62, 412, 700)}"><h3>${zh('賬單', 'font-size:52px;margin-right:22px')}Le compte</h3><ul></ul>${trait('M4 8C130 2 280 12 408 5', 14)}<p class="total"><span>${bateau ? 'Prix' : 'Total'} ${zh('合計')}</span><span></span></p>${trait('M4 6C150 12 280 1 408 6M30 15C160 19 290 10 400 15', 20)}<p class="reste"><span>En poche ${zh('現有')}</span><span></span></p><p class="reste"><span>Il restera ${zh('剩餘')}</span><span></span></p><p class="avis" role="status"></p></div>`)}
+      <div class="p envoyer use" style="${boite(1250, 866, 540, 116)}">${brosse(540, 116, 66)}<b class="p"><kbd>Espace</kbd>${bateau ? 'Acheter' : 'Mettre au panier'}</b></div>
+      <p class="p aide">${bateau ? '<kbd>Clic gauche</kbd> acheter, tout de suite sur toi' : '<kbd>Clic gauche</kbd> cocher <kbd>Clic droit</kbd> enlever'}<br><kbd>Échap</kbd> refermer</p><p class="lu" role="status"></p></div>`
   }
   /** `rendre` : la partie continue et reprend la souris ; faux quand un menu prend la place. */
   function fermerCommande(rendre = true) {
@@ -314,7 +318,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   function ecrireCommande({ liste, argent, panier }: Etat) {
     if (!commande || !liste) return
-    const avis = commande.avis || (liste.reste < 0 ? `Il te manque ${nombre(-liste.reste)} : enlève des articles` : panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
+    const { bateau } = commande
+    const avis = commande.avis || (bateau ? '' : liste.reste < 0 ? `Il te manque ${nombre(-liste.reste)} : enlève des articles` : panier.enRoute.length && !panier.ticket.length ? 'Commande partie. Elle redescendra après la vague.' : '')
     const cle = JSON.stringify([liste, argent, avis, panier.enRoute, commande.choisie])
     if (cle === ecrite) return
     ecrite = cle
@@ -333,16 +338,18 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const ici = ol.querySelector<HTMLElement>('.ici')!
     scene.querySelector<HTMLElement>('.tour')!.style.transform = `translateY(${ici.offsetTop + (ici.offsetHeight - 42) / 2}px)`
     const inscrits = lignesDuTicket(liste.articles)
-    scene.querySelector('.ticket ul')!.innerHTML = inscrits.join('') || '<li>Rien d’inscrit</li>'
+    scene.querySelector('.ticket ul')!.innerHTML = inscrits.join('') || (bateau ? `<li>${NOMS[liste.articles[choisie]!.nom]}</li>` : '<li>Rien d’inscrit</li>')
     scene.querySelector('.ticket')!.classList.toggle('long', inscrits.length > 5)
     const [total, poche, solde] = scene.querySelectorAll('.ticket p > span:last-child')
-    const { nom, prix, inscrits: portes } = liste.articles[choisie]!
-    total!.textContent = nombre(liste.total)
+    const { nom, prix, inscrits: portes, etat: dispo } = liste.articles[choisie]!
+    // Au bateau, le compte est celui de la ligne choisie.
+    const [somme, restera] = bateau ? [prix, argent - prix] : [liste.total, liste.reste]
+    total!.textContent = nombre(somme)
     poche!.textContent = nombre(argent)
-    solde!.textContent = nombre(liste.reste)
+    solde!.textContent = nombre(restera)
     scene.querySelector('.avis')!.textContent = avis
     scene.querySelector('.lu')!.textContent = `${NOMS[nom]}, ${prix}${portes ? `, ${portes} sur le ticket` : ''}`
-    scene.querySelector('.envoyer')!.classList.toggle('pret', liste.total > 0 && liste.reste >= 0)
+    scene.querySelector('.envoyer')!.classList.toggle('pret', bateau ? dispo === 'disponible' : liste.total > 0 && liste.reste >= 0)
   }
   function faire(quoi: Geste) {
     if (!commande || !etat?.liste) return
@@ -382,11 +389,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       return
     }
     // Un tas à portée passe avant : l'appui le ramasse.
-    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || (etat?.liste?.point !== 'panier' && etat?.liste?.point !== 'atelier')) return
+    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || !etat?.liste || !['panier', 'atelier', 'ravitailleur'].includes(etat.liste.point)) return
     e.stopImmediatePropagation()
     e.preventDefault()
     if (etat.liste.point === 'atelier') ouvrirAtelier()
-    else ouvrirCommande()
+    else ouvrirCommande(etat.liste.point === 'ravitailleur')
   }, true)
   const sourisDeLaCommande = (e: Event) => {
     if (!commande) return
@@ -478,6 +485,42 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     })
   }
 
+  // ---- Le village flottant ----
+  let parole = { texte: '', fin: 0 }
+  /** Ce qu'il y a à faire, quand rien d'autre ne s'écrit. */
+  function auVillage({ lagune, moment, vague, victoire, sortie }: Etat) {
+    if (victoire) return sortie ? 'Le bateau t’attend au chantier : embarque !' : 'Tu as tenu. Un bateau vient te chercher.'
+    if (lagune!.dansLEau) return 'L’eau est glacée : remonte par une échelle orange'
+    if (lagune!.compagnon.etape === 'encercle') return 'Sauve l’homme encerclé'
+    return moment === 'intermede' && vague === 0 ? 'Prépare-toi : le premier assaut arrive' : ''
+  }
+  const jauge10 = (part: number) => `${Math.round(Math.max(0, part) * 100)}%`
+  function dessinerLagune({ lagune, pas }: Etat) {
+    phrase('parole', pas < parole.fin && pas >= parole.fin - 60 * 4 ? parole.texte : '')
+    const c = lagune?.compagnon
+    siChange('compagnon', c ? `${c.etape} ${jauge10(c.vie)} ${Math.ceil(c.reste)} ${jauge10(c.geste)}` : '', () => {
+      const bloc = $('.compagnon')
+      bloc.hidden = !c || c.etape === 'encercle'
+      if (!c) return
+      const dit = { encercle: '', suit: 'Compagnon', aTerre: c.geste > 0 ? 'Tu le relèves…' : `À terre : ${Math.ceil(c.reste)} s`, mort: 'Mort' }[c.etape]
+      bloc.className = `compagnon ${c.etape}`
+      bloc.setAttribute('aria-label', dit)
+      bloc.querySelector('b')!.textContent = dit
+      bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(c.etape === 'aTerre' ? c.geste || c.reste / COMPAGNON.aTerre : c.vie)
+    })
+    const crabe = lagune?.crabe && lagune.crabe.etape !== 'mort' ? lagune.crabe : null
+    siChange('crabe', crabe ? `${jauge10(crabe.vie)} ${crabe.ficelles.map(jauge10)}` : '', () => {
+      const bloc = $('.crabe')
+      bloc.hidden = !crabe
+      if (!crabe) return
+      const cordes = crabe.ficelles.filter((f) => f > 0).length
+      bloc.setAttribute('aria-label', `Le crabe ficelé : ${jauge10(crabe.vie)}, ${cordes} cordes`)
+      bloc.querySelector('b')!.textContent = 'Le crabe ficelé'
+      bloc.querySelector<HTMLElement>('i')!.style.width = jauge10(crabe.vie)
+      bloc.querySelector('p')!.innerHTML = cordes ? crabe.ficelles.map((f) => `<span style="opacity:${f > 0 ? 0.45 + 0.55 * f : 0.12}">${CORDE}</span>`).join('') + '<small>coupe ses cordes</small>' : '<small>son ventre est nu : tire dedans</small>'
+    })
+  }
+
   return {
     menu(nom, fin) {
       if (nom === racine) return
@@ -510,18 +553,21 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (!joue) return
       dessinerJeu(etat)
       const { moment, vague, panier, liste } = etat
-      const repos = moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
+      dessinerLagune(etat)
+      const { lagune } = etat
+      const repos = lagune ? auVillage(etat) : moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)
       // Ce qu'on tient ou ce qu'on vise passe avant la commande.
-      phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : ''))
+      phrase('invite', commande ? '' : invite || (liste?.point === 'panier' ? 'E : écrire ta commande' : liste?.point === 'atelier' ? 'E : fabriquer' : liste?.point === 'ravitailleur' ? 'E : acheter au bateau' : ''))
     },
-    evenement(evenement, { liste }) {
+    evenement(evenement, { liste, pas }) {
       if (evenement.type === 'vague') {
         const annonce = $('.annonce')
         annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="${prise.niveau.vague} ${evenement.numero}${surCombien()}">${evenement.numero}<small>${surCombien()}</small></b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
       }
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
-      if (evenement.type === 'achat' && evenement.point === 'atelier' && commande) commande.avis = `${NOMS[evenement.article]} : c’est fait, tu l’as sur toi`
+      if (evenement.type === 'achat' && evenement.point !== 'panier' && commande) commande.avis = `${NOMS[evenement.article]} : c’est fait, tu l’as sur toi`
+      if (evenement.type === 'parole') parole = { texte: `— ${PAROLES[evenement.phrase]}`, fin: pas + 60 * 3.5 }
       // Payée, elle part : le papier se referme.
       if (evenement.type === 'commande') fermerCommande()
     },

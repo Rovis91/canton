@@ -18,6 +18,7 @@
     "balayage": "node outils/balayage.ts",
     "carte": "node outils/carte.ts",
     "essai": "node outils/tour.mjs node outils/essais/interface.mjs",
+    "essai:passage": "node outils/tour.mjs node outils/essais/passage.mjs",
     "photo": "node outils/tour.mjs node outils/essais/photo.mjs",
     "journal": "node outils/journal.ts",
     "libre": "node outils/libre.mjs",

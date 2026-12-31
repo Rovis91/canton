@@ -20,6 +20,7 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
+import { creerReperes, reperes } from './reperes.ts'
 import { adresseDe, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
 
@@ -223,7 +224,7 @@ function afficherMenu() {
       emporte = 'Tout ce que tu portes te suit.'
     } else if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') {
       gagnerLeFusil(stockage)
-      emporte = 'Ton compagnon est vivant : il te laisse son fusil de précision.'
+      emporte = 'Tu emportes son fusil de précision.'
     }
   }
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
@@ -371,8 +372,11 @@ document.addEventListener('wheel', (e) => {
 // Ctrl et W ferment l'onglet, sans qu'une page puisse l'empêcher : en jeu, le navigateur demande d'abord.
 addEventListener('beforeunload', (e) => { if (enJeu) e.preventDefault() })
 addEventListener('keyup', (e) => tenues.delete(e.code))
+/** Dans la lunette, l'image est grossie d'autant : la souris y va moins vite, pour viser aussi juste. */
+const DANS_LA_LUNETTE = 0.35
+const dansLaLunette = () => partie.etat.arme.vise && partie.etat.arme.portees[partie.etat.arme.enMain]?.nom === 'precision'
 document.addEventListener('mousemove', (e) => {
-  if (enJeu && mort === null) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite)
+  if (enJeu && mort === null) vue = tourner(vue, e.movementX, e.movementY, reglages.sensibilite * (dansLaLunette() ? DANS_LA_LUNETTE : 1))
   if (ouverture) vue = { lacet: borner(vue.lacet, VUE_DU_DEPART.lacet), tangage: borner(vue.tangage, 0) }
 })
 // Clic gauche : tirer. Clic droit tenu : viser. En jeu, ni menu du clic droit ni boutons latéraux (page précédente).
@@ -451,6 +455,7 @@ document.addEventListener('visibilitychange', () => {
 })
 
 const marques = creerMarques(element('marques'))
+const montrerLesReperes = creerReperes(element('reperes'))
 const DANS_LA_CAISSE = { munitions: 'les munitions', grenades: 'la grenade', soins: 'les soins', mine: 'la mine' }
 /** Devant une caisse scellée : la touche pour l'ouvrir, puis pour prendre, ou ce qui y reste faute de place. */
 function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades }: typeof partie.etat) {
@@ -485,7 +490,9 @@ function afficherEtat(etat = partie.etat) {
   marques.dessiner(marques.lister(etat, vue.lacet))
   element('mailles').style.opacity = etat.entrave > 0 && !finie ? '0.8' : '0'
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
-  element('viseur').hidden = !joue || ihm.ouverte
+  element('viseur').hidden = !joue || ihm.ouverte || !element('lunette').hidden
+  element('reperes').hidden = !joue || ihm.ouverte
+  if (decor.lagune) montrerLesReperes(reperes(etat, decor.lagune), affichage.camera, etat.joueur)
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
   const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
@@ -500,13 +507,24 @@ function afficherEtat(etat = partie.etat) {
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: phrase }, joue)
 }
 
+/** Secondes. */
+const SORTIE_DU_TUNNEL = 2.5
+/** Vers la fin du premier niveau, les fichiers du second se téléchargent d'avance : « Continuer » n'attend pas. */
+const DU_VILLAGE = import.meta.glob<string>(['../objets/modeles/village*.{glb,webp}', '../goules/modeles/goule-{aquatique,compagnon}*.{glb,webp}'], { eager: true, query: '?url', import: 'default' })
+let village: Promise<unknown> | null = null
+// Un échec ne coûte rien : le second niveau les redemandera.
+const preparerLeVillage = () => (village ??= Promise.allSettled(Object.values(DU_VILLAGE).map((url) => fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()))))
+
 const horloge = new Timer()
 horloge.connect(document)
 function image(instant: number) {
   horloge.update(instant)
   /** Secondes depuis l'image d'avant, bornées comme la partie : après un gel, les modules n'avancent pas plus qu'elle. */
   const delta = Math.min(horloge.getDelta(), 0.1)
-  affichage.montrerArme(mesure !== null || (mort === null && ouverture === null && enPose === null && !affichage.coupEnCours()))
+  // L'image grossie à moitié, l'œil est collé à la lunette : on ne voit plus l'arme, mais dedans.
+  const oeilleton = enJeu && !mesure && mort === null && dansLaLunette() && affichage.camera.fov < 40
+  element('lunette').hidden = !oeilleton
+  affichage.montrerArme(mesure !== null || (!oeilleton && mort === null && ouverture === null && enPose === null && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
   if (mesure) {
     // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
@@ -606,8 +624,13 @@ function image(instant: number) {
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'seisme') affichage.trembler()
         if (evenement.type === 'corpsACorps') affichage.cogner()
-        if (evenement.type === 'prime') message = { texte: `Vague finie — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'prime') message = { texte: `${niveau.numero === 2 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'vague' && niveau.numero === 1 && evenement.numero >= 10) preparerLeVillage()
+        if (evenement.type === 'bateau' && evenement.etape === 'cloche' && !partie.etat.victoire) message = { texte: `Une cloche : le bateau vient à quai, devant ${decor.lagune!.escales.find((e) => e.nom === evenement.escale)!.lieu}`, fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
+        if (evenement.type === 'bateau' && evenement.etape === 'part') message = { texte: 'Le bateau repart', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'compagnon' && evenement.etape === 'secouru') message = { texte: 'Il se bat avec toi. S’il finit vivant, tu gagnes son fusil', fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
+        if (evenement.type === 'compagnon' && evenement.etape === 'mort') message = { texte: 'Ton compagnon est mort', fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
         if (evenement.type === 'livraison') message = { texte: `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'passage' && evenement.etape === 'fait' && evenement.sorte === 'passage') message = { texte: `${PASSAGES[evenement.nom]} : refait`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'pistolet') message = { texte: evenement.nom === 'paire' ? 'Un pistolet dans chaque main' : 'Pistolet pris', fin: partie.etat.pas + PAS_DE_MESSAGE }
@@ -628,7 +651,7 @@ function image(instant: number) {
       }
       if (partie.etat.grappin?.etape === 'tient') message = { texte: `Le boss te tire à lui : fais-lui lâcher prise (${Math.ceil(partie.etat.grappin.reste * 100)} %)`, fin: partie.etat.pas + 1 }
       // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
-      if (partie.etat.victoire) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
+      if (partie.etat.victoire && niveau.numero === 1) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
     }
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue, pas pendant la chute du joueur.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
@@ -664,9 +687,11 @@ function image(instant: number) {
   // Pendant la chute, les goules finissent leur geste ; Échap la passe, et l'écran de fin est là.
   const chute = mort === null ? null : tomber(joue ? mort : CHUTE.ecran, vue, partie.etat.joueur.yeux)
   const ecoule = !joue ? 0 : !partie.etat.finie ? delta * vitesse : mort !== null && mort < CHUTE.ecran ? delta : 0
-  element('noir').style.opacity = String(chute?.noir ?? 0)
+  // Au sortir du tunnel, le jour se lève peu à peu sur le village.
+  const tunnel = niveau.numero === 2 ? Math.max(0, 1 - (partie.etat.pas * PAS) / SORTIE_DU_TUNNEL) : 0
+  element('noir').style.opacity = String(chute?.noir ?? (nomRobot || robot ? 0 : tunnel))
   const regard = chute?.vue ?? vue
-  affichage.dessiner(avant, etat, part, regard, () => chaque((module) => module.image?.({ avant, etat, part, vue: regard, ecoule, mains: mort === null && enPose === null && !affichage.coupEnCours() })))
+  affichage.dessiner(avant, etat, part, regard, () => chaque((module) => module.image?.({ avant, etat, part, vue: regard, ecoule, mains: !oeilleton && mort === null && enPose === null && !affichage.coupEnCours() })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(
