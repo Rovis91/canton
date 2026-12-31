@@ -37,7 +37,7 @@ export const nouveauJeton = () => [...crypto.getRandomValues(new Uint32Array(4))
 
 const RATES: Record<Echec, string> = {
   introuvable: 'Personne ne répond à ce code : vérifie-le, et que l’hôte a bien sa partie ouverte',
-  injoignable: 'Impossible de joindre l’hôte : une box ou un antivirus bloque peut-être',
+  injoignable: 'Impossible de joindre l’hôte : coupez vos VPN. Sinon, une box ou un antivirus bloque',
 }
 const REFUS = {
   version: 'Vous n’avez pas la même version du jeu : rechargez tous la page',

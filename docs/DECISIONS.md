@@ -184,7 +184,7 @@ Versions installées : `package.json`. Pièges : `recherche/bibliotheques.md`.
 | 2026-12-24 | Un joueur qui se déplace au sol n'est pas poussé vers le bas, sauf sans sol à moins de 5 cm ; la position visée est vérifiée à chaque pas | Rapier perdait un pas de déplacement sur soixante, et laissait parfois entrer dans un mur en biais |
 | 2026-12-24 | Un ennemi qui recoupe un ennemi plus proche du joueur s'arrête ; il n'entre pas dans le corps du joueur | Sans cela, trente ennemis se fondent en un |
 | 2026-12-25 | L'étalonnage des couleurs est calculé par chaque matériau, sans passe d'écran | La passe d'écran faisait tomber à 38 images par seconde |
-| 2026-12-31 | PeerJS relie les joueurs (`src/reseau/liaison.ts`) : son service public ne fait que les présenter, un STUN de Google et ses relais servent au besoin ; ils voient les adresses internet | Ni serveur à tenir ni compte à ouvrir. Écartés : Trystero (relais tiers changeants), WebRTC seul (un code trop long à dicter), un serveur à nous |
+| 2026-12-31 | PeerJS relie les joueurs (`src/reseau/liaison.ts`) : son service public ne fait que les présenter, un STUN de Google sert au besoin ; ils voient les adresses internet. Ses relais n’existent plus (constaté le 2026-12-31) : sans liaison directe, on ne joue pas | Ni serveur à tenir ni compte à ouvrir. Écartés : Trystero (relais tiers changeants), WebRTC seul (un code trop long à dicter), un serveur à nous |
 
 ## Décidé sans le porteur, à lui montrer
 
