@@ -834,9 +834,9 @@ export function creerEnnemis(
 
   /** Ses pieds sur le sol de la navigation, sous les morts où il marche. */
   const sousLui = (p: Ennemi): Point => ({ x: p.corps.x, y: p.corps.pieds - p.surLeTas, z: p.corps.z })
-  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas (que le plafond arrête, dunes.ts), l'un atteint l'autre aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
+  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas du même étage, l'un atteint l'autre aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
   const releve = <T extends Corps>(p: Ennemi, joueur: T): T =>
-    p.surLeTas > 0 ? { ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) } : joueur
+    p.surLeTas > 0 && Math.abs(sousLui(p).y - joueur.pieds) <= ECART_HAUTEUR ? { ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) } : joueur
   const atteint = (p: Ennemi, joueur: Corps, portee: number) => [joueur, releve(p, joueur)].some((j) => aPortee(p.corps, TYPES[p.type].rayon, j, portee, vue))
   /** Il monte la dune où il est, ou en redescend : il la dévale au pas, et tombe si elle finit net. Devant un rebord, il se hisse avant d'avancer. */
   function gravir(p: Ennemi) {
@@ -891,9 +891,12 @@ export function creerEnnemis(
       .filter((p) => {
         const hauteur = hauteurDe(p)
         if (auBord(p) > portee || joueur.pieds >= p.corps.pieds + hauteur || releve(p, joueur).pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps, angle)) return false
-        const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + hauteur * 0.7 - yeux[1], p.corps.z - yeux[2]]
-        const l = Math.hypot(...v)
-        return l < 1e-6 || vue(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
+        // Son buste, ou le bas de son corps d'où part son coup à elle (`aPortee`) : au bord d'un auvent, l'un des deux est caché.
+        return [hauteur * 0.7, TYPES[p.type].rayon].some((h) => {
+          const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + h - yeux[1], p.corps.z - yeux[2]]
+          const l = Math.hypot(...v)
+          return l < 1e-6 || vue(yeux, [v[0] / l, v[1] / l, v[2] / l], l) === null
+        })
       })
       .sort((a, b) => auBord(a) - auBord(b))
   }

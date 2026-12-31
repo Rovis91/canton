@@ -19,6 +19,16 @@ test('les morts font une dune : aussi haute et étalée que les corps empilés p
   expect(profil[3]).toBeLessThan(0.3)
 })
 
+test('sous un plafond trop bas, le tas n’ouvre pas la barricade', () => {
+  const ouvre = (plafond: number) => {
+    const dunes = creerDunes(couloir, ((_: Triplet, [, dy]: Triplet) => (dy === 1 ? plafond - 0.3 : null)) as never)
+    dunes.dresser(new Map([['porte', PORTE]]))
+    for (let n = 0; n < 200; n++) dunes.verser((n % 5) * 0.5 - 1, 11, 0, DUNE.mort)
+    return dunes.franchissables([{ x: 0, z: 7 }]).size
+  }
+  expect([ouvre(5), ouvre(4.5)]).toEqual([1, 0])
+})
+
 test('un seul corps ne fait pas monter ; un tas ne traverse ni mur mince ni étage', () => {
   const dunes = creerDunes(() => 0, (([x]: Triplet, [dx]: Triplet, portee: number) => ((x - 1.2) * (x + dx * portee - 1.2) < 0 ? 0.1 : null)) as never)
   dunes.verser(0, 0, 0, DUNE.mort)

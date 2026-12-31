@@ -18,8 +18,9 @@ const COULOIR: Decor = {
 const JOUEUR = { x: 0, z: 8, pieds: 0, lacet: 0 }
 
 /** Tant de morts au pied de la barricade, du côté `cote` (-1 : celui des goules), puis tant de goules qui arrivent. */
-async function assaut(tues: number, { explosions = 0, cote = -1, goules = 1 } = {}) {
+async function assaut(tues: number, { explosions = 0, cote = -1, goules = 1, plein = false } = {}) {
   const physique = await creerPhysique(COULOIR.paves, COULOIR.depart)
+  if (plein) physique.barricade(physique.ajouter(PORTE, true), true)
   const navigation = await creerNavigation(COULOIR)
   navigation.fermer('porte', true)
   const forces = Object.fromEntries(Object.entries(B.ennemis).map(([type, { degats }]) => [type, { degats }])) as Record<TypeEnnemi, { degats: number }>
@@ -62,6 +63,10 @@ test('au pied nu de la barricade, elle tape dedans ; devant une dune de morts, e
   expect(await assaut(60, { cote: 1 })).toMatchObject({ passe: false, haut: 0 })
   // En foule, aucune ne la traverse à mi-corps.
   expect((await assaut(40, { goules: 10 })).bord).toBeGreaterThan(2)
+  // Un mur plein, que les rayons voient, non plus.
+  const mur = await assaut(40, { plein: true })
+  expect(mur).toMatchObject({ passe: true })
+  expect(mur.bord).toBeGreaterThan(2)
 })
 
 test('qui tient un couloir plein de morts reste frappé, si haut que soient les goules sur le tas', async () => {
@@ -112,5 +117,36 @@ test('sous un étage, le tas s’arrête au plafond : aucun coup à travers le p
     if (etage) expect(coups).toBe(0)
     else expect([coups > 10, haut < 4 - 1.8 + 0.1]).toEqual([true, true])
   }
+  navigation.liberer()
+})
+
+test('au bord d’un étage, une goule sur des morts là-haut n’atteint pas le joueur d’en bas, si haut que soit le tas autour de lui', async () => {
+  const dalle: Pave = { type: 'sol', centre: [0, 2.75, -10], taille: [4, 0.5, 20] }
+  const decor: Decor = { ...COULOIR, emplacements: {}, surfaces: {}, paves: [...COULOIR.paves, dalle] }
+  const [physique, navigation] = [await creerPhysique(decor.paves, decor.depart), await creerNavigation(decor)]
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0, {}, { goule: { degats: 10 } } as Record<TypeEnnemi, { degats: number }>)
+  const joueur = { ...JOUEUR, z: 0.6 }
+  for (let n = 0; n < 350; n++) {
+    ennemis.ajouter('goule', n < 40 ? { x: (n % 5) * 0.5 - 1, z: -0.7 - 0.3 * (n % 3), pieds: 3 } : { x: (n % 5) * 0.5 - 1, z: 1 + 0.3 * (n % 5) }, 1)
+    ennemis.souffler(() => 100, [0, 0, 0], false)
+  }
+  for (let n = 0; n < 3; n++) ennemis.ajouter('goule', { x: n - 1, z: -5, pieds: 3 }, 1000)
+  let coups = 0
+  for (let n = 0; n < 900; n++) coups += ennemis.avancer(joueur).coups.length
+  expect(ennemis.etat().some((e) => e.pieds > 4 && e.z > -1)).toBe(true)
+  expect(coups).toBe(0)
+  navigation.liberer()
+})
+
+test('au bord d’un auvent qui lui cache le buste, le joueur frappe quand même la goule perchée qui l’atteint', async () => {
+  const paves: Pave[] = [...COULOIR.paves, { type: 'sol', centre: [0, 0.6, -5.5], taille: [3, 1.2, 10] }, { type: 'sol', centre: [0, 2.05, 5], taille: [3, 0.4, 10] }]
+  const [physique, navigation] = [await creerPhysique(paves, COULOIR.depart), await creerNavigation({ ...COULOIR, emplacements: {}, surfaces: {}, paves })]
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0, {}, { goule: { degats: 10 } } as Record<TypeEnnemi, { degats: number }>)
+  ennemis.ajouter('goule', { x: 0, z: -0.8, pieds: 1.2 }, 1000)
+  const joueur = { ...JOUEUR, z: 0.5 }
+  let coups = 0
+  for (let n = 0; n < 300; n++) coups += ennemis.avancer(joueur).coups.length
+  expect(coups).toBeGreaterThan(0)
+  expect(ennemis.cogner({ ...joueur, tangage: 0 }, 1, 1.9)).toBeTruthy()
   navigation.liberer()
 })
