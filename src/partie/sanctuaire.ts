@@ -3,6 +3,7 @@
 import { distanceAuRayon, distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { type Cible, type Ennemis, type TypeEnnemi } from './ennemis.ts'
+import { lePlusPres, type Equipe } from './equipe.ts'
 import type { Escale } from './lagune.ts'
 import type { Agent, Navigation, Point } from './navigation.ts'
 import type { Etat } from './partie.ts'
@@ -132,9 +133,9 @@ export interface EtatSanctuaire {
   murs: number[]
   bateau: Ici & { etape: 'absent' | 'arrive' | 'amarre' | 'part'; cap: number }
   portes: EtatPorte[]
-  /** La touche prendrait la hallebarde. */
-  devant: boolean
-  hallebarde: boolean
+  /** La touche prendrait la hallebarde, pour le joueur dont l'état parle. */
+  readonly devant: boolean
+  readonly hallebarde: boolean
   palanquins: EtatPalanquin[]
   petards: (Ici & { id: number; pieds: number; etape: 'meche' | 'claque'; reste: number })[]
   /** `corps` : ceux qui portent encore, de la tête à la queue ; `gueule` : le rang de celui qu'il emporte ; `vie` : de 1 à 0. */
@@ -156,6 +157,7 @@ export type EvenementSanctuaire =
 
 interface Jeu {
   etat: Etat
+  equipe: Equipe
   decor: Decor & { sanctuaire: Sanctuaire }
   difficulte: Difficulte
   navigation: Navigation
@@ -181,7 +183,7 @@ const versCap = (cap: number, vers: number, auPlus: number) => {
 }
 
 export function creerSanctuaire(jeu: Jeu) {
-  const { etat, decor, difficulte, navigation, physique, ennemis, hasard } = jeu
+  const { etat, equipe, decor, difficulte, navigation, physique, ennemis, hasard } = jeu
   const lieu = decor.sanctuaire
   const dire = (e: EvenementSanctuaire | { type: 'bateau'; etape: 'cloche' | 'amarre' | 'part'; escale: string }) => void etat.evenements.push(e)
   const places = navigation.places.filter((p) => lieu.front.some((z) => p.x >= z.x[0] && p.x <= z.x[1] && p.z >= z.z[0] && p.z <= z.z[1] && Math.abs(p.y - z.niveau) < 0.6))
@@ -190,6 +192,10 @@ export function creerSanctuaire(jeu: Jeu) {
   /** Chacun, son groupe, et où il vit. */
   const habitants = [...lieu.restent.map((h) => ({ h, groupe: null as number | null })), ...lieu.groupes.flatMap(({ gens }, groupe) => gens.map((h) => ({ h, groupe })))]
   const cap = (degres: number) => (degres * Math.PI) / 180
+  /** La hallebarde est à portée de main, pour chaque joueur. */
+  const devants: boolean[] = []
+  /** Ceux qui ont pris la hallebarde : chacun la sienne, comme les armes. */
+  const hallebardes: boolean[] = []
   const s: EtatSanctuaire = {
     survivants: habitants.map(({ h, groupe }) => ({ nom: h.nom, ...(h.role && { role: h.role }), groupe, geste: h.geste, x: h.x, z: h.z, pieds: h.y, cap: cap(h.cap), marche: false, ou: 'chez lui', etape: 'la', par: null })),
     gardes: lieu.gardes.map(({ nom, postes: [p] }) => ({ nom, x: p!.x, z: p!.z, pieds: p!.y, cap: Math.PI, vie: GARDE.vie, etape: 'poste' })),
@@ -200,8 +206,8 @@ export function creerSanctuaire(jeu: Jeu) {
     murs: lieu.lignes.map(() => 1),
     bateau: { etape: 'amarre', ...lieu.escale.bateau },
     portes: lieu.lignes.flatMap(({ portes }, ligne) => portes.map((nom): EtatPorte => ({ nom, ligne, volume: lieu.portes[nom]!, etape: 'close' }))),
-    devant: false,
-    hallebarde: false,
+    get devant() { return devants[equipe.rang()] ?? false },
+    get hallebarde() { return hallebardes[equipe.rang()] ?? false },
     palanquins: [],
     petards: [],
     dragon: null,
@@ -209,12 +215,14 @@ export function creerSanctuaire(jeu: Jeu) {
     depart: null,
   }
   const ici = (o: Ici & { pieds: number }, haut = 0): Triplet => [o.x, o.pieds + haut, o.z]
+  /** Chacun, debout, tel que l'apparition le regarde. */
+  const regards = () => equipe.debouts().map((j) => ({ ...j.joueur, lacet: j.lacet }))
+  const tousALEcart = (faire: (joueur: Etat['joueur']) => boolean) => equipe.debouts().every((j) => faire(j.joueur))
   const vivant = (id: number) => etat.ennemis.find((e) => e.id === id)
   const parler = (phrase: Replique) => dire({ type: 'replique', phrase })
   const presents = () => s.survivants.filter((v) => v.etape === 'la' || v.etape === 'va' || v.etape === 'traine')
   /** Ceux qui restent à emmener, hors ceux qui partent avec le joueur. */
   const civils = () => presents().filter((v) => v.groupe !== null)
-  let lacet = 0
 
   // --- Marcher ---
   const routes = new Map<object, Point[]>()
@@ -321,9 +329,12 @@ export function creerSanctuaire(jeu: Jeu) {
   Object.assign(sonneur, { x: lieu.accueil[0]!.x, z: lieu.accueil[0]!.z, pieds: lieu.accueil[0]!.y, cap: 0 })
   function accueillir() {
     if (!guide || sonneur.etape !== 'la') return
-    sonneur.cap = versCap(sonneur.cap, Math.atan2(etat.joueur.x - sonneur.x, etat.joueur.z - sonneur.z), 5 * PAS)
+    const debouts = equipe.debouts()
+    if (!debouts.length) return
+    const { joueur } = lePlusPres(debouts, sonneur)
+    sonneur.cap = versCap(sonneur.cap, Math.atan2(joueur.x - sonneur.x, joueur.z - sonneur.z), 5 * PAS)
     if (!guide.dit) {
-      if (plan(sonneur, etat.joueur) > ACCUEIL.pres || etat.pas < enPas(1.5)) return
+      if (plan(sonneur, joueur) > ACCUEIL.pres || etat.pas < enPas(1.5)) return
       parler(lieu.accueil[guide.rang]!.phrase)
       Object.assign(guide, { dit: true, reste: enPas(ACCUEIL.pause) })
     } else if (--guide.reste <= 0) {
@@ -382,7 +393,8 @@ export function creerSanctuaire(jeu: Jeu) {
     for (const p of s.portes) {
       if (p.etape === 'cedee') continue
       const bas = p.volume.centre[1] - p.volume.taille[1] / 2
-      const devant = distanceAuVolume(etat.joueur, p.volume) < MUR.passe && Math.abs(etat.joueur.pieds - bas) < 1.5
+      // Ouverte aussi tant qu'un coéquipier à terre est dessous : elle ne se referme pas sur un corps.
+      const devant = equipe.debouts().some(({ joueur }) => distanceAuVolume(joueur, p.volume) < MUR.passe && Math.abs(joueur.pieds - bas) < 1.5) || etat.equipiers.some((e) => e.present && e.chute?.etape === 'aTerre' && distanceAuVolume(e.joueur, p.volume) < 0.4)
       if (devant !== (p.etape === 'ouverte')) mettre(p, devant ? 'ouverte' : 'close')
     }
     const debout = s.portes.filter((p) => p.ligne === s.ligne)
@@ -468,7 +480,7 @@ export function creerSanctuaire(jeu: Jeu) {
   }
   /** D'où ils viennent : du faubourg, hors de la vue du joueur. */
   function entrer({ type, vie }: { type: TypeEnnemi; vie: number }): boolean {
-    const la = ennemis.placeLibre(type, { ...etat.joueur, lacet }, places)
+    const la = ennemis.placeLibre(type, regards(), places)
     if (la) ennemis.ajouter(type, la, vie)
     return !!la
   }
@@ -503,7 +515,7 @@ export function creerSanctuaire(jeu: Jeu) {
   }
   function amenerUnPalanquin() {
     if (!aVenir || --prochain > 0 || etat.ennemis.length + PALANQUIN.porteurs.length + PALANQUIN.suite > etat.plafond) return
-    const ou = ennemis.placeLibre('brute', { ...etat.joueur, lacet }, places)
+    const ou = ennemis.placeLibre('brute', regards(), places)
     if (!ou) return
     const vu: EtatPalanquin = { id: ++nes, x: ou.x, z: ou.z, pieds: ou.pieds, cap: 0, etape: 'porte' }
     const p: Palanquin = { vu, porteurs: [], suite: [], agent: navigation.ajouter(ou.x, ou.pieds, ou.z, 0.7, PALANQUIN.allure, 2.2, 'marche'), immobile: 0, rang: null, vague: etat.vague, but: lieu.lignes[Math.min(s.ligne, 2)]!.devant }
@@ -535,7 +547,7 @@ export function creerSanctuaire(jeu: Jeu) {
     for (const p of palanquins) {
       const { vu } = p
       if (!p.agent) {
-        if (p.rang !== null && distanceAuVolume(etat.joueur, couche(vu)) > 0.5) {
+        if (p.rang !== null && tousALEcart((j) => distanceAuVolume(j, couche(vu)) > 0.5)) {
           physique.barricade(p.rang, true)
           p.rang = null
         }
@@ -577,16 +589,17 @@ export function creerSanctuaire(jeu: Jeu) {
   }
 
   // --- Le dragon de toile ---
-  const VIE_DU_CORPS = difficulte.dragon.porteur
+  let [vieDuCorps, vieDeLaTete] = [difficulte.dragon.porteur, difficulte.ennemis.dragon.vie]
   let dragon: { trace: Point[]; reculs: Map<number, number>; attend: number; proie: 'joueur' | 'salle'; tour: number; pare: number } | null = null
   const longueurDuDragon = DRAGON.corps * DRAGON.ecart + 1
   function lacherLeDragon() {
-    const ou = ennemis.placeLibre('dragon', { ...etat.joueur, lacet }, places)
+    const ou = ennemis.placeLibre('dragon', regards(), places)
     if (!ou) return
-    ennemis.ajouter('dragon', ou, difficulte.ennemis.dragon.vie)
+    ;[vieDuCorps, vieDeLaTete] = [Math.round(difficulte.dragon.porteur * equipe.renfort()), Math.round(difficulte.ennemis.dragon.vie * equipe.renfort())]
+    ennemis.ajouter('dragon', ou, vieDeLaTete)
     const tete = ennemis.etat().at(-1)!.id
     const corps = Array.from({ length: DRAGON.corps }, () => {
-      ennemis.ajouter('porteur', ou, VIE_DU_CORPS)
+      ennemis.ajouter('porteur', ou, vieDuCorps)
       return ennemis.etat().at(-1)!.id
     })
     dragon!.trace = [{ x: ou.x, y: ou.pieds, z: ou.z }]
@@ -635,7 +648,7 @@ export function creerSanctuaire(jeu: Jeu) {
       const ou = surLaTrace(dragon.trace, recul)
       ennemis.tenir(id, { x: ou.x, z: ou.z, pieds: ou.y, cap: ou.cap })
     }
-    d.vie = (d.corps.reduce((v, id) => v + vivant(id)!.vie, 0) + tete.vie) / (DRAGON.corps * VIE_DU_CORPS + difficulte.ennemis.dragon.vie)
+    d.vie = (d.corps.reduce((v, id) => v + vivant(id)!.vie, 0) + tete.vie) / (DRAGON.corps * vieDuCorps + vieDeLaTete)
     if (++dragon.tour > enPas(DRAGON.proie) && d.gueule === null) {
       dragon.tour = 0
       dragon.proie = dragon.proie === 'joueur' ? 'salle' : 'joueur'
@@ -668,6 +681,7 @@ export function creerSanctuaire(jeu: Jeu) {
     const vus = new Map<number, Cible>()
     const parUnAutre = new Set(etat.evenements.flatMap((e) => (e.type === 'touche' && e.cause === 'tourelle' ? [e.ennemi] : [])))
     const proies = s.survivants.filter(prenable)
+    const debouts = equipe.debouts()
     const claquent = s.petards.filter((p) => p.etape === 'claque')
     const debout = s.gardes.filter((g) => g.etape !== 'tombe')
     const abris = new Map(palanquins.flatMap((p) => (p.agent ? p.suite.map((id, i) => [id, auRepere(p.vu, (i - (PALANQUIN.suite - 1) / 2) * 1, -2.4)] as const) : [])))
@@ -687,7 +701,7 @@ export function creerSanctuaire(jeu: Jeu) {
           vus.set(e.id, { nom: 'petards', x: petard.x, z: petard.z, pieds: petard.pieds, droit: true })
           continue
         }
-        if (ecartDe(e, etat.joueur) < SOUS_LA_MAIN) continue
+        if (debouts.some((j) => ecartDe(e, j.joueur) < SOUS_LA_MAIN)) continue
         const garde = TRAINEURS.includes(e.type) ? debout.find((g) => ecartDe(g, e) < (acharnes.get(e.id) === g ? GARDE.lache : GARDE.prend)) : undefined
         if (garde) {
           acharnes.set(e.id, garde)
@@ -732,7 +746,8 @@ export function creerSanctuaire(jeu: Jeu) {
 
   /** Avant le premier pas, la partie prête : tous les murs debout. */
   let dresses = false
-  let appuyait = false
+  /** De chaque joueur : la touche déjà enfoncée au pas d'avant. */
+  const appuyait: boolean[] = []
   return {
     etat: s,
     /** Le carré où l'on achète, tant que la grande salle tient. */
@@ -776,7 +791,7 @@ export function creerSanctuaire(jeu: Jeu) {
       const { palanquins: combien = 0 } = difficulte.vagues[(dernier ? difficulte.derniere! : etat.vague) - 1] ?? {}
       s.dernier = dernier
       voyages = dernier ? 1 : voyages + s.bateaux
-      ;[aVenir, prochain, guide, s.accueil] = [combien, enPas(8), null, false]
+      ;[aVenir, prochain, guide, s.accueil] = [Math.round(combien * equipe.renfort()), enPas(8), null, false]
       if (dernier) {
         dragon = { trace: [], reculs: new Map(), attend: enPas(DRAGON.entre), proie: 'salle', tour: 0, pare: -Infinity }
         parler('dernier')
@@ -786,7 +801,7 @@ export function creerSanctuaire(jeu: Jeu) {
     accalmie() {
       for (const g of s.gardes) if (g.etape !== 'tombe') g.vie = GARDE.vie
       // Les palanquins d'avant l'assaut qui finit ont été débités : la route reste libre.
-      const vieux = palanquins.filter((p) => !p.agent && p.vague < etat.vague && plan(p.vu, etat.joueur) > 12)
+      const vieux = palanquins.filter((p) => !p.agent && p.vague < etat.vague && tousALEcart((j) => plan(p.vu, j) > 12))
       for (const p of vieux) {
         palanquins.splice(palanquins.indexOf(p), 1)
         s.palanquins.splice(s.palanquins.indexOf(p.vu), 1)
@@ -799,9 +814,8 @@ export function creerSanctuaire(jeu: Jeu) {
       etat.score += SAUVE * presents().length
       for (const v of presents()) if (v.etape !== 'traine') mener(v, 'bateau')
     },
-    /** Un pas, après les ennemis. `appui` : la touche, quand rien d'autre ne la prend. */
-    avancer(regard: number, appui: boolean) {
-      lacet = regard
+    /** Un pas, après les ennemis. `appuie` : ce joueur tient la touche, et rien d'autre ne la prend. */
+    avancer(appuie: (rang: number) => boolean) {
       if (!dresses) for (const p of s.portes) jeu.porte(p.nom, PLEINE)
       dresses = true
       veillerAuxMurs()
@@ -812,13 +826,16 @@ export function creerSanctuaire(jeu: Jeu) {
       vivreLesSurvivants()
       garder()
       naviguer()
-      const { x, z, pieds } = etat.joueur
-      s.devant = !s.hallebarde && plan(lieu.hallebarde, { x, z }) < 2.2 && Math.abs(pieds - lieu.hallebarde.pieds) < 1.5
-      if (s.devant && appui && !appuyait) {
-        s.hallebarde = true
-        dire({ type: 'hallebarde' })
+      devants.length = 0
+      for (const { rang, joueur } of equipe.debouts()) {
+        devants[rang] = !hallebardes[rang] && plan(lieu.hallebarde, joueur) < 2.2 && Math.abs(joueur.pieds - lieu.hallebarde.pieds) < 1.5
+        const appui = appuie(rang)
+        if (devants[rang] && appui && !appuyait[rang]) {
+          hallebardes[rang] = true
+          equipe.pour(rang, () => dire({ type: 'hallebarde' }))
+        }
+        appuyait[rang] = appui
       }
-      appuyait = appui
     },
   }
 }

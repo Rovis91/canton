@@ -201,8 +201,11 @@
 | La cour commune | le temple | maintenant | supposé | Une table faite de portes, vingt couverts dépareillés, un étal, l'eau de pluie : on vit ici depuis quarante ans. |
 | Ceux qui réparent | le temple | maintenant | supposé | Les charpentiers refont les portes ; l'atelier fond les gouttières en balles. |
 | Ceux du temple | le temple | maintenant | supposé | Des nattes, des baluchons, un paravent par famille. |
-| Le faubourg | le temple | après | supposé | La rue par où l'on a fui vers le temple. Tous n'ont pas passé la porte ; ils reviennent. |
-| La colline et la rive | le temple | avant | supposé | La colline tient le village des deux côtés, le canal derrière ; en face, une rive morte. |
+| L'avenue | le temple | après | vu | Des maisons sur arcades à étages de stuc, comme Canton en a bâti le long de ses avenues dans les années 1920 et 1930. Le souffle est venu de l'ouest : tout penche vers l'est, une façade s'est couchée d'un bloc. |
+| Le marché aux fleurs | le temple | après | supposé | Une fois l'an, avant la fête, Canton vend ses pêchers en pot, en rang le long des rues. Personne n'est revenu les arroser : chaque pot a éclaté, et l'arbre a pris la rue. |
+| Ce que la crue a laissé | le temple | après | supposé | La vase contre les murs, et sa ligne à hauteur de hanche sur l'avenue ; le temple, plus haut, est resté sec. |
+| Ce que le village a pris | le temple | maintenant | supposé | Le champ devant le mur était bâti : les vivants ont démonté les maisons, pris les portes et les dalles, coupé les arbres ras pour voir venir. |
+| La colline et la rive | le temple | avant | supposé | La colline tient le village des deux côtés, le canal derrière ; en face, les pépinières d'où venaient les fleurs, redevenues forêt. |
 | Lumières du temple | le temple | maintenant | supposé | Des lanternes sur les chemins, des braseros au premier mur : on voit venir. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |

@@ -1,7 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
-import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
+import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, estKit, prixDuKit, tourellesPayees, type Article, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
+import { BARBELE, COMPTEURS, KITS, MINE, TAILLES, creerKits, seDresse, viserLaPose, type Apercu, type DemandeDePose, type Kits, type SorteDePiece } from './pose.ts'
 import { atteintVolume, bronze, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type Surface, type Fermeture, type SorteDeCassable, type Volume } from './decor.ts'
@@ -11,18 +11,19 @@ import { PORTEE_DU_TAS, repandre, type Poches, type Tas } from './materiaux.ts'
 import { BOSS, type Plaque } from './boss.ts'
 import { creerCaisses, garnir, type Caisse, type Contenu } from './caisses.ts'
 import { ARMES, BALLES_BOITE, PART_BOITE, armeEnMain, creerArme, estLourde, type EtatArme, type NomArme } from './arme.ts'
-import { DEPLACEMENT, acceleration, versVitesse, vitesseDeSaut } from './deplacement.ts'
-import { composerVague, DIFFICULTES, type Difficulte } from './difficulte.ts'
+import { composerVague, renfort, DIFFICULTES, type Difficulte } from './difficulte.ts'
+import { EQUIPE, aRelever, type Chute, type Equipe, type Equipier, type Place } from './equipe.ts'
 import type { Cause, Journal } from './journal.ts'
 import type { Membre } from './membres.ts'
-import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
-import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
+import { DERNIERS, TYPES, contreLui, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
+import { creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
-import { ACCALMIE, NAGE, RATION, creerLagune, type EtatLagune, type EvenementLagune } from './lagune.ts'
+import { ACCALMIE, RATION, creerLagune, type EtatLagune, type EvenementLagune } from './lagune.ts'
 import { MAX_ENNEMIS, creerNavigation, type Point } from './navigation.ts'
 import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from './ouvertures.ts'
+import { auRepos, marcher, type Allant } from './marche.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
-import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
+import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPhysique, type Solides, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
 import { BOURSE, REPIT, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
@@ -127,7 +128,21 @@ export const COMMANDES_NEUTRES: Commandes = {
 export type EtatArticle = 'disponible' | 'tropTot' | 'possede' | 'plein' | 'tropCher' | 'inscrit' | 'commande' | 'manque'
 
 /** Ce qui s'est passé pendant le dernier pas, pour l'affichage et le son. */
-export type Evenement =
+export type Evenement = Fait & {
+  /** En coop : le rang de celui qui en est l'auteur, si ce n'est pas celui qui le lit. */
+  par?: number
+}
+/** Ce qu'on perçoit d'un coéquipier. `tir` et `coup` : son arme, et pour un tir d'où à où. */
+export interface FaitDEquipier {
+  type: 'equipier'
+  rang: number
+  geste: 'tir' | 'coup' | 'aTerre' | 'releve' | 'mort' | 'revient' | 'arrive' | 'part'
+  arme?: NomArme
+  de?: Triplet
+  vers?: Triplet
+}
+type Fait =
+  | FaitDEquipier
   | { type: 'tir' }
   | { /** Cette tourelle tire. Son `touche` suit, au même pas. */ type: 'tirTourelle'; emplacement: string }
   | { type: 'impact'; point: Triplet; /** À la surface de l'eau. */ eau?: true }
@@ -198,9 +213,20 @@ export interface Invite {
   geste: number
 }
 
-export interface Etat {
+/** Un champ propre à un joueur se déclare aussi dans `PERSONNEL`, plus bas ; tout autre est à toute l'équipe. */
+export interface Etat extends Kits {
   /** Nombre de pas joués. */
   pas: number
+  /** De quel joueur parle cet état : sa place, sa vie, ce qu'il porte, ce qu'il a sous les yeux. Seul, 0. */
+  rang: number
+  /** Tous ceux qui jouent, lui compris ; vide, seul. */
+  equipiers: Equipier[]
+  /** Il est tombé ; null : il est debout. Seul, la partie finit avant. */
+  chute: Chute | null
+  /** Combien de fois la partie l'a mis ailleurs d'elle-même. */
+  remis: number
+  /** La partie gagnée, à plusieurs : les secondes que ceux qui sont au départ attendent encore les autres. */
+  attente?: number
   joueur: { x: number; z: number; /** Hauteur des pieds. */ pieds: number; auSol: boolean; /** Hauteur des yeux au-dessus des pieds : plus bas accroupi. */ yeux: number }
   /** À zéro, la partie est finie. */
   vie: number
@@ -228,14 +254,6 @@ export interface Etat {
    * parti aussitôt, et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
   panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[] }
-  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines, les barbelés. */
-  kits: number
-  kitsMur: number
-  kitsTourelle: number
-  kitsMine: number
-  kitsBarbele: number
-  /** Les guirlandes de pétards, au temple seulement (#123) ; les accrochées sont dans `sanctuaire`. */
-  kitsPetards: number
   /** Les mines posées, là jusqu'à ce qu'un ennemi marche dessus ; armées à partir du pas `armee`, elles sautent au pas `saute` une fois déclenchées. */
   mines: { nom: string; x: number; z: number; pieds: number; armee: number; saute: number | null }[]
   /** Les barbelés posés : ils freinent les ennemis sans arrêter personne. `reste` : de 1, neufs, à 0, écrasés. */
@@ -334,12 +352,31 @@ export interface Etat {
 
 export interface Partie {
   readonly etat: Etat
-  /** `tetes` : où l'écran montre la tête de chaque ennemi, pour que le tir touche ce qu'on vise. */
-  avancer(commandes: Commandes, tetes?: Tetes): void
+  /** `tetes` : où l'écran montre la tête de chaque ennemi, pour que le tir touche ce qu'on vise. `autres` : ce que font ses coéquipiers, chacun à son rang. */
+  avancer(commandes: Commandes, tetes?: Tetes, autres?: readonly (Geste | undefined)[]): void
+  /** Un coéquipier de plus ; rend son rang. Sans équipement, il commence comme le premier. */
+  rejoindre(nom: string, equipement?: Equipement): number
+  /** Celui de ce rang est parti, ou revenu : il garde ce qu'il porte. */
+  presenter(rang: number, present: boolean): void
+  nommer(rang: number, nom: string): void
+  /** L'état tel que ce joueur le voit. */
+  vueDe(rang: number): Etat
+  /** Ce qui est solide à cet instant, pour la page d'un invité. */
+  solides(): Solides
   liberer(): void
 }
 
-export interface Options {
+/** Ce que fait un coéquipier pendant un pas. */
+export interface Geste {
+  commandes: Commandes
+  tetes?: Tetes | undefined
+  /** De combien de pas son écran retarde : son tir se juge sur les ennemis d'alors. */
+  recul?: number
+  /** Où il est, calculé chez lui, et `remis` tel qu'il le connaît : plus vieux, la partie l'a mis ailleurs depuis. */
+  place?: Etat['joueur'] & { remis: number }
+}
+
+export interface Options extends /** Les kits portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */ Partial<Kits> {
   /** Sans lui, le départ du décor. */
   depart?: { x: number; z: number; /** Hauteur des pieds au départ (sur l'estrade : 1). */ pieds?: number }
   /**
@@ -357,14 +394,6 @@ export interface Options {
   equipement?: Equipement
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
-  /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
-  kits?: number
-  /** Kits de mur plein, de tourelle, mines et barbelés, de même. */
-  kitsMur?: number
-  kitsTourelle?: number
-  kitsMine?: number
-  kitsBarbele?: number
-  kitsPetards?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -386,8 +415,14 @@ export interface Options {
   version?: string
 }
 
+/** Ce qui est recopié tel quel d'un niveau à l'autre (`emporter`) ; `argent`, `poches` et `score` sont à toute l'équipe, et l'arme n'emmène que `portees` et `enMain` : `Equipement` les ajoute. */
+const EMPORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', ...COMPTEURS, 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
+/** Ce que l'état dit d'un joueur, et qui change avec lui ; tout le reste est à tous. L'invité (invite.ts) en tire ce qu'il montre sans retard. */
+export const PERSONNEL = [...EMPORTE, 'rang', 'chute', 'remis', 'joueur', 'arme', 'liste', 'panier', 'entrave', 'grappin', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'evenements'] as const satisfies readonly (keyof Etat)[]
+type Personnel = Pick<Etat, (typeof PERSONNEL)[number]>
+
 /** Ce qu'on garde d'un niveau à l'autre (#121) : tout ce qu'on porte, rien de ce qui est posé. */
-export interface Equipement extends Pick<Etat, 'vie' | 'vieMax' | 'armure' | 'argent' | 'atouts' | 'rabais' | 'kits' | 'kitsMur' | 'kitsTourelle' | 'kitsMine' | 'kitsBarbele' | 'kitsPetards' | 'reserveDeGrenades' | 'reserveDeCocktails' | 'poches' | 'score'> {
+export interface Equipement extends Pick<Etat, (typeof EMPORTE)[number] | 'argent' | 'poches' | 'score'> {
   portees: EtatArme['portees']
   enMain: number
 }
@@ -395,9 +430,38 @@ export interface Equipement extends Pick<Etat, 'vie' | 'vieMax' | 'armure' | 'ar
 const PRESQUE_VIDE = 60
 /** L'équipement d'un joueur à cet instant ; ce qu'il a payé et n'a pas encore pris lui est donné. */
 export function emporter(etat: Etat): Equipement {
-  const { vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, reserveDeGrenades, reserveDeCocktails, poches, score, arme } = etat
-  return structuredClone({ vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, reserveDeGrenades, reserveDeCocktails, poches, score, portees: arme.portees, enMain: arme.enMain })
+  const { argent, poches, score, arme: { portees, enMain } } = etat
+  const recopie = Object.fromEntries(EMPORTE.map((cle) => [cle, etat[cle]])) as Pick<Etat, (typeof EMPORTE)[number]>
+  return structuredClone({ ...recopie, argent, poches, score, portees, enMain })
 }
+
+/** Un joueur, avec ce que la partie garde de lui d'un pas à l'autre. */
+interface Joueur {
+  nom: string
+  present: boolean
+  perso: Personnel
+  arme: ReturnType<typeof creerArme>
+  corpsACorps: ReturnType<typeof creerCorpsACorps>
+  allant: Allant
+  coupsRecus: number
+  /** Ses coups reçus, explosions comprises, quand il a forcé une caisse pour la dernière fois. */
+  coupsVus: number
+  /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
+  appuyait: boolean
+  appuiPris: boolean
+  /** Le pas où finit le geste de son dernier lancer. */
+  finDuGeste: number
+  /** Ce qu'il fait à ce pas. */
+  geste: Geste
+  avantLePas: Etat['joueur']
+  enGeste: boolean
+  nage: boolean
+  /** Ses mains sont prises. */
+  prises: boolean
+  interagit: boolean
+}
+/** Ce qui ne regarde que son auteur : ses coéquipiers n'en savent rien, ou en voient un geste. */
+const PRIVES: readonly Evenement['type'][] = ['tir', 'corpsACorps', 'coup', 'achat', 'refus', 'rature', 'commande', 'livraison', 'butin', 'pistolet', 'materiau', 'brulure', 'force']
 
 export async function creerPartie(options: Options = {}): Promise<Partie> {
   const decor = garnir(options.decor ?? STAND_DE_TIR)
@@ -470,19 +534,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   // Le premier pistolet se trouve ; tout ouvert dès le début, il l'a déjà en main.
   const enMainDesLeDebut = !decor.pistolets || (options.ouvert ?? !!options.ennemis) === true
   const premier = Object.values(decor.pistolets ?? {}).find((p) => p.depart)
-  const arme = creerArme(hasard, enMainDesLeDebut ? premier?.balles : null)
-  const corpsACorps = creerCorpsACorps(difficulte.corpsACorps.delai)
   const caisses = creerCaisses(decor.caisses, options.graine ?? 1)
   const acces = creerAcces(decor.scelles)
   const ouverts = () => acces.etat.filter((a) => a.ouvert).length
   /** Ce qui appelle la vague, et ce que les balles y visent ; le pas de la dernière balle reçue. */
   const sonnants = [decor.gong, decor.cloche].flatMap((volume) => (volume ? [{ volume, cible: bronze(volume, volume === decor.cloche) }] : []))
   let derniereBalle = -Infinity
-  /** Les coups reçus, explosions comprises, quand le joueur a forcé une caisse pour la dernière fois. */
-  let coupsVus = 0
-  /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
-  let appuyait = false
-  let appuiPris = false
   /** L'accalmie qu'un achat a écourtée, et le pas où elle devait finir. */
   let ecourtee = { vague: -1, fin: 0 }
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
@@ -491,16 +548,85 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   // Les morts du quai sont la première vague, dans l'ordre où elle les compte : tous des goules.
   const couches = options.ouvert === undefined && !options.ennemis ? (decor.couches ?? []).slice(0, composerVague(difficulte, 1).ennemis.length) : []
   revenants.coucher(couches.map(({ x, z }, i) => ({ ennemi: -1 - i, type: 'goule', x, z, pieds: 0, perdus: [] })), 1)
-  if (options.equipement) Object.assign(arme.etat, structuredClone({ portees: options.equipement.portees, enMain: options.equipement.enMain }))
-  if (options.seconde) arme.porter(options.seconde)
-  let vx = 0
-  let vy = 0
-  let vz = 0
-  /** L'allure que les sauts enchaînés gardent, en m/s ; 0 : aucun élan. */
-  let elan = 0
-  let auSolDepuis = 0
-  /** Axes sur lesquels le dernier pas a été arrêté par le décor. */
-  let bloque = { x: false, z: false }
+  const pistoletsDuDecor = () => Object.entries(decor.pistolets ?? {}).flatMap(([nom, { x, z, pieds, haut = 0, balles, depart }]) => (depart && enMainDesLeDebut ? [] : [{ nom, x, z, pieds, haut, balles }]))
+  /** Un joueur qui commence, avec ce qu'il apporte. */
+  function neuf(rang: number, nom: string, equipement?: Equipement): Joueur {
+    const arme = creerArme(hasard, enMainDesLeDebut ? premier?.balles : null)
+    const perso: Personnel = {
+      rang,
+      chute: null,
+      remis: 0,
+      joueur: { x: 0, z: 0, pieds: 0, auSol: false, yeux: HAUTEUR_YEUX },
+      vie: JOUEUR.vie,
+      vieMax: JOUEUR.vie,
+      armure: options.armure ?? 0,
+      arme: arme.etat,
+      atouts: [],
+      rabais: 0,
+      liste: null,
+      panier: { ticket: [], enRoute: [], arrivee: [] },
+      ...creerKits((c) => options[c] ?? 0),
+      reserveDeGrenades: GRENADES.depart,
+      reserveDeCocktails: COCKTAILS.depart,
+      entrave: 0,
+      grappin: null,
+      caisseDevant: null,
+      tasDevant: null,
+      pistolets: pistoletsDuDecor(),
+      pistoletDevant: null,
+      scelleDevant: null,
+      passageVu: null,
+      passageDevant: null,
+      invite: null,
+      apercu: null,
+      demontage: null,
+      signal: false,
+      evenements: [],
+    }
+    if (equipement) {
+      const { portees, enMain, argent: _, poches: __, score: ___, ...reste } = structuredClone(equipement)
+      Object.assign(arme.etat, { portees, enMain })
+      Object.assign(perso, reste)
+    }
+    if (options.seconde) arme.porter(options.seconde)
+    return { nom, present: true, perso, arme, corpsACorps: creerCorpsACorps(difficulte.corpsACorps.delai), allant: auRepos(), coupsRecus: 0, coupsVus: 0, appuyait: false, appuiPris: false, finDuGeste: 0, geste: { commandes: COMMANDES_NEUTRES }, avantLePas: perso.joueur, enGeste: false, nage: false, prises: false, interagit: false }
+  }
+  const joueurs = [neuf(0, '', options.equipement)]
+  /** Celui dont parlent l'état et la physique. Hors des gestes de chacun, le premier. */
+  let moi = joueurs[0]!
+  function incarner(j: Joueur) {
+    if (moi === j) return
+    moi = j
+    physique.incarner(j.perso.rang)
+  }
+  function pour(j: Joueur, faire: () => void) {
+    const avant = moi
+    incarner(j)
+    try {
+      faire()
+    } finally {
+      incarner(avant)
+    }
+  }
+  /** Ceux qui bougent encore, même à terre ; ceux qui sont debout. */
+  const presents = () => joueurs.filter((j) => j.present && j.perso.chute?.etape !== 'mort')
+  const debouts = () => {
+    const tous = joueurs.filter((j) => j.present && !j.perso.chute)
+    return tous.length ? tous : [joueurs[0]!]
+  }
+  const equipe: Equipe = {
+    debouts: () => debouts().map((j): Place => ({ rang: j.perso.rang, joueur: j.perso.joueur, lacet: j.geste.commandes.lacet, coupsRecus: j.coupsRecus })),
+    rang: () => moi.perso.rang,
+    pour: (rang, faire) => pour(joueurs[rang]!, faire),
+    deplacer,
+    renfort: () => renfort(joueurs.filter((j) => j.present).length),
+  }
+  /** Met là celui dont l'état parle ; chez un invité, sa page suit. */
+  function deplacer(x: number, z: number, pieds?: number) {
+    physique.placerJoueur(x, z, pieds)
+    moi.perso.remis++
+    lireJoueur()
+  }
   const journal: Journal = {
     rang: options.rang ?? null,
     date: options.date ?? null,
@@ -531,62 +657,33 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let signaux = new Map<number, number>()
   /** « Tout est acheté » : toutes les armes payantes au moins une fois, et les trois atouts. */
   const TOUT: string[] = [...Object.keys(ARMES).filter((nom) => nom in difficulte.prix), ...Object.keys(ATOUTS)]
-  const etat: Etat = {
+  const commun: Omit<Etat, keyof Personnel> = {
     pas: 0,
-    joueur: { x: 0, z: 0, pieds: 0, auSol: false, yeux: HAUTEUR_YEUX },
-    vie: JOUEUR.vie,
-    vieMax: JOUEUR.vie,
-    armure: options.armure ?? 0,
+    equipiers: [],
     argent: difficulte.argentDeDepart,
-    arme: arme.etat,
-    atouts: [],
-    rabais: 0,
     gisants: revenants.etat(),
     boites: [],
-    liste: null,
-    panier: { ticket: [], enRoute: [], arrivee: [] },
-    kits: options.kits ?? 0,
-    kitsMur: options.kitsMur ?? 0,
-    kitsTourelle: options.kitsTourelle ?? 0,
-    kitsMine: options.kitsMine ?? 0,
-    kitsBarbele: options.kitsBarbele ?? 0,
-    kitsPetards: options.kitsPetards ?? 0,
     mines: [],
     barbeles: [],
-    reserveDeGrenades: GRENADES.depart,
     grenades: [],
-    reserveDeCocktails: COCKTAILS.depart,
     cocktails: [],
     feux: [],
     filets: [],
-    entrave: 0,
-    grappin: null,
     emplacements: emplacements.map(([nom, volume]) => ({ nom, volume, solidite: 0, etat: 'vide', touche: false, ...(decor.cassables?.[nom] && { cassable: decor.cassables[nom] }) })),
     bidons: bidons.map(([nom, { centre, taille }]) => ({ nom, x: centre[0], z: centre[2], pieds: centre[1] - taille[1] / 2, etat: 'pose' })),
     caisses: caisses.etat,
-    caisseDevant: null,
     // Leur propre tirage, comme les caisses.
     materiaux: repandre(decor.materiaux ?? {}, creerHasard((options.graine ?? 1) ^ 0x7a5de)),
-    tasDevant: null,
-    pistolets: Object.entries(decor.pistolets ?? {}).flatMap(([nom, { x, z, pieds, haut = 0, balles, depart }]) => (depart && enMainDesLeDebut ? [] : [{ nom, x, z, pieds, haut, balles }])),
-    pistoletDevant: null,
     poches: { bois: 0, ferraille: 0, poudre: 0 },
     scelles: acces.etat,
-    scelleDevant: null,
     ouvertures: ouvertures.etat,
-    passageVu: null,
-    passageDevant: null,
     score: 0,
     multiplicateur: 1,
-    invite: null,
-    apercu: null,
-    demontage: null,
     vague: 0,
     moment: 'intermede',
     compteARebours: PAS_INTERMEDE,
     restants: 0,
     ennemis: [],
-    signal: false,
     // Le compagnon marche avec eux : il prend une de leurs places.
     // Deux palanquins en marche aussi, au temple.
     plafond: decor.sanctuaire ? MAX_ENNEMIS - 2 : decor.lagune ? MAX_ENNEMIS - 1 : MAX_ENNEMIS,
@@ -596,13 +693,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     sortie: null,
     victoire: false,
     finie: false,
-    evenements: [],
     journal,
     compteurs: { mursTraverses: 0, sorties: 0, tues: 0, coupsRecus: 0, replacements: 0 },
   }
+  // Chaque champ d'un joueur se lit et s'écrit chez celui dont l'état parle. L'ordre des clés compte : seul, l'état est celui d'avant.
+  const etat = commun as Etat
+  for (const cle of Object.keys(moi.perso) as (keyof Personnel)[])
+    Object.defineProperty(etat, cle, { enumerable: true, configurable: true, get: () => moi.perso[cle], set: (valeur) => void Object.assign(moi.perso, { [cle]: valeur }) })
   if (options.equipement) {
-    const { portees: _, enMain: __, ...reste } = structuredClone(options.equipement)
-    Object.assign(etat, reste)
+    const { argent, poches, score } = structuredClone(options.equipement)
+    Object.assign(etat, { argent, poches, score })
     if (decor.lagune) etat.argent = Math.min(etat.argent, RATION.argent)
     if (decor.sanctuaire) etat.argent = Math.min(etat.argent, BOURSE)
     journal.score = etat.score
@@ -652,12 +752,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Au village flottant et au temple, le joueur arrive armé : la tourelle s'y vend dès le premier calme. */
   const enVente = (vague: number) => !!decor.lagune || !!decor.sanctuaire || tourelleEnVente(vague)
   /** Le prix d'un article, quand le ticket en porte déjà `inscrits`. */
-  const prixDe = (nom: Article, inscrits = 0) => (nom in SORTE_DU_KIT ? prixDuKit(nom as keyof typeof SORTE_DU_KIT, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom as ArticleAPrix])
+  const prixDe = (nom: Article, inscrits = 0) => (estKit(nom) ? prixDuKit(nom, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom])
   /** La liste à afficher : les articles du point d'achat où se tient le joueur. Pendant une vague, seul l'atelier sert. */
   function lister(): Etat['liste'] {
     const point = pointDAchat()
     if (!point || (etat.moment !== 'intermede' && point !== 'atelier')) return null
-    const { portees } = arme.etat
+    const { portees } = moi.arme.etat
     const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
     // À l'armurerie, les munitions n'ont rien à remplir quand toutes les réserves sont pleines : celle du pistolet y est sans fin.
     const plein = (article: Article) =>
@@ -719,14 +819,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   const lagune = decor.lagune
     ? creerLagune({
-        etat, decor, difficulte, navigation, physique, ennemis, blesser,
+        etat, equipe, decor, difficulte, navigation, physique, ennemis, blesser,
         hasard: creerHasard((options.graine ?? 1) ^ 0x1a6e),
         atteindre: (touche, origine, direction) => atteindre(touche, origine, direction, 'tourelle'),
         abimer: (nom, degats) => void (construction.abimer(nom, degats) && tomber(nom, 'explosion')),
         barrer: () => navigation.barrer([...ouvertures.absents(), ...lagune!.absents()]),
         balayer(centre) {
           vagues.vider()
-          souffler(centre, 0, (cible) => (cible[0] === etat.joueur.x && cible[2] === etat.joueur.z ? 0 : Infinity), 0, 'crabe')
+          souffler(centre, 0, (cible) => (joueurs.some(({ perso: { joueur } }) => cible[0] === joueur.x && cible[2] === joueur.z) ? 0 : Infinity), 0, 'crabe')
         },
       })
     : null
@@ -734,7 +834,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   for (const { nom, volume } of lagune?.travees ?? []) grenades.ajouter(nom, volume)
   const sanctuaire = decor.sanctuaire
     ? creerSanctuaire({
-        etat, decor: { ...decor, sanctuaire: decor.sanctuaire }, difficulte, navigation, physique, ennemis,
+        etat, equipe, decor: { ...decor, sanctuaire: decor.sanctuaire }, difficulte, navigation, physique, ennemis,
         hasard: creerHasard((options.graine ?? 1) ^ 0x7e3b1e),
         atteindre: (touche, origine, direction) => atteindre(touche, origine, direction, 'tourelle'),
         porte: (nom, solidite) => construction.dresser(nom, solidite),
@@ -742,21 +842,21 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         barrer: () => navigation.barrer([...ouvertures.absents(), ...sanctuaire!.absents()]),
         balayer(centre) {
           vagues.vider()
-          souffler(centre, 0, (cible) => (cible[0] === etat.joueur.x && cible[2] === etat.joueur.z ? 0 : Infinity), 0, 'crabe')
+          souffler(centre, 0, (cible) => (joueurs.some(({ perso: { joueur } }) => cible[0] === joueur.x && cible[2] === joueur.z) ? 0 : Infinity), 0, 'crabe')
         },
       })
     : null
   etat.sanctuaire = sanctuaire?.etat ?? null
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(REPIT.entre), premier: enPas(REPIT.premier), dernier: sanctuaire.dernier, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(REPIT.entre), premier: enPas(REPIT.premier), dernier: sanctuaire.dernier, finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined, () => joueurs.filter((j) => j.present).length)
   if (options.sortie && decor.blindee) resteDeVictoire = enPas(1)
   const porte = decor.blindee ? physique.ajouter(decor.blindee.volume, 'mur') : null
   if (porte !== null) {
     physique.barricade(porte, true)
     grenades.ajouter('blindee', decor.blindee!.volume)
   }
-  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables, new Set(Object.keys(decor.sanctuaire?.portes ?? {})))
+  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables, new Set(Object.keys(decor.sanctuaire?.portes ?? {})), () => moi.perso.rang)
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
   for (const rang of bidons.keys()) physique.barricade(PREMIER_BIDON + rang, true)
@@ -779,7 +879,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     gagner(difficulte.ennemis[type].gain)
     marquer(POINTS[type])
     // Munitions lâchées : par tirage à graine, et seulement si le joueur a une réserve à remplir. La boîte reste où l'ennemi est mort.
-    if (arme.etat.portees.some((portee) => portee.reserve < Infinity) && hasard() < difficulte.chanceMunitions) {
+    if (joueurs.some((j) => j.arme.etat.portees.some((portee) => portee.reserve < Infinity)) && hasard() < difficulte.chanceMunitions) {
       etat.boites.push({ x: corps.x, z: corps.z, pieds: auSol })
     }
   }
@@ -801,9 +901,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
    * reste. Le journal note les pas de signal que l'état a montrés avant.
    */
   function blesser(degats: number, signal: number) {
+    if (etat.chute) return
     const pare = Math.min(etat.armure, degats * JOUEUR.partArmure)
     etat.armure -= pare
     etat.vie = Math.max(0, etat.vie - (degats - pare))
+    moi.coupsRecus++
     etat.compteurs.coupsRecus++
     vagueDuJournal.degats.push({ points: degats, signal })
   }
@@ -858,7 +960,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   /**
    * Une explosion en ce point, ou un feu, qui lui ne touche pas aux pièces : elle retire à tout ennemi, au joueur (`signal` pas après son avertissement), à tout cassable et à
-   * toute barricade les points que `retire` donne pour leur place (le joueur n'en prend que cette `part`), et allume les bidons qu'elle atteint. Rend ceux du joueur.
+   * toute barricade les points que `retire` donne pour leur place (un joueur n'en prend que cette `part`), et allume les bidons qu'elle atteint. Rend ceux de chaque joueur, à son rang.
    */
   function souffler(centre: Triplet, signal: number, retire: (cible: Triplet) => number, part = 1, cause: 'explosion' | 'feu' | 'crabe' = 'explosion') {
     const [parExplosion, sa] = [cause === 'explosion', cause === 'crabe' ? ('explosion' as const) : cause]
@@ -875,14 +977,24 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       tuer(mort, sa, null, [vers[0] / l, vers[1] / l, vers[2] / l])
     }
     etat.ennemis = ennemis.etat()
-    const recus = etat.victoire ? 0 : Math.round(part * retire([etat.joueur.x, etat.joueur.pieds + HAUTEUR_JOUEUR / 2, etat.joueur.z]))
-    if (recus > 0) blesser(recus, signal)
+    const recus = joueurs.map((j) => {
+      const { joueur, chute } = j.perso
+      const points = etat.victoire || !j.present || chute ? 0 : Math.round(part * retire([joueur.x, joueur.pieds + HAUTEUR_JOUEUR / 2, joueur.z]))
+      if (points > 0) pour(j, () => blesser(points, signal))
+      return points
+    })
     if (parExplosion) for (const [cible, v] of emplacements) {
       const points = retire(auPlusPres(centre, v))
       if (points > 0 && construction.abimer(cible, points)) tomber(cible, 'explosion')
     }
     if (cause !== 'crabe') for (const [autre, v] of bidons) if (retire(auPlusPres(centre, v)) > 0) allumer(autre, sa)
     return recus
+  }
+  /** Ce que chacun a reçu d'une explosion : l'événement ne le dit que de celui qui le lit. */
+  const recusDe = new WeakMap<Evenement, number[]>()
+  function eclater(e: Extract<Evenement, { type: 'explosion' }>, recus: number[]) {
+    recusDe.set(e, recus)
+    etat.evenements.push(e)
   }
   /** À combien de mètres ce point est de l'explosion ; Infinity si un pavé ou une barricade debout l'en protège. */
   function aDecouvert(centre: Triplet, cible: Triplet) {
@@ -907,7 +1019,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const centre: Triplet = [volume.centre[0], volume.centre[1] + volume.taille[1] / 2 + 0.05, volume.centre[2]]
     // Le signal du bidon a duré toute sa mèche : c'est ce que l'écran a montré avant le dégât.
     const recus = souffler(centre, PAS_DE_MECHE, (cible) => (aDecouvert(centre, cible) <= rayon ? degats : 0))
-    etat.evenements.push({ type: 'explosion', bidon: nom, point: centre, rayon, degats: recus })
+    eclater({ type: 'explosion', bidon: nom, point: centre, rayon, degats: recus[0]! }, recus)
   }
 
   /** La mine de ce rang saute, son signal donné. */
@@ -917,7 +1029,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const centre: Triplet = [x, pieds + 0.3, z]
     const { rayon, degats, plein, auPoseur } = MINE
     const recus = souffler(centre, enPas(MINE.meche), (cible) => Math.round(degats * Math.max(0, Math.min(1, (rayon - aDecouvert(centre, cible)) / (rayon - plein)))), auPoseur)
-    etat.evenements.push({ type: 'explosion', bidon: null, mine: nom, point: centre, rayon, degats: recus })
+    eclater({ type: 'explosion', bidon: null, mine: nom, point: centre, rayon, degats: recus[0]! }, recus)
   }
 
   /** Un ennemi se tient dans ce volume : rien ne s'y pose. */
@@ -969,27 +1081,30 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const foulee = (m: Etat['mines'][number]) =>
     etat.ennemis.some((e) => Math.hypot(e.x - m.x, e.z - m.z) < TYPES[e.type].rayon + MINE.declic && Math.abs(e.pieds - m.pieds) < 0.6 && aDecouvert([m.x, m.pieds + 0.3, m.z], [e.x, e.pieds + 0.3, e.z]) < Infinity)
 
-  /** Le pas où finit le geste du dernier lancer. */
-  let finDuGeste = 0
   /** Vrai si l'emplacement de ce nom porte encore quelque chose, ou si le bidon de ce nom n'a pas explosé. */
   const debout = (nom: string) => etat.emplacements.some((e) => e.nom === nom && e.solidite > 0) || etat.bidons.some((b) => b.nom === nom && b.etat !== 'explose') || ouvertures.debout(nom) || !!lagune?.debout(nom) || (nom === 'blindee' && etat.blindee !== 'enfoncee')
 
-  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis `avant`, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; `libre` : il en demande une, les mains libres ; `cocktail` : de même. */
-  function lancerEtExploser(avant: Etat['joueur'], lacet: number, tangage: number, libre: boolean, cocktail: boolean) {
-    const { x, z, pieds, auSol, yeux } = etat.joueur
-    for (const e of grenades.avancer({ lancer: libre && etat.reserveDeGrenades > 0, cocktail: cocktail && etat.reserveDeCocktails > 0, yeux: [x, pieds + yeux, z], lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : Math.min(vy, (pieds - avant.pieds) / PAS), (z - avant.z) / PAS], ennemis: etat.ennemis, debout })) {
+  /** Le pas des grenades. La réserve se vide au cordon ; l'élan est celui du joueur depuis l'avant-pas, sans la hauteur d'un rebord franchi ni un saut qu'un plafond arrête ; il en demande une, les mains libres ; un cocktail, de même. */
+  function lancerEtExploser() {
+    const lanceurs = joueurs.map(({ perso: { joueur: { x, z, pieds, auSol, yeux }, reserveDeGrenades, reserveDeCocktails }, avantLePas: avant, allant, corpsACorps, enGeste, nage, geste: { commandes: { lancer, cocktail, lacet, tangage } } }) => {
+      const libres = !enGeste && !corpsACorps.occupe() && !nage
+      return { lancer: lancer && libres && reserveDeGrenades > 0, cocktail: cocktail && libres && reserveDeCocktails > 0, yeux: [x, pieds + yeux, z] as Triplet, lacet, tangage, vitesse: [(x - avant.x) / PAS, auSol ? 0 : Math.min(allant.vy, (pieds - avant.pieds) / PAS), (z - avant.z) / PAS] as Triplet }
+    })
+    const [premier, ...autres] = lanceurs
+    for (const e of grenades.avancer({ ...premier!, autres, ennemis: etat.ennemis, debout })) {
       if (e.type === 'explosion') {
         const recus = souffler(e.point, enPas(GRENADE.delai), (cible) => Math.round(e.souffle(cible)), GRENADE.auLanceur)
-        etat.evenements.push({ type: 'explosion', bidon: null, grenade: e.grenade, point: e.point, rayon: GRENADE.rayon, degats: recus })
+        eclater({ type: 'explosion', bidon: null, grenade: e.grenade, point: e.point, rayon: GRENADE.rayon, degats: recus[0]! }, recus)
         continue
       }
       if (e.type === 'cocktail' && e.etape === 'brise' && e.sol != null) etat.feux.push({ id: e.cocktail, x: e.point[0], z: e.point[2], pieds: e.sol, rayon: FEU.rayon, reste: 1 })
-      if (e.type === 'cordon' || (e.type === 'cocktail' && e.etape === 'allume')) {
-        if (e.type === 'cordon') etat.reserveDeGrenades--
-        else etat.reserveDeCocktails--
-        finDuGeste = etat.pas + enPas(GRENADE.geste)
-        arme.lacher()
-      }
+      if (e.type === 'cordon' || (e.type === 'cocktail' && e.etape === 'allume'))
+        pour(joueurs[e.lanceur ?? 0]!, () => {
+          if (e.type === 'cordon') etat.reserveDeGrenades--
+          else etat.reserveDeCocktails--
+          moi.finDuGeste = etat.pas + enPas(GRENADE.geste)
+          moi.arme.lacher()
+        })
       etat.evenements.push(e)
     }
     etat.grenades = grenades.etat()
@@ -1006,8 +1121,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Une pièce posée sur lui l'étouffe : ses flammes partent de là.
       if (physique.lancerRayon(centre, [0, 1, 0], 0.01, true) !== null) feu.reste = 0
       const dedans = ([x, y, z]: Triplet) => Math.hypot(x - feu.x, z - feu.z) < feu.rayon && y > feu.pieds - 0.3 && y < feu.pieds + 1.8 && aDecouvert(centre, [x, y, z]) < Infinity
-      const degats = souffler(centre, age, (cible) => (dedans(cible) ? FEU.degats : 0), FEU.auLanceur, 'feu')
-      if (degats > 0) etat.evenements.push({ type: 'brulure', feu: feu.id, point: centre, degats })
+      const recus = souffler(centre, age, (cible) => (dedans(cible) ? FEU.degats : 0), FEU.auLanceur, 'feu')
+      for (const [rang, degats] of recus.entries()) if (degats > 0) pour(joueurs[rang]!, () => void etat.evenements.push({ type: 'brulure', feu: feu.id, point: centre, degats }))
     }
     etat.feux = etat.feux.filter((feu) => feu.reste > 0)
   }
@@ -1023,7 +1138,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return void etat.evenements.push({ type: 'achat', article: nom, point: 'panier', prix })
     }
     if (etat.liste.point === 'atelier') for (const sorte of MATERIAUX) etat.poches[sorte] -= RECETTES[nom as keyof typeof RECETTES][sorte] ?? 0
-    depenser(prix, nom in SORTE_DU_KIT)
+    depenser(prix, estKit(nom))
     if (nom === 'munitions' && etat.liste.point === 'ravitailleur') fournirTout()
     else recevoir(nom)
     // Servi, il n'attend plus : l'assaut suit de près le dernier achat, jamais plus tard que l'accalmie prévue (porteur, 2026-12-31).
@@ -1047,7 +1162,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { articles, total } = etat.liste
     for (const nom of etat.panier.ticket) {
       const prix = prixDe(nom)
-      depenser(prix, nom in SORTE_DU_KIT)
+      depenser(prix, estKit(nom))
       noter({ article: nom, point: 'panier', prix })
     }
     // Le boss mort, aucune vague ne le ramènera plus : il redescend aussitôt.
@@ -1063,24 +1178,19 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   /** Le bateau vend le plein, toutes armes comprises, d'un seul achat : un tiers de réserve passait inaperçu (porteur, 2026-12-31). */
   function fournirTout() {
-    arme.remplir(1)
-    arme.fournir(MUNITIONS.balles / MUNITIONS.part)
+    moi.arme.remplir(1)
+    moi.arme.fournir(MUNITIONS.balles / MUNITIONS.part)
   }
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
-    if (nom === 'kit') etat.kits++
-    else if (nom === 'kitMur') etat.kitsMur++
-    else if (nom === 'kitTourelle') etat.kitsTourelle++
-    else if (nom === 'kitMine') etat.kitsMine++
-    else if (nom === 'kitBarbele') etat.kitsBarbele++
-    else if (nom === 'kitPetards') etat.kitsPetards++
+    if (estKit(nom)) etat[KITS[SORTE_DU_KIT[nom]]]++
     else if (nom === 'bateau') sanctuaire?.bateauDePlus.ajouter()
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
-    else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') arme.porter(nom)
+    else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') moi.arme.porter(nom)
     else if (nom === 'munitions') {
-      arme.remplir(MUNITIONS.part)
-      arme.fournir(MUNITIONS.balles)
+      moi.arme.remplir(MUNITIONS.part)
+      moi.arme.fournir(MUNITIONS.balles)
     } else if (nom === 'soins') {
       etat.vie = etat.vieMax
       lagune?.soigner(1)
@@ -1098,8 +1208,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   function prendreDansLaCaisse(contenu: Contenu, reste: number) {
     if (contenu === 'munitions') {
       // Le pistolet n'a pas de réserve pleine : elles rentrent toujours. Le double d'une boîte laissée par une goule.
-      arme.remplir(2 * PART_BOITE)
-      arme.fournir(2 * BALLES_BOITE)
+      moi.arme.remplir(2 * PART_BOITE)
+      moi.arme.fournir(2 * BALLES_BOITE)
     } else if (contenu === 'mine') etat.kitsMine += reste
     else if (contenu === 'grenades') {
       reste = Math.min(reste, GRENADES.auPlus - etat.reserveDeGrenades)
@@ -1114,200 +1224,372 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     return reste
   }
 
+  /** Où remettre celui qui arrive ou revient : à côté d'un coéquipier debout, les pieds au sec ; sans personne, au départ. */
+  function placer(j: Joueur) {
+    const places = joueurs.filter((h) => h !== j && h.present && !h.perso.chute).map((h) => h.perso.joueur).sort((a, b) => Number(b.auSol) - Number(a.auSol)).map(({ x, z, pieds, auSol }) => {
+      // Tous sautent : le sol sous l'un d'eux.
+      const sous = auSol ? 0 : physique.lancerRayon([x, pieds + 0.2, z], [0, -1, 0], 20, true)
+      return { x, z, pieds: sous === null ? -Infinity : auSol ? pieds : pieds + 0.2 - sous }
+    })
+    const la = places.find((p) => p.pieds > (decor.lagune ? decor.lagune.eau - 0.2 : -1e3)) ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
+    pour(j, () => {
+      moi.allant = auRepos()
+      lagune?.sortirDeLEau()
+      deplacer(la.x, la.z, la.pieds)
+    })
+  }
+  /** Qui vient d'arriver ou de partir : dit au pas suivant. */
+  const passages: { rang: number; geste: 'arrive' | 'part' }[] = []
+  const dire = (j: Joueur, geste: FaitDEquipier['geste'], plus: Partial<FaitDEquipier> = {}) => void j.perso.evenements.push({ type: 'equipier', rang: j.perso.rang, geste, ...plus })
+  /** Debout, avec cette vie. */
+  function redresser(j: Joueur, vie: number, geste: 'releve' | 'revient') {
+    j.perso.chute = null
+    j.perso.vie = Math.max(j.perso.vie, vie)
+    dire(j, geste)
+  }
+  /** Le calme : ceux à terre se relèvent, les morts reviennent. */
+  function ramener() {
+    for (const j of joueurs) {
+      const { chute } = j.perso
+      if (!chute) continue
+      if (chute.etape === 'mort' && j.present) placer(j)
+      physique.absenter(j.perso.rang, !j.present)
+      redresser(j, EQUIPE.retour, 'revient')
+    }
+  }
+  /** Ceux qui viennent de tomber, ceux qu'on relève, ceux que personne n'a relevés à temps. */
+  function veillerSurLesChutes() {
+    for (const j of joueurs) {
+      const { perso } = j
+      // Tombé en l'air, ou sa travée brisée sous lui, il ne touche l'eau que plus tard.
+      if (perso.chute?.etape === 'aTerre') pour(j, () => {
+        const bord = lagune?.sortirDeLEau()
+        if (bord) deplacer(bord[0], bord[2], bord[1])
+      })
+      if (!perso.chute) {
+        if (perso.vie > 0 || !j.present) continue
+        perso.chute = { etape: 'aTerre', reste: enPas(EQUIPE.secours), releve: 0 }
+        Object.assign(perso, { entrave: 0, apercu: null, invite: null, demontage: null })
+        dire(j, 'aTerre')
+      } else if (perso.chute.etape === 'aTerre') {
+        const aide = joueurs.filter((h) => h !== j && h.present && h.geste.commandes.interagir && aRelever({ ...h.perso, equipiers: etat.equipiers })?.rang === perso.rang).length
+        if (aide) perso.chute = { ...perso.chute, releve: perso.chute.releve + aide / enPas(EQUIPE.geste) }
+        else perso.chute = { ...perso.chute, releve: 0, reste: perso.chute.reste - 1 }
+        if (perso.chute.releve >= 1) redresser(j, EQUIPE.releve, 'releve')
+        else if (perso.chute.reste <= 0) {
+          perso.chute = { etape: 'mort', reste: 0, releve: 0 }
+          physique.absenter(perso.rang, true)
+          dire(j, 'mort')
+        }
+      }
+    }
+  }
+  /** Ce que chacun montre aux autres. */
+  const lEquipe = (): Equipier[] =>
+    joueurs.length < 2 ? [] : joueurs.map(({ nom, present, geste: { commandes: { lacet, tangage } }, perso: { rang, joueur, vie, vieMax, armure, arme, chute } }) => ({ rang, nom, present, joueur, lacet, tangage, vie, vieMax, armure, arme: armeEnMain(arme) ?? null, vise: arme.vise, recharge: arme.recharge > 0, chute }))
+  /** À plusieurs, chacun lit ce qu'il a fait, et ce qu'il perçoit des autres. */
+  function partager() {
+    const miens = joueurs.map((j) => j.perso.evenements)
+    for (const lecteur of joueurs) {
+      const { rang } = lecteur.perso
+      lecteur.perso.evenements = miens.flatMap((liste, par) =>
+        liste.flatMap((e): Evenement[] => {
+          const recus = recusDe.get(e)
+          if (recus) return [{ ...e, degats: recus[rang] ?? 0 } as Evenement]
+          if (par === rang) return [e]
+          return PRIVES.includes(e.type) ? [] : [{ ...e, par }]
+        }),
+      )
+    }
+  }
+
+  /** L'achat, le coup, le tir, la marche, puis ce qu'il ramasse. Rend si le gong a sonné. */
+  function agir(): boolean {
+    const { commandes, tetes, recul = 0, place } = moi.geste
+    const { lacet, tangage, tir: gachette, viser, recharger, frapper, prendre, acheter: rang, retirer: rangOte, valider: payer, interagir } = commandes
+    const { arme, corpsACorps } = moi
+    moi.avantLePas = etat.joueur
+    // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
+    if (rang !== null) {
+      // Un coéquipier a pu vider la bourse à ce pas même.
+      etat.liste = lister()
+      acheter(rang)
+    }
+    if (rangOte !== null) retirer(rangOte)
+    if (payer) {
+      etat.liste = lister()
+      valider()
+    }
+
+    const enGeste = (moi.enGeste = etat.pas < moi.finDuGeste)
+    // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
+    let gong = false
+    const sonner = (volume: Volume) => {
+      gong = true
+      etat.evenements.push({ type: 'gong', point: [...volume.centre], ...(volume === decor.cloche && { cloche: true as const }) })
+    }
+    /** Ses coéquipiers debout, et la place que chacun tient. */
+    const amis = joueurs.filter((j) => j !== moi && j.present && !j.perso.chute).map((j) => {
+      const { x, z, pieds, yeux } = j.perso.joueur
+      const haut = yeux + HAUTEUR_JOUEUR - HAUTEUR_YEUX
+      return { j, volume: { centre: [x, pieds + haut / 2, z], taille: [2 * RAYON_JOUEUR, haut, 2 * RAYON_JOUEUR] } as Volume }
+    })
+    const toucherUnAmi = (j: Joueur, degats: number) => {
+      if (!etat.victoire) pour(j, () => {
+        etat.evenements.push({ type: 'coup', ennemi: -1, degats: Math.round(degats * EQUIPE.partAmie), allonge: false })
+        blesser(Math.round(degats * EQUIPE.partAmie), 0)
+      })
+    }
+    if (corpsACorps.avancer(frapper && !enGeste)) {
+      arme.lacher()
+      const coup = difficulte.corpsACorps
+      const hallebarde = !!etat.sanctuaire?.hallebarde
+      const touches = ennemis.aRebours(recul, () => (hallebarde ? ennemis.faucher({ ...etat.joueur, lacet }) : [ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)]))
+      const ennemi = touches[0]
+      for (const ennemi of touches) if (ennemi) {
+        const { corps } = ennemi
+        const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
+        const point: Triplet = [corps.x, corps.pieds + hauteurDe(ennemi) * 0.7, corps.z]
+        if (ennemi.plomb) etat.evenements.push({ type: 'plomb', ennemi: ennemi.id, ...ennemi.plomb, point, direction: sens })
+        else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
+        if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
+      }
+      const enFace = amis.filter(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
+      if (hallebarde) for (const { j } of enFace) toucherUnAmi(j, coup.degats)
+      else if (!ennemi && enFace[0]) toucherUnAmi(enFace[0].j, coup.degats)
+      const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
+      const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
+      if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
+      etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null, ...(hallebarde && { hallebarde }) })
+      if (amis.length) dire(moi, 'coup')
+      if (sonne) sonner(sonne.volume)
+    }
+    // Dans l'eau, il nage : ni tir, ni pose, ni lancer.
+    const nage = (moi.nage = !!etat.lagune?.dansLEau || (etat.lagune?.hisse ?? null) !== null)
+    if (nage) commandes.apercu = null
+    const { apercu } = commandes
+    const prises = (moi.prises = corpsACorps.occupe() || enGeste || nage)
+    const tir = gachette && !prises && !apercu
+    // Le tir part des yeux.
+    const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
+    if (balles) {
+      const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z]
+      const nom = armeEnMain(arme.etat)!
+      const { degats, plombs, perce = 0 }: (typeof ARMES)[NomArme] & { perce?: number } = ARMES[nom]
+      etat.evenements.push({ type: 'tir' })
+      if (amis.length) dire(moi, 'tir', { arme: nom, de: yeux, vers: yeux.map((v, axe) => v + balles[0]![axe]! * (physique.lancerRayon(yeux, balles[0]!, PORTEE) ?? PORTEE)) as Triplet })
+      for (const balle of balles) {
+        const pave = physique.lancerRayon(yeux, balle, PORTEE)
+        // Le palanquin arrête les balles comme un mur (#123).
+        const mur = sanctuaire?.croiser(yeux, balle, pave ?? PORTEE) ?? pave
+        const objet = obstacle(yeux, balle, mur ?? PORTEE)
+        const fond = objet?.distance ?? mur
+        const sonne = sonnants.map(({ volume, cible }) => ({ volume, distance: distanceAuRayon(yeux, balle, cible) ?? Infinity })).find((s) => s.distance < (fond ?? PORTEE))
+        const surLui = lagune?.croiser(yeux, balle, sonne?.distance ?? fond ?? PORTEE) ?? null
+        const avantLui = surLui?.distance ?? sonne?.distance ?? fond
+        // Un coéquipier l'arrête comme le reste.
+        const [ami] = amis.map(({ j, volume }) => ({ j, distance: distanceAuRayon(yeux, balle, volume) ?? Infinity })).filter((a) => a.distance < (avantLui ?? PORTEE)).sort((a, b) => a.distance - b.distance)
+        const distance = ami?.distance ?? avantLui
+        // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
+        const tirer = () => ennemis.aRebours(recul, () => ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes, undefined, plombs > 1 ? BOSS.chasse : BOSS.balle))
+        const touche = tirer()
+        if (touche) atteindre(touche, yeux, balle, 'balle')
+        // Celle qui perce continue tant qu'elle tue : le mort n'est plus là, elle touche le suivant.
+        for (let [reste, avant] = [perce, touche]; reste > 0 && avant?.mort; reste--) if ((avant = tirer())) atteindre(avant, yeux, balle, 'balle')
+        if (touche || distance === null) continue
+        if (ami) {
+          toucherUnAmi(ami.j, degats)
+          continue
+        }
+        if (surLui) {
+          lagune!.toucher(surLui, degats, [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance])
+          continue
+        }
+        if (sonne) {
+          if (etat.pas - derniereBalle > RAFALE) sonner(sonne.volume)
+          derniereBalle = etat.pas
+          continue
+        }
+        // De loin, une balle qui passe tout près d'un bidon l'allume aussi : sinon il fallait être dessus (porteur, #122).
+        if (!objet) frolerUnBidon(yeux, balle, distance)
+        // Une balle qui finit sous l'eau l'éclabousse, là où elle y entre.
+        const eau = decor.lagune && yeux[1] + balle[1] * distance < decor.lagune.eau ? (decor.lagune.eau - yeux[1]) / balle[1] : null
+        const la = eau ?? distance
+        etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * la, yeux[1] + balle[1] * la, yeux[2] + balle[2] * la], ...(eau !== null && { eau: true as const }) })
+        // Elle allume le bidon, ou retire ses dégâts au cassable.
+        if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')
+        else if (objet && construction.abimer(objet.nom, degats)) tomber(objet.nom, 'balle')
+      }
+    }
+
+    const tire = etat.grappin?.etape === 'tient' && !etat.grappin.autre ? etat.grappin : null
+    const pris = etat.entrave > 0 || tire !== null
+    if (etat.entrave > 0) etat.entrave--
+    const hisse = etat.lagune?.hisse ?? null
+    if (place && place.remis === etat.remis && hisse === null && !horsDuDecor(decor, place.x, place.pieds, place.z)) {
+      // Il a déjà marché, chez lui ; ici, son corps le suit. Seul le bord où il se hisse se décide ici.
+      physique.accroupir(commandes.accroupi)
+      const { x, z, pieds, auSol, yeux } = place
+      // shortcut: sa place est crue sur parole, une page modifiée se téléporte dans le décor ; à borner par la distance si des inconnus jouent ensemble.
+      physique.placerJoueur(x, z, pieds)
+      moi.allant.vy = auSol ? 0 : Infinity
+      etat.joueur = { x, z, pieds, auSol, yeux }
+      const [sin, cos] = [Math.sin(lacet), Math.cos(lacet)]
+      const bord = nage ? lagune?.hisser(-sin * commandes.avant + cos * commandes.droite, -cos * commandes.avant - sin * commandes.droite) : null
+      if (bord) deplacer(bord[0], bord[2], bord[1])
+    } else {
+      // Sa place n'arrive plus, il était en l'air : il retombe d'ici.
+      if (moi.allant.vy === Infinity) moi.allant.vy = 0
+      etat.joueur = marcher(physique, moi.allant, etat.joueur, commandes, { ennemis: etat.ennemis, pris, tire: tire?.de ?? null, nage, lourde: estLourde(armeEnMain(arme.etat)), occupe: tir || viser || arme.etat.recharge > 0, ...(lagune && { hisser: lagune.hisser }) })
+      // Hissé, sa page le reprend là-haut.
+      if (hisse !== null && etat.lagune!.hisse === null) moi.perso.remis++
+    }
+
+    const { x, z, pieds } = etat.joueur
+    const sorti = horsDuDecor(decor, x, pieds, z)
+    if (sorti || physique.joueurDansLeDecor()) etat.compteurs.mursTraverses++
+    if (sorti) {
+      etat.compteurs.sorties++
+      moi.allant = { ...auRepos(), auSolDepuis: moi.allant.auSolDepuis }
+      deplacer(decor.depart.x, decor.depart.z, decor.depart.pieds)
+    }
+    // Une boîte de munitions est ramassée en passant à moins d'un mètre d'elle, au même niveau : elle rend sa part à chaque réserve.
+    const loin = (objet: { x: number; z: number; pieds: number }) => Math.hypot(objet.x - etat.joueur.x, objet.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(etat.joueur.pieds - objet.pieds) > MEME_NIVEAU
+    if (!etat.chute) etat.boites = etat.boites.filter((boite) => {
+      if (loin(boite)) return true
+      arme.remplir(PART_BOITE)
+      arme.fournir(BALLES_BOITE)
+      return false
+    })
+    // Relever un coéquipier passe avant tout ce que la même touche fait au même endroit.
+    if (aRelever(etat)) moi.appuiPris = interagir
+    // Un tas se prend d'un appui, puis ce qu'une caisse ouverte contient. Ils passent avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
+    const pistolet = apercu ? undefined : aPrendre(etat.pistolets)
+    const tas = apercu ? undefined : aPrendre(etat.materiaux)
+    const caisseOuverte = apercu ? undefined : caisses.devant(etat.joueur)
+    moi.appuiPris &&= interagir
+    const appuie = interagir && !moi.appuyait && !moi.appuiPris
+    if (pistolet && appuie) {
+      moi.appuiPris = true
+      etat.pistolets = etat.pistolets.filter((p) => p !== pistolet)
+      arme.prendrePistolet(pistolet.balles)
+      etat.evenements.push({ type: 'pistolet', nom: armeEnMain(arme.etat) as 'pistolet' | 'paire' })
+    } else if (tas && appuie) {
+      moi.appuiPris = true
+      etat.materiaux = etat.materiaux.filter((t) => t !== tas)
+      etat.poches[tas.sorte] += tas.lot ?? 1
+      etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
+    } else if (caisseOuverte?.ouverte && caisseOuverte.reste > 0 && appuie) {
+      const combien = prendreDansLaCaisse(caisseOuverte.contenu, caisseOuverte.reste)
+      caisseOuverte.reste -= combien
+      if (combien > 0) {
+        moi.appuiPris = true
+        etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu, combien })
+      }
+    }
+    etat.pistoletDevant = (apercu ? undefined : aPrendre(etat.pistolets))?.nom ?? null
+    etat.tasDevant = (apercu || etat.pistoletDevant ? undefined : aPrendre(etat.materiaux))?.nom ?? null
+    moi.appuyait = interagir
+    moi.interagit = interagir && !moi.appuiPris && !etat.tasDevant && !etat.pistoletDevant
+    return gong
+  }
+
+  /** Construire, démonter, voir où se poserait la pièce en main, et la poser. */
+  function batir() {
+    const { apercu, demonter, poser, lacet, tangage } = moi.geste.commandes
+    const construit = construction.construire(moi.interagit)
+    if (construit) vagueDuJournal.constructions.push(construit)
+    construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
+    for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
+    // Une tourelle qu'on change de place reste debout à la sienne jusqu'au clic : là seulement, elle ne gêne pas son propre aperçu. Détruite entre-temps, il n'y a plus rien en main.
+    const deplacee = apercu?.deplace === undefined ? undefined : construction.tourelleDebout(apercu.deplace)
+    const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
+    etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
+    if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
+    if (etat.apercu?.sorte === 'tourelle' && etat.apercu.deplace === undefined && etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length >= (decor.tourelles ?? Infinity)) etat.apercu.refus = 'tourelles'
+    if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (seDresse(etat.apercu.sorte) ? (lagune?.refuser(etat.apercu.volume, etat.apercu.deplace) ?? sanctuaire?.refuser(etat.apercu.volume)) : null) ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
+    if (poser && etat.apercu?.refus === null) {
+      const { sorte, volume, deplace } = etat.apercu
+      const nom = sorte === 'mine' ? miner(volume) : sorte === 'barbele' ? barbeler(volume) : sorte === 'petards' ? (etat.kitsPetards--, sanctuaire!.accrocher(volume)) : construction.poser({ ...etat.apercu, sorte })
+      if (seDresse(sorte)) {
+        volumes[nom] = volume
+        grenades.ajouter(nom, volume)
+      }
+      // Entre deux vagues, le plan de marche attend la suivante. Ici, les ennemis en jeu doivent la voir tout de suite.
+      // shortcut: 0,25 à 0,55 s de calcul dans le quartier avec trente ennemis, l'image se fige d'autant ; à découper si le porteur le sent.
+      if (etat.moment === 'vague' && seDresse(sorte)) construction.dresserLePlan()
+      vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
+      etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
+    }
+  }
+
+  /** Ce qui se force en tenant la touche : les caisses, les accès, les fermetures et les passages. */
+  function forcer() {
+    const { apercu, tir: gachette, frapper, lancer, cocktail, lacet, tangage } = moi.geste.commandes
+    const { rang } = moi.perso
+    // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence.
+    const caisse = caisses.devant(etat.joueur)
+    etat.caisseDevant = caisse?.nom ?? null
+    const tient = moi.interagit && !gachette && !frapper && !lancer && !cocktail && !moi.prises && !apercu && moi.coupsRecus === moi.coupsVus
+    const force = caisses.forcer(caisse, tient, rang)
+    moi.coupsVus = moi.coupsRecus
+    if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
+    // Un accès scellé se force de même, entre deux vagues seulement.
+    const aPortee = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+    const scelle = aPortee && voit(aPortee.volume, lacet, tangage) ? aPortee : undefined
+    etat.scelleDevant = scelle?.nom ?? null
+    const cede = acces.forcer(scelle, tient, rang)
+    if (cede) etat.evenements.push({ type: 'acces', etape: cede === 'debut' ? 'force' : 'ouvert', scelle: scelle!.nom })
+    if (cede === 'ouverte') {
+      for (const sorte of MATERIAUX) etat.poches[sorte] += ACCES.materiaux
+      etat.multiplicateur = multiplicateur(acces.etat)
+      journal.acces.push({ nom: scelle!.nom, vague: vagueDuJournal.numero })
+    }
+    // Une fermeture se débarre de même, de l'intérieur et au calme ; un passage se refait à tout moment, avec assez de bois.
+    const ici = zoneEn(decor, etat.joueur)
+    const devant = caisse && !caisse.ouverte ? null : ouvertures.devant(etat.joueur, ici, etat.moment === 'intermede' && !poses)
+    const manque = devant?.sorte === 'passage' ? Math.max(0, devant.objet.bois - etat.poches.bois) : 0
+    const refait = ouvertures.forcer(devant, tient && !manque, ici, etat.vague, rang)
+    if (refait?.etape === 'debut') etat.evenements.push({ type: 'passage', etape: 'debut', sorte: devant!.sorte, nom: devant!.objet.nom })
+    else if (refait) {
+      if (devant!.sorte === 'passage') {
+        etat.poches.bois -= devant!.objet.bois
+        etat.evenements.push({ type: 'passage', etape: 'fait', sorte: 'passage', nom: devant!.objet.nom })
+      } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
+      amenager()
+    }
+    etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
+    etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
+  }
+
+  /** Il prend ce qui l'attend au panier. Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise. */
+  function prendreLaLivraison() {
+    if (!etat.panier.arrivee.length || etat.finie || etat.chute || pointDAchat() !== 'panier') return
+    for (const nom of etat.panier.arrivee.toSorted((a, b) => +(a === 'soins') - +(b === 'soins'))) recevoir(nom)
+    etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
+    etat.panier.arrivee = []
+  }
+
   return {
     etat,
-    avancer({ avant, droite, lacet, tangage, sprint, saut, accroupi, tir: gachette, viser, recharger, frapper, lancer, ecourter, apercu, poser, interagir, demonter, prendre, cocktail, acheter: rang, retirer: rangOte, valider: payer }, tetes) {
+    avancer(commandes, tetes, autres = []) {
       if (etat.finie) return
-      etat.evenements = []
-      const p = DEPLACEMENT
-      const avantLePas = etat.joueur
-      const { auSol } = avantLePas
-      // L'achat d'abord, dans la liste que le joueur avait sous les yeux : une arme achetée peut tirer à ce pas.
-      if (rang !== null) acheter(rang)
-      if (rangOte !== null) retirer(rangOte)
-      if (payer) {
-        etat.liste = lister()
-        valider()
+      for (const [rang, j] of joueurs.entries()) {
+        j.perso.evenements = []
+        const geste = rang === 0 ? { commandes, tetes } : (autres[rang] ?? { commandes: { ...COMMANDES_NEUTRES, lacet: j.geste.commandes.lacet, tangage: j.geste.commandes.tangage } })
+        const { lacet, tangage } = geste.commandes
+        // À terre, il ne fait que regarder.
+        j.geste = { ...geste, commandes: j.perso.chute ? { ...COMMANDES_NEUTRES, lacet, tangage } : { ...geste.commandes } }
+        if (!j.present || j.perso.chute) Object.assign(j, { interagit: false, prises: false, appuyait: false, appuiPris: false })
       }
-
-      const enGeste = etat.pas < finDuGeste
-      // Le coup au corps à corps, puis le tir, avant le déplacement du pas. Pendant le geste, l'arme à feu se tait.
+      for (const { rang, geste } of passages.splice(0)) dire(joueurs[rang]!, geste)
       let gong = false
-      const sonner = (volume: Volume) => {
-        gong = true
-        etat.evenements.push({ type: 'gong', point: [...volume.centre], ...(volume === decor.cloche && { cloche: true as const }) })
-      }
-      if (corpsACorps.avancer(frapper && !enGeste)) {
-        arme.lacher()
-        const coup = difficulte.corpsACorps
-        const hallebarde = !!etat.sanctuaire?.hallebarde
-        const touches = hallebarde ? ennemis.faucher({ ...etat.joueur, lacet }) : [ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)]
-        const ennemi = touches[0]
-        for (const ennemi of touches) if (ennemi) {
-          const { corps } = ennemi
-          const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
-          const point: Triplet = [corps.x, corps.pieds + hauteurDe(ennemi) * 0.7, corps.z]
-          if (ennemi.plomb) etat.evenements.push({ type: 'plomb', ennemi: ennemi.id, ...ennemi.plomb, point, direction: sens })
-          else etat.evenements.push({ type: 'touche', ennemi: ennemi.id, sorte: ennemi.type, zone: ennemi.zone, point, direction: sens, degats: ennemi.degats, cause: 'coup' })
-          if (ennemi.mort) tuer(ennemi, 'coup', ennemi.zone, sens)
-        }
-        const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
-        const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
-        if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
-        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null, ...(hallebarde && { hallebarde }) })
-        if (sonne) sonner(sonne.volume)
-      }
-      // Dans l'eau, il nage : ni tir, ni pose, ni lancer.
-      const nage = !!etat.lagune?.dansLEau || (etat.lagune?.hisse ?? null) !== null
-      if (nage) apercu = null
-      const prises = corpsACorps.occupe() || enGeste || nage
-      const tir = gachette && !prises && !apercu
-      // Le tir part des yeux.
-      const balles = arme.avancer({ tir, viser, recharger: recharger && !prises, prendre, lacet, tangage, rechargement: etat.atouts.includes('mainsSures') ? ATOUTS.mainsSures.rechargement : 1 })
-      if (balles) {
-        const yeux: Triplet = [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z]
-        const { degats, plombs, perce = 0 }: (typeof ARMES)[NomArme] & { perce?: number } = ARMES[armeEnMain(arme.etat)!]
-        etat.evenements.push({ type: 'tir' })
-        for (const balle of balles) {
-          const pave = physique.lancerRayon(yeux, balle, PORTEE)
-          // Le palanquin arrête les balles comme un mur (#123).
-          const mur = sanctuaire?.croiser(yeux, balle, pave ?? PORTEE) ?? pave
-          const objet = obstacle(yeux, balle, mur ?? PORTEE)
-          const fond = objet?.distance ?? mur
-          const sonne = sonnants.map(({ volume, cible }) => ({ volume, distance: distanceAuRayon(yeux, balle, cible) ?? Infinity })).find((s) => s.distance < (fond ?? PORTEE))
-          const surLui = lagune?.croiser(yeux, balle, sonne?.distance ?? fond ?? PORTEE) ?? null
-          const distance = surLui?.distance ?? sonne?.distance ?? fond
-          // La balle s'arrête au premier obstacle : un ennemi devant le décor la reçoit, un ennemi derrière un mur non.
-          const tirer = () => ennemis.tirer(yeux, balle, distance ?? PORTEE, degats, tetes, undefined, plombs > 1 ? BOSS.chasse : BOSS.balle)
-          const touche = tirer()
-          if (touche) atteindre(touche, yeux, balle, 'balle')
-          // Celle qui perce continue tant qu'elle tue : le mort n'est plus là, elle touche le suivant.
-          for (let [reste, avant] = [perce, touche]; reste > 0 && avant?.mort; reste--) if ((avant = tirer())) atteindre(avant, yeux, balle, 'balle')
-          if (touche || distance === null) continue
-          if (surLui) {
-            lagune!.toucher(surLui, degats, [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance])
-            continue
-          }
-          if (sonne) {
-            if (etat.pas - derniereBalle > RAFALE) sonner(sonne.volume)
-            derniereBalle = etat.pas
-            continue
-          }
-          // De loin, une balle qui passe tout près d'un bidon l'allume aussi : sinon il fallait être dessus (porteur, #122).
-          if (!objet) frolerUnBidon(yeux, balle, distance)
-          // Une balle qui finit sous l'eau l'éclabousse, là où elle y entre.
-          const eau = decor.lagune && yeux[1] + balle[1] * distance < decor.lagune.eau ? (decor.lagune.eau - yeux[1]) / balle[1] : null
-          const la = eau ?? distance
-          etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * la, yeux[1] + balle[1] * la, yeux[2] + balle[2] * la], ...(eau !== null && { eau: true as const }) })
-          // Elle allume le bidon, ou retire ses dégâts au cassable.
-          if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')
-          else if (objet && construction.abimer(objet.nom, degats)) tomber(objet.nom, 'balle')
-        }
-      }
-
-      // Le sprint n'agit qu'en avançant ; tirer, viser ou recharger le coupe. Une arme lourde en main l'interdit, et l'élan des sauts avec lui (#104).
-      const lourde = estLourde(armeEnMain(arme.etat))
-      const occupe = tir || viser || arme.etat.recharge > 0
-      const baisse = physique.accroupir(accroupi)
-      // Pris dans un filet : ni sprint, ni saut, ni élan ; jamais arrêté (#88).
-      const tire = etat.grappin?.etape === 'tient' ? etat.grappin : null
-      const pris = etat.entrave > 0 || tire !== null
-      if (etat.entrave > 0) etat.entrave--
-      const pied = Math.min(pris ? FILET.allure : nage ? NAGE.allure : Infinity, baisse ? p.accroupi : sprint && avant > 0 && !occupe && !lourde ? p.sprint : p.marche)
-      // En l'air, et le temps d'un rebond, il garde l'allure du départ, même en tirant ; un arrêt, un obstacle ou un vrai pas au sol la rompt.
-      auSolDepuis = auSol && vy <= 0 ? auSolDepuis + 1 : 0
-      if (pris || nage || lourde || avant <= 0 || auSolDepuis > enPas(p.tempsDeRebond)) elan = 0
-      const allure = Math.max(pied, elan)
-      const norme = Math.max(1, Math.hypot(avant, droite))
-      const sin = Math.sin(lacet)
-      const cos = Math.cos(lacet)
-      // Au grappin, il ne marche plus : il est tiré vers le boss, et peut encore viser et tirer (#99).
-      const [tx, tz] = tire ? [tire.de[0] - avantLePas.x, tire.de[2] - avantLePas.z] : [0, 0]
-      const traction = GRAPPIN.traction / (Math.hypot(tx, tz) || 1)
-      const voulueX = tire ? tx * traction : ((-sin * avant + cos * droite) / norme) * allure
-      const voulueZ = tire ? tz * traction : ((-cos * avant - sin * droite) / norme) * allure
-      // Contre un obstacle, la vitesse demandée est gardée tant qu'on pousse (un saut pris collé passe dès l'obstacle franchi)
-      // et oubliée dès qu'on cesse de pousser : sinon il faudrait la freiner, sans bouger, avant de repartir.
-      if (bloque.x && voulueX * vx <= 0) vx = 0
-      if (bloque.z && voulueZ * vz <= 0) vz = 0
-      ;[vx, vz] = versVitesse(vx, vz, voulueX, voulueZ, acceleration(auSol), PAS)
-
-      // La vitesse verticale n'est remise à zéro au sol que si elle descend : sinon un saut pris collé à l'estrade est annulé.
-      if (auSol && vy <= 0) vy = 0
-      // Pas de nouveau saut tant que le joueur monte : le long d'une arête, la physique le dit encore « au sol ».
-      if (auSol && saut && vy <= 0 && !pris && !nage) {
-        vy = vitesseDeSaut(PAS)
-        if (avant > 0 && !baisse) elan = elan ? Math.min(p.elan, allure * p.rebond) : allure
-      }
-      vy -= p.gravite * PAS
-      const hisse = lagune?.hisser(voulueX, voulueZ) ?? null
-      const { x: x0, z: z0 } = etat.joueur
-      // Les ennemis barrent le passage, par cette règle et sans corps physique : là où ils étaient à la fin du pas précédent.
-      // La règle vaut pour le déplacement réel, celui que la physique rendrait ; le vertical passe toujours.
-      const [dx, dz] = barrer(vx * PAS, vz * PAS, etat.joueur, etat.ennemis, (x, z) => physique.prevoirJoueur(x, vy * PAS, z))
-      if (hisse) {
-        physique.placerJoueur(hisse[0], hisse[2], hisse[1])
-        vx = vy = vz = 0
-      } else physique.deplacerJoueur(dx, vy * PAS, dz)
-      lireJoueur()
-      bloque = {
-        x: Math.abs(etat.joueur.x - x0) < Math.abs(vx * PAS) / 2,
-        z: Math.abs(etat.joueur.z - z0) < Math.abs(vz * PAS) / 2,
-      }
-      if (Math.hypot(etat.joueur.x - x0, etat.joueur.z - z0) < (Math.hypot(vx, vz) * PAS) / 2) elan = 0
-
-      const yeuxVoulus = baisse ? p.yeuxAccroupi : HAUTEUR_YEUX
-      etat.joueur.yeux += Math.max(-p.flexion * PAS, Math.min(p.flexion * PAS, yeuxVoulus - etat.joueur.yeux))
-      const { x, z, pieds } = etat.joueur
-      const sorti = horsDuDecor(decor, x, pieds, z)
-      if (sorti || physique.joueurDansLeDecor()) etat.compteurs.mursTraverses++
-      if (sorti) {
-        etat.compteurs.sorties++
-        physique.placerJoueur(decor.depart.x, decor.depart.z, decor.depart.pieds)
-        vx = vy = vz = elan = 0
-        bloque = { x: false, z: false }
-        lireJoueur()
-      }
-      // Une boîte de munitions est ramassée en passant à moins d'un mètre d'elle, au même niveau : elle rend sa part à chaque réserve.
-      const loin = (objet: { x: number; z: number; pieds: number }) => Math.hypot(objet.x - etat.joueur.x, objet.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(etat.joueur.pieds - objet.pieds) > MEME_NIVEAU
-      etat.boites = etat.boites.filter((boite) => {
-        if (loin(boite)) return true
-        arme.remplir(PART_BOITE)
-        arme.fournir(BALLES_BOITE)
-        return false
-      })
-      // Un tas se prend d'un appui, puis ce qu'une caisse ouverte contient. Ils passent avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
-      const pistolet = apercu ? undefined : aPrendre(etat.pistolets)
-      const tas = apercu ? undefined : aPrendre(etat.materiaux)
-      const caisseOuverte = apercu ? undefined : caisses.devant(etat.joueur)
-      appuiPris &&= interagir
-      if (pistolet && interagir && !appuyait) {
-        appuiPris = true
-        etat.pistolets = etat.pistolets.filter((p) => p !== pistolet)
-        arme.prendrePistolet(pistolet.balles)
-        etat.evenements.push({ type: 'pistolet', nom: armeEnMain(arme.etat) as 'pistolet' | 'paire' })
-      } else if (tas && interagir && !appuyait) {
-        appuiPris = true
-        etat.materiaux = etat.materiaux.filter((t) => t !== tas)
-        etat.poches[tas.sorte] += tas.lot ?? 1
-        etat.evenements.push({ type: 'materiau', sorte: tas.sorte })
-      } else if (caisseOuverte?.ouverte && caisseOuverte.reste > 0 && interagir && !appuyait) {
-        const combien = prendreDansLaCaisse(caisseOuverte.contenu, caisseOuverte.reste)
-        caisseOuverte.reste -= combien
-        if (combien > 0) {
-          appuiPris = true
-          etat.evenements.push({ type: 'butin', caisse: caisseOuverte.nom, contenu: caisseOuverte.contenu, combien })
-        }
-      }
-      etat.pistoletDevant = (apercu ? undefined : aPrendre(etat.pistolets))?.nom ?? null
-      etat.tasDevant = (apercu || etat.pistoletDevant ? undefined : aPrendre(etat.materiaux))?.nom ?? null
-      appuyait = interagir
-      const interagit = interagir && !appuiPris && !etat.tasDevant && !etat.pistoletDevant
+      for (const j of presents()) pour(j, () => (gong = agir() || gong))
 
       // Le déroulement. Des ennemis posés à la création en tiennent lieu : ils apparaissent au premier pas, et rien d'autre.
       if (poses) {
         if (etat.pas === 0) for (const depart of poses) ennemis.ajouter(depart.type, depart, difficulte.ennemis[depart.type].vie)
-      } else if (!etat.victoire && vagues.lancer(ecourter, gong)) {
+      } else if (!etat.victoire && vagues.lancer(debouts().some((j) => j.geste.commandes.ecourter), gong)) {
         // Les munitions lâchées pendant la vague précédente disparaissent à la fin de l'intermède qui l'a suivie.
         etat.boites = []
         morts = []
@@ -1338,42 +1620,28 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'blindee', etape: 'enfoncee' })
         vagues.poser(decor.blindee!.boss)
       }
-      const ici = zoneEn(decor, etat.joueur)
-      const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, ici, !etat.ouvertures.cogne || voit(decor.fermetures![etat.ouvertures.cogne]!.volume, lacet, tangage)) : null
+      const vue = () => {
+        const { volume } = decor.fermetures![etat.ouvertures.cogne!]!
+        let vu = false
+        for (const j of debouts()) pour(j, () => (vu ||= voit(volume, j.geste.commandes.lacet, j.geste.commandes.tangage)))
+        return vu
+      }
+      const cedees = etat.moment === 'vague' && !etat.victoire ? ouvertures.avancer(etat.vague, debouts().map((j) => zoneEn(decor, j.perso.joueur)), !etat.ouvertures.cogne || vue()) : null
       if (cedees === 'encore') etat.evenements.push({ type: 'zone', etape: 'coups', de: 'vague', ...ouvertures.aTomber() })
       else if (cedees) {
         amenager()
         if (!cedees.parJoueur) vagues.ouvrir(navigation.places.filter((p) => cedees.zones.includes(zoneEn(decor, { x: p.x, z: p.z, pieds: p.y }) ?? '')))
         etat.evenements.push({ type: 'zone', etape: 'ouverte', de: cedees.parJoueur ? 'joueur' : 'vague', zones: cedees.zones, fermetures: cedees.tombees })
       }
-      const construit = construction.construire(interagit)
-      if (construit) vagueDuJournal.constructions.push(construit)
-      construction.demonter(demonter && !apercu, [etat.joueur.x, etat.joueur.pieds + etat.joueur.yeux, etat.joueur.z], [-Math.sin(lacet) * Math.cos(tangage), Math.sin(tangage), -Math.cos(lacet) * Math.cos(tangage)])
-      for (const e of etat.evenements) if (e.type === 'demontage') vagueDuJournal.constructions.push({ geste: 'demontage', sorte: e.sorte, emplacement: e.emplacement, prix: 0 })
-      // Une tourelle qu'on change de place reste debout à la sienne jusqu'au clic : là seulement, elle ne gêne pas son propre aperçu. Détruite entre-temps, il n'y a plus rien en main.
-      const deplacee = apercu?.deplace === undefined ? undefined : construction.tourelleDebout(apercu.deplace)
-      const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
-      etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
-      if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
-      if (etat.apercu?.sorte === 'tourelle' && etat.apercu.deplace === undefined && etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length >= (decor.tourelles ?? Infinity)) etat.apercu.refus = 'tourelles'
-      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (seDresse(etat.apercu.sorte) ? (lagune?.refuser(etat.apercu.volume, etat.apercu.deplace) ?? sanctuaire?.refuser(etat.apercu.volume)) : null) ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
-      if (poser && etat.apercu?.refus === null) {
-        const { sorte, volume, deplace } = etat.apercu
-        const nom = sorte === 'mine' ? miner(volume) : sorte === 'barbele' ? barbeler(volume) : sorte === 'petards' ? (etat.kitsPetards--, sanctuaire!.accrocher(volume)) : construction.poser({ ...etat.apercu, sorte })
-        if (seDresse(sorte)) {
-          volumes[nom] = volume
-          grenades.ajouter(nom, volume)
-        }
-        // Entre deux vagues, le plan de marche attend la suivante. Ici, les ennemis en jeu doivent la voir tout de suite.
-        // shortcut: 0,25 à 0,55 s de calcul dans le quartier avec trente ennemis, l'image se fige d'autant ; à découper si le porteur le sent.
-        if (etat.moment === 'vague' && seDresse(sorte)) construction.dresserLePlan()
-        vagueDuJournal.constructions.push({ geste: deplace ? 'deplacement' : 'pose', sorte, emplacement: nom, prix: 0 })
-        etat.apercu = deplace ? null : { ...etat.apercu, refus: construction.refuser(etat.apercu) ?? 'encombre' }
-      }
+      for (const j of presents()) if (!j.perso.chute) pour(j, batir)
 
-      const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
-      if (!ouvertures.enAttente()) vagues.apparaitre(regard)
-      if (etat.moment === 'vague' && !etat.victoire && !ouvertures.enAttente()) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur, etat.plafond))
+      const tenu = grappin.tenu()
+      const visibles = debouts()
+      const regards = visibles.map(({ perso: { rang, joueur, entrave }, geste: { commandes: { lacet } } }) => ({ ...joueur, lacet, rang, pris: entrave > 0 || tenu === rang, grappin: grappin.etat() !== null }))
+      // Chacun son tour d'être celui autour de qui ils arrivent.
+      const tour = etat.pas % regards.length
+      if (!ouvertures.enAttente()) vagues.apparaitre([...regards.slice(tour), ...regards.slice(0, tour)])
+      if (etat.moment === 'vague' && !etat.victoire && !ouvertures.enAttente()) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, regards, etat.plafond))
       etat.gisants = revenants.etat()
       if (lagune && !poses && etat.pas === 0) {
         lagune.encercler()
@@ -1382,7 +1650,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       tourelles()
 
       const cogne = etat.ouvertures.cogne ? decor.fermetures![etat.ouvertures.cogne]! : null
-      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles(), sanctuaire?.places)
+      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? regards.map((regard) => ({ ...regard, ...contre(cogne) })) : regards, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles(), sanctuaire?.places)
       // La partie gagnée, plus rien ne lui fait de mal.
       if (etat.victoire) coups.length = lancers.length = grappins.length = 0
       for (const { ennemi, type, part, sur } of coupsAllie)
@@ -1391,73 +1659,53 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Enfermés, c'est la percée qu'ils frappent, pas lui.
       if (cogne) coups.length = lancers.length = grappins.length = 0
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
-      for (const fini of filets.avancer(etat.joueur)) {
+      for (const { joueur = 0, ...fini } of filets.avancer(visibles.map((j) => j.perso.joueur))) {
         // Un second filet ne rallonge pas le premier.
-        if (fini.etape === 'prise' && !etat.entrave && !etat.victoire) etat.entrave = enPas(FILET.prise)
+        const { perso } = visibles[joueur]!
+        if (fini.etape === 'prise' && !perso.entrave && !etat.victoire) perso.entrave = enPas(FILET.prise)
         etat.evenements.push({ type: 'filet', ...fini })
       }
       etat.filets = filets.etat()
       for (const { ennemi, point } of balances) etat.evenements.push({ type: 'grappin', etape: 'balance', ennemi, point })
-      const mene = grappin.avancer(etat.joueur, ennemis.boss())
+      const mene = grappin.avancer(joueurs.map((j) => (visibles.includes(j) ? j.perso.joueur : null)), ennemis.boss())
       if (mene) etat.evenements.push({ type: 'grappin', ...mene })
       for (const { ennemi, de, vers } of grappins) {
         grappin.lancer(ennemi, de, vers)
         etat.evenements.push({ type: 'grappin', etape: 'lance', ennemi, point: de })
       }
-      etat.grappin = grappin.etat()
+      for (const { perso } of joueurs) {
+        const g = grappin.etat()
+        const quel = grappin.tenu()
+        perso.grappin = g && quel !== null && quel !== perso.rang ? { ...g, autre: true } : g
+      }
       etat.ennemis = ennemis.etat()
-      etat.signal = etat.ennemis.some((e) => e.signal && e.vise === null)
+      for (const { perso } of joueurs) perso.signal = !perso.chute && etat.ennemis.some((e) => contreLui(e, perso.rang))
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements
       for (const nom of construction.frapper(frappes)) tomber(nom, 'ennemi')
-      for (const { ennemi, type, allonge, part } of coups) {
+      for (const { joueur, ennemi, type, allonge, part } of coups) {
         const degats = difficulte.ennemis[type].degats * part
-        etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
-        // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
-        blesser(degats, signaux.get(ennemi) ?? 0)
+        pour(joueurs[joueur]!, () => {
+          etat.evenements.push({ type: 'coup', ennemi, degats, allonge })
+          // Le journal note ce que l'état a montré avant ce coup : les pas de signal de cet ennemi, comptés jusqu'au pas précédent.
+          blesser(degats, signaux.get(ennemi) ?? 0)
+        })
       }
-      lagune?.avancer(lacet, interagir && !gachette && !frapper && !prises)
-      sanctuaire?.avancer(lacet, interagit && !gachette && !frapper && !prises && !apercu)
+      const mainsVides = (rang: number) => {
+        const { geste: { commandes: { tir, frapper } }, prises } = joueurs[rang]!
+        return !tir && !frapper && !prises
+      }
+      lagune?.avancer((rang) => joueurs[rang]!.geste.commandes.interagir && mainsVides(rang))
+      sanctuaire?.avancer((rang) => joueurs[rang]!.interagit && mainsVides(rang) && !joueurs[rang]!.geste.commandes.apercu)
       // Le crabe ressort et il n'a presque plus de balles : les veilleurs lui en lancent. Rien d'autre ne perce une ficelle, et le bateau ne vient plus.
-      if (etat.evenements.some((e) => e.type === 'crabe' && e.etape === 'sort') && arme.etat.portees.reduce((n, p) => n + p.balles + p.reserve, 0) < PRESQUE_VIDE) {
-        recevoir('munitions')
-        etat.evenements.push({ type: 'livraison', articles: ['munitions'], lancees: true })
-      }
+      if (etat.evenements.some((e) => e.type === 'crabe' && e.etape === 'sort'))
+        for (const j of debouts()) if (j.arme.etat.portees.reduce((n, p) => n + p.balles + p.reserve, 0) < PRESQUE_VIDE) pour(j, () => {
+          recevoir('munitions')
+          etat.evenements.push({ type: 'livraison', articles: ['munitions'], lancees: true })
+        })
       etat.ennemis = ennemis.etat()
-      // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence.
-      const caisse = caisses.devant(etat.joueur)
-      etat.caisseDevant = caisse?.nom ?? null
-      const tient = interagit && !gachette && !frapper && !lancer && !cocktail && !prises && !apercu && etat.compteurs.coupsRecus === coupsVus
-      const force = caisses.forcer(caisse, tient)
-      coupsVus = etat.compteurs.coupsRecus
-      if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
-      // Un accès scellé se force de même, entre deux vagues seulement.
-      const aPortee = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
-      const scelle = aPortee && voit(aPortee.volume, lacet, tangage) ? aPortee : undefined
-      etat.scelleDevant = scelle?.nom ?? null
-      const cede = acces.forcer(scelle, tient)
-      if (cede) etat.evenements.push({ type: 'acces', etape: cede === 'debut' ? 'force' : 'ouvert', scelle: scelle!.nom })
-      if (cede === 'ouverte') {
-        for (const sorte of MATERIAUX) etat.poches[sorte] += ACCES.materiaux
-        etat.multiplicateur = multiplicateur(acces.etat)
-        journal.acces.push({ nom: scelle!.nom, vague: vagueDuJournal.numero })
-      }
-      // Une fermeture se débarre de même, de l'intérieur et au calme ; un passage se refait à tout moment, avec assez de bois.
-      const devant = caisse && !caisse.ouverte ? null : ouvertures.devant(etat.joueur, ici, etat.moment === 'intermede' && !poses)
-      const manque = devant?.sorte === 'passage' ? Math.max(0, devant.objet.bois - etat.poches.bois) : 0
-      const refait = ouvertures.forcer(devant, tient && !manque, ici, etat.vague)
-      if (refait?.etape === 'debut') etat.evenements.push({ type: 'passage', etape: 'debut', sorte: devant!.sorte, nom: devant!.objet.nom })
-      else if (refait) {
-        if (devant!.sorte === 'passage') {
-          etat.poches.bois -= devant!.objet.bois
-          etat.evenements.push({ type: 'passage', etape: 'fait', sorte: 'passage', nom: devant!.objet.nom })
-        } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
-        amenager()
-      }
-      etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
-      etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
-      const mainsLibres = !enGeste && !corpsACorps.occupe() && !nage
-      lancerEtExploser(avantLePas, lacet, tangage, lancer && mainsLibres, cocktail && mainsLibres)
+      for (const j of joueurs) pour(j, forcer)
+      lancerEtExploser()
       bruler()
       freiner()
       for (let rang = etat.mines.length - 1; rang >= 0; rang--) {
@@ -1470,19 +1718,26 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // Les bidons dont le signal a duré toute la mèche explosent.
       for (const [rang, [nom]] of bidons.entries()) if (meches.has(nom) && etat.pas >= meches.get(nom)!.pas) exploser(rang)
       signaux = new Map(etat.ennemis.filter((e) => e.signal && e.vise === null).map((e) => [e.id, (signaux.get(e.id) ?? 0) + 1]))
+      if (joueurs.length > 1 && !etat.victoire) veillerSurLesChutes()
       if (etat.victoire) {
-        const { x, z } = etat.joueur
         const la = etat.sortie
+        const vivants = joueurs.filter((j) => j.present)
+        const arrives = la ? vivants.filter(({ perso: { joueur: { x, z } } }) => x >= la.x[0] && x <= la.x[1] && z >= la.z[0] && z <= la.z[1]).length : 0
+        // À plusieurs, on part ensemble ; mais celui qui ne vient pas n'empêche personne de partir.
+        if (arrives && arrives < vivants.length) etat.attente = (etat.attente ?? EQUIPE.attente) - PAS
+        else delete etat.attente
         if (!options.sortie || (!decor.blindee && !lagune && !sanctuaire)) etat.finie = --resteDeVictoire <= 0
-        else if (la && x >= la.x[0] && x <= la.x[1] && z >= la.z[0] && z <= la.z[1]) {
+        else if (arrives && (arrives === vivants.length || etat.attente! <= 0)) {
           // Ce qu'il avait payé et pas encore pris part avec lui.
-          for (const nom of etat.panier.arrivee) recevoir(nom)
-          etat.panier.arrivee = []
+          for (const j of joueurs) pour(j, () => {
+            for (const nom of etat.panier.arrivee) recevoir(nom)
+            etat.panier.arrivee = []
+          })
           etat.finie = true
         }
         else if (!la && --resteDeVictoire <= 0 && (etat.sortie = decor.blindee?.sortie ?? (lagune ?? sanctuaire)!.etat.depart)) etat.evenements.push({ type: 'sortie' })
       }
-      else if (etat.vie <= 0 || etat.sanctuaire?.perdu) {
+      else if ((joueurs.length > 1 ? !joueurs.some((j) => j.present && !j.perso.chute) : etat.vie <= 0) || etat.sanctuaire?.perdu) {
         etat.finie = true
         journal.vagueDeMort = etat.vague
       }
@@ -1490,8 +1745,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       // À la fin de la vague, sa prime est versée.
       if (!etat.finie && vagues.finir()) {
         // Le panier redescend avec la commande de l'intermède précédent : tout attend le joueur au pied de la grue.
-        etat.panier.arrivee.push(...etat.panier.enRoute)
-        etat.panier.enRoute = []
+        for (const { perso: { panier } } of joueurs) {
+          panier.arrivee.push(...panier.enRoute)
+          panier.enRoute = []
+        }
+        ramener()
         if (etat.victoire) (lagune ?? sanctuaire)?.partir()
         else (lagune ?? sanctuaire)?.accalmie()
         ouvertures.finir(etat.vague)
@@ -1507,17 +1765,49 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
-      if (etat.panier.arrivee.length && !etat.finie && pointDAchat() === 'panier') {
-        // Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise.
-        for (const nom of etat.panier.arrivee.toSorted((a, b) => +(a === 'soins') - +(b === 'soins'))) recevoir(nom)
-        etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
-        etat.panier.arrivee = []
-      }
+      for (const j of presents()) pour(j, prendreLaLivraison)
       etat.restants = vagues.enAttente() + etat.ennemis.length + (lagune?.nageuses() ?? 0) + (etat.moment === 'vague' ? (sanctuaire?.enAttente() ?? 0) : 0)
       if (etat.vague > 0 && etat.moment === 'vague' && etat.restants <= DERNIERS) ennemis.presser()
-      etat.liste = lister()
+      for (const j of joueurs) pour(j, () => (etat.liste = etat.chute ? null : lister()))
+      etat.equipiers = lEquipe()
+      if (joueurs.length > 1) partager()
       journal.duree = ++etat.pas
     },
+    rejoindre(nom, equipement) {
+      const j = neuf(joueurs.length, nom, equipement)
+      joueurs.push(j)
+      physique.accueillir(decor.depart)
+      placer(j)
+      pour(j, () => {
+        etat.invite = construction.inviter()
+        etat.liste = lister()
+      })
+      etat.equipiers = lEquipe()
+      passages.push({ rang: j.perso.rang, geste: 'arrive' })
+      return j.perso.rang
+    },
+    presenter(rang, present) {
+      const j = joueurs[rang]!
+      if (j.present === present) return
+      j.present = present
+      physique.absenter(rang, !present || j.perso.chute?.etape === 'mort')
+      if (present && !j.perso.chute) placer(j)
+      passages.push({ rang, geste: present ? 'arrive' : 'part' })
+      etat.equipiers = lEquipe()
+    },
+    nommer(rang, nom) {
+      joueurs[rang]!.nom = nom
+      etat.equipiers = lEquipe()
+    },
+    vueDe(rang) {
+      let vue = etat
+      pour(joueurs[rang]!, () => {
+        const { lagune: eau, sanctuaire: temple } = etat
+        vue = { ...etat, lagune: eau && { ...eau, compagnon: { ...eau.compagnon } }, sanctuaire: temple && { ...temple } }
+      })
+      return vue
+    },
+    solides: physique.solides,
     liberer() {
       navigation.liberer()
       grenades.liberer()

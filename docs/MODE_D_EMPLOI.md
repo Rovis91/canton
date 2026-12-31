@@ -43,15 +43,24 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 « Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Vingt-six personnes y vivent : tu perds quand il n'en reste plus.
 
-- **Rien ne commence** avant que tu frappes la cloche, dans la cour. Le vieux sonneur te montre le village.
-- **Neuf assauts**, tous par la route. Trois murs : quand une porte casse, replie-toi derrière le mur suivant. E tenue barre ou débarre une porte.
-- **Au calme**, le bateau vient : au quai, E devant un groupe le fait partir, et tu perds ce qu'il apportait. La marchande vend dans la cour.
+- **Tiens les murs** pendant que les bateaux emmènent les habitants. Tout part seul : assauts, portes, bateaux. L'écran compte ceux qui restent.
+- **Trois murs**, chacun sa barre de vie, tous attaqués par la route. Quand l'un cède, recule derrière le suivant : sa zone est perdue.
+- **La boutique** est dans la grande salle. Un bateau de plus : une nuit plus courte, mais moins d'argent gagné.
 - **La hallebarde** : E la prend, F fauche devant toi. **Les pétards** attirent les goules.
 - **Le dragon**, à la fin : tire sur ceux qui le portent, sa tête arrête les balles.
 
 Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée), touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
 
 Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier de « Exporter le journal » (panneau de pause ou écran de fin).
+
+## À plusieurs
+
+Jusqu'à quatre, avec internet. À l'accueil, « À plusieurs » :
+
+- **Tu invites** : ton nom, « Créer une partie ». Un code s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. La première fois, dis oui à Windows (réseaux privés). Garde ta page ouverte : le jeu tourne chez toi.
+- **Tu rejoins** : ton nom, le code, « Rejoindre », même en cours de partie. Onglet fermé, tu repars de zéro.
+- **À terre**, on a trente secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent tes amis.
+- L'argent et les matériaux sont à tous. Le menu n'arrête rien.
 
 ## Les pages à part
 

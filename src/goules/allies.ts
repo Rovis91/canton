@@ -4,6 +4,8 @@ import * as THREE from 'three'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { EtatLagune, EvenementLagune, Lagune } from '../partie/lagune.ts'
 import type { EtatSanctuaire, Geste } from '../partie/sanctuaire.ts'
+import type { NomArme } from '../partie/arme.ts'
+import type { Etat, FaitDEquipier } from '../partie/partie.ts'
 import { APRES_LES_TACHES } from '../objets/sang.ts'
 import { creerOmbre } from '../style/matiere.ts'
 import style from '../style/style.json'
@@ -31,6 +33,8 @@ interface Prise { ou: THREE.Vector3; doigts: THREE.Vector3; paume: THREE.Vector3
 const prise = (ou: [number, number, number], doigts: [number, number, number], paume: [number, number, number]): Prise => ({ ou: new THREE.Vector3(...ou), doigts: new THREE.Vector3(...doigts).normalize(), paume: new THREE.Vector3(...paume) })
 const POIGNEE = prise([0, -0.03, 0.08], [-0.15, -0.5, -0.85], [-1, 0, 0.15])
 const FUT = prise([0, 0.02, -0.2], [0.7, 0.2, -0.65], [0.1, 1, 0.1])
+/** Une arme de poing se tient à deux mains, l'une contre l'autre. */
+const CONTRE = prise([0.03, -0.05, 0.05], [-0.3, -0.4, -0.85], [-1, 0.2, 0])
 const CANON = prise([0, 0, -0.3], [0, 1, -0.15], [1, 0, 0])
 /** Du poignet au creux de la main, et du creux à la paume (m). */
 const [PAUME, EPAISSEUR] = [0.085, 0.032]
@@ -107,7 +111,9 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
       const doigts = main.getWorldPosition(new THREE.Vector3()).sub(avant.getWorldPosition(new THREE.Vector3())).normalize()
       return [c, main.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(base(doigts, new THREE.Vector3(c === 'g' ? -1 : 1, 0, 0)).tour).invert()]
     })) as Record<'g' | 'd', THREE.Quaternion>
-    const crosse = !arme ? 0 : new THREE.Box3().setFromObject(arme.clone()).max.z
+    const mesurer = () => (!arme ? 0 : new THREE.Box3().setFromObject(arme.clone()).max.z)
+    let crosse = mesurer()
+    let courte = false
     const vu = { genou: 0, cap: 0, x: 0, z: 0, vitesse: 0, vise: 0, tire: Infinity, vers: new THREE.Vector3(), hausse: 0, couche: 0, assis: 0, peur: 0, travail: 0, penche: 0, geste: null as Instant | null, t: Math.random() * 9 }
 
     /** Tourne un os autour de lui-même jusqu'à ce que son enfant soit vers ce point de la carte. */
@@ -195,6 +201,14 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
     }
     return {
       racine, vu,
+      /** Il en prend une autre, ou n'en a plus ; `dePoing` : elle se tient à deux mains, l'une contre l'autre. */
+      armer(neuve: THREE.Object3D | null, dePoing = false) {
+        arme = neuve
+        courte = dePoing
+        crosse = mesurer()
+        fusil.clear()
+        if (neuve) fusil.add(Object.assign(neuve.clone(), { visible: true }))
+      },
       /** Il tire vers ce point : l'arme monte à l'épaule. */
       tirer(de: THREE.Vector3, vers: THREE.Vector3) {
         vu.vers.copy(vers)
@@ -286,7 +300,7 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
           tenir('d', levee)
           tourner('d', sens)
           // Blessé, il fait signe du bras gauche, puis le tend à qui le relève.
-          saisir(FUT, 'g', levee, sens)
+          saisir(courte ? CONTRE : FUT, 'g', levee, sens)
           if (genou > 0.01) levee.lerp(racine.localToWorld(geste > 0 ? la.set(0.16, 1.05, 0.55) : la.set(0.34 + 0.14 * Math.sin(4 * vu.t), 1.62, 0.2)), appui)
           tenir('g', levee)
           tourner('g', sens, 1 - appui)
@@ -403,6 +417,46 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
           : v.ou === 'chez lui' ? { travail: v.geste, assis: ASSIS.includes(v.geste), mort: v.geste === 'couche' }
           : v.ou === 'refuge' ? { assis: rang % 4 !== 0 } : { travail: 'debout' }
         ))
+      }
+    },
+  }
+}
+
+/** Les coéquipiers (#124) : jusqu'à trois autres joueurs, chacun son corps et ses habits, son arme en main. */
+export function creerCoequipiers(scene: THREE.Object3D, corps: [Habit, Habit][], source: Source, armeDe: (nom: NomArme) => THREE.Object3D | null) {
+  const fabriques = corps.map(([pres, loin]) => creerCorpsVivant(scene, pres, loin, source))
+  const teinte = (n: string) => TEINTES.indexOf(n)
+  const poches = new Map<number, { qui: ReturnType<ReturnType<typeof creerCorpsVivant>>; arme: string | null }>()
+  const prendre = (rang: number) => {
+    let sien = poches.get(rang)
+    if (sien) return sien
+    const [chemise, pantalon, tablier] = HABITS[(3 * rang + 1) % HABITS.length]!
+    const qui = fabriques[rang % fabriques.length]!(null, { ...RIEN, sans: new Set(['tablier'] as Piece[]), teintes: { chemise: teinte(chemise), pantalon: teinte(pantalon), tablier: teinte(tablier) } })
+    poches.set(rang, (sien = { qui, arme: null }))
+    return sien
+  }
+  return {
+    evenement(e: FaitDEquipier) {
+      if (e.geste === 'tir' && e.de && e.vers) poches.get(e.rang)?.qui.tirer(new THREE.Vector3(...e.de), new THREE.Vector3(...e.vers))
+    },
+    /** `regarde` : celui dont on emprunte les yeux ne se voit pas. */
+    // shortcut: accroupi, il se dessine debout ; lui plier les jambes quand on saura à quoi elles s'appuient.
+    image({ equipiers, rang }: Pick<Etat, 'equipiers' | 'rang'>, dt: number, oeil: THREE.Vector3, regarde: number | null) {
+      for (const [r, { qui }] of poches) if (!equipiers[r]?.present) qui.racine.visible = false
+      for (const e of equipiers) {
+        if (e.rang === rang || !e.present) continue
+        const sien = prendre(e.rang)
+        // Arrivés au même endroit, on verrait l'intérieur de son corps.
+        if (e.rang === regarde || Math.hypot(e.joueur.x - oeil.x, e.joueur.z - oeil.z) < 0.45) {
+          sien.qui.racine.visible = false
+          continue
+        }
+        if (sien.arme !== e.arme) {
+          sien.arme = e.arme
+          sien.qui.armer(e.arme === null ? null : armeDe(e.arme as NomArme), e.arme === 'pistolet' || e.arme === 'paire')
+        }
+        if (e.vise) sien.qui.vu.hausse = e.tangage
+        sien.qui.poser(e.joueur.x, e.joueur.pieds, e.joueur.z, e.lacet + Math.PI, dt, oeil, { aTerre: e.chute?.etape === 'aTerre', mort: e.chute?.etape === 'mort', geste: e.chute?.releve ?? 0, toujours: e.vise })
       }
     },
   }

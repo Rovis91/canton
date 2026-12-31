@@ -30,7 +30,7 @@ export interface Continu {
 /** Au village : combien viennent ensemble, chacun par son bord, et à combien de secondes l'un de l'autre. */
 const PAQUET = { nombre: 9, ecart: 0.2 }
 
-export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0, continu?: Continu) {
+export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0, continu?: Continu, /** Combien ils sont à jouer. */ joueurs: () => number = () => 1) {
   const CALME = continu?.calme ?? PAS_INTERMEDE
   etat.compteARebours = continu?.premier ?? CALME
   let derniere = difficulte.derniere
@@ -55,7 +55,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       if (continu?.dernier?.()) derniere = etat.vague + 1
       etat.vague++
       etat.compteARebours = tenue = delai = 0
-      ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague === derniere ? difficulte.derniere! : etat.vague, ouverts()))
+      ;({ ennemis: attente, cadence } = composerVague(difficulte, etat.vague === derniere ? difficulte.derniere! : etat.vague, ouverts(), joueurs()))
       if (etat.vague === 1) attente.splice(0, couches)
       total = attente.length
       neuves = null

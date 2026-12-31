@@ -1,7 +1,7 @@
 ﻿CANTON : AUTRES LICENCES
 
 Ce fichier complète « licences.txt », écrit à chaque construction du jeu avec les licences des paquets
-(three, @dimforge/rapier3d-compat, recast-navigation). Il porte ce que ces paquets ne disent pas : les licences
+(three, @dimforge/rapier3d-compat, recast-navigation, peerjs). Il porte ce que ces paquets ne disent pas : les licences
 de tout ce qui est compilé dans les fichiers WebAssembly du jeu, et celles des sons, du corps et des mouvements des goules, et des polices.
 
 Inventaire établi pour @dimforge/rapier3d-compat 0.21.0 et recast-navigation 0.44.0.

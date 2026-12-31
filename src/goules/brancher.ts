@@ -25,7 +25,7 @@ import { chargerLumiere } from '../style/images.ts'
 import { APRES_LES_TACHES } from '../objets/sang.ts'
 import { TEMPLE, VILLAGE } from '../style/ambiance.ts'
 import style from '../style/style.json'
-import { creerAllies, creerSurvivants } from './allies.ts'
+import { creerAllies, creerCoequipiers, creerSurvivants } from './allies.ts'
 import { creerMatiere, creerOmbre } from '../style/matiere.ts'
 import { creerChute, decrireChute, osAuRepos, preparerChute, type Chute, type Description, type Pose, type Solide, type Triplet } from './chute.ts'
 import { BUSTE, REGARD, lireRepos, preter, type Couches, type Repos } from './clips.ts'
@@ -340,7 +340,10 @@ export interface Tete {
 /** Le centre de la tête, au-dessus de la base du crâne dans le prolongement du cou : une demi-fois son rayon. */
 const CENTRE_TETE = 0.5
 
-export async function brancher({ scene, camera, moteur, decor }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
+/** Celui qu'il poursuit : le joueur, ou à plusieurs un coéquipier. */
+const proieDe = (etat: Etat, ennemi: EtatEnnemi | undefined) => (ennemi?.proie === undefined ? undefined : etat.equipiers[ennemi.proie]?.joueur) ?? etat.joueur
+
+export async function brancher({ scene, camera, moteur, decor, equipe }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
   // La goule aquatique et les vivants ne sont qu'au village et au temple, porteurs et dragon qu'au temple : le quartier ne les télécharge pas.
   const types = (Object.keys(CORPS) as TypeEnnemi[]).filter((type) => TEMPLE || (type !== 'porteur' && type !== 'dragon' && (VILLAGE || type !== 'aquatique')))
@@ -369,6 +372,12 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         const [femme, ancien, chapeau] = lus2 as unknown as [Lu, Lu][]
         const { armes } = lus2[3] as Awaited<ReturnType<typeof import('../objets/enMain.ts')['creerArmes']>>
         return creerSurvivants(scene, { femme: femme!, ancien: ancien!, chapeau: chapeau! }, { clips: lus[0]![0].clips, repos: axes, vitesses }, armes.precision!.groupe)
+      })
+    : null
+  const coequipiers = equipe
+    ? await Promise.all([...['compagnon', 'ancien', 'vivante'].map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)])), import('../objets/enMain.ts').then(({ creerArmes }) => creerArmes(moteur))] as const).then((lus3) => {
+        const { armes } = lus3.pop() as Awaited<ReturnType<typeof import('../objets/enMain.ts')['creerArmes']>>
+        return creerCoequipiers(scene, lus3 as [Lu, Lu][], { clips: lus[0]![0].clips, repos: axes, vitesses }, (nom) => armes[nom === 'paire' ? 'pistolet' : nom]?.groupe ?? null)
       })
     : null
   const reptation = ramper(axes)
@@ -984,7 +993,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         // La partie le lance du milieu du corps, derrière la main : il n'en sort qu'une fois qu'il l'a dépassée.
         if (vecteur.dot(main) <= vecteur.dot(crochet)) crochet.copy(main)
         mou = 0.25
-      } else crochet.add(vecteur.set(avant.joueur.x - etat.joueur.x, avant.joueur.pieds - etat.joueur.pieds, avant.joueur.z - etat.joueur.z).multiplyScalar(1 - part))
+      } else if (!la.autre) crochet.add(vecteur.set(avant.joueur.x - etat.joueur.x, avant.joueur.pieds - etat.joueur.pieds, avant.joueur.z - etat.joueur.z).multiplyScalar(1 - part))
       revient = REVIENT
     } else if (lui.geste.nom === 'balance') {
       // De plus en plus vite ; le joueur mort, il n'est jamais lancé et garde son allure.
@@ -1020,8 +1029,9 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   return {
     remplace: ['ennemis', 'filets', 'grappin'],
 
-    image({ avant, etat, part, ecoule }: ImageDuJeu) {
+    image({ avant, etat, part, ecoule, regarde }: ImageDuJeu) {
       images++
+      coequipiers?.image(etat, ecoule, camera.position, regarde ?? null)
       if (etat.lagune) allies?.image(etat.lagune, ecoule, camera.position)
       if (etat.sanctuaire) survivants?.image(etat.sanctuaire, etat.arme.portees.some((p) => p.nom === 'precision'), etat.ennemis, ecoule, camera.position)
       for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
@@ -1083,7 +1093,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
           const frappe = corps.haut.nom === 'frappe' && !corps.haut.actions.get(corps.haut.clip)!.paused
           if (auSien && !ennemi.signal && !frappe) {
             // Il recule sans quitter le joueur des yeux : ses jambes marchent à l'envers.
-            const recule = (ennemi.x - a.x) * (etat.joueur.x - ennemi.x) + (ennemi.z - a.z) * (etat.joueur.z - ennemi.z) < 0
+            const vers = proieDe(etat, ennemi)
+            const recule = (ennemi.x - a.x) * (vers.x - ennemi.x) + (ennemi.z - a.z) * (vers.z - ennemi.z) < 0
             geste = { nom: auSien.nom, cadence: auSien.cadence * corps.geste.cadence, depuis: auSien.depuis, jambes: geste.jambes && { ...geste.jambes, cadence: geste.jambes.cadence * (recule ? -1 : 1) }, presse: true, cap: leBoss ? geste.cap : 'joueur' }
           }
         }
@@ -1097,7 +1108,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
         corps.decale.lerp(vecteur.set(versX * approche, 0, versZ * approche), 1 - Math.exp(-10 * ecoule))
         corps.racine.position.set(x, y, z).add(corps.decale)
         corps.ombre.visible = !auMur
-        const cible = geste.cap === 'joueur' || !d ? Math.atan2(etat.joueur.x - ennemi.x, etat.joueur.z - ennemi.z) : (geste.cap ?? corps.cap)
+        const sien = proieDe(etat, ennemi)
+        const cible = geste.cap === 'joueur' || !d ? Math.atan2(sien.x - ennemi.x, sien.z - ennemi.z) : (geste.cap ?? corps.cap)
         const ecart = Math.atan2(Math.sin(cible - corps.cap), Math.cos(cible - corps.cap))
         // Se relevant, il garde celui qu'il avait : ses pieds et ses mains, posés, tourneraient avec lui.
         if (!corps.leve) corps.cap = deja ? corps.cap + ecart * (1 - Math.exp(-10 * ecoule)) : cible
@@ -1158,6 +1170,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     },
 
     evenement(evenement: Evenement, etat: Etat) {
+      if (evenement.type === 'equipier') return coequipiers?.evenement(evenement)
       if (evenement.type === 'tirAllie') {
         if (etat.sanctuaire) survivants?.tirer(evenement.auteur, new THREE.Vector3(...evenement.de), new THREE.Vector3(...evenement.vers), etat.sanctuaire)
         return allies?.evenement(evenement)
@@ -1171,7 +1184,8 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
           // Tué à l'instant même, son filet vole quand même, sans personne au bout.
           const sien = prendreFilet(filet, lui?.id ?? -filet)
           sien.pieds = evenement.point[1] - FILET.mains
-          const cible = [etat.joueur.x - x, 0, etat.joueur.z - z]
+          const vers = proieDe(etat, lui)
+          const cible = [vers.x - x, 0, vers.z - z]
           sien.sens = cible.map((v) => v / (Math.hypot(...cible) || 1)) as Triplet
           enVol.set(filet, sien)
         } else {

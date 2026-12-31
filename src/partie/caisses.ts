@@ -55,7 +55,8 @@ const auDos = ({ centre, taille, lacet = 0 }: Volume, x: number, z: number) => (
  * mur, et le joueur serait de l'autre côté.
  */
 export function creerForcage<T extends { volume: Volume; force: number }>(liste: T[], ouvert: (objet: T) => boolean, ouvrir: (objet: T) => void, adosse: (objet: T) => boolean = () => true) {
-  let tenus = 0
+  /** Ce que chaque joueur tient, et depuis combien de pas. */
+  const tenus: { objet?: T | undefined; pas: number }[] = []
   return {
     /** Celui à portée de main, ou undefined. */
     devant: ({ x, z, pieds }: { x: number; z: number; pieds: number }) =>
@@ -63,20 +64,22 @@ export function creerForcage<T extends { volume: Volume; force: number }>(liste:
         const { volume } = objet
         return distanceAuVolume({ x, z }, volume) <= OUVERTURE.portee && !(adosse(objet) && auDos(volume, x, z)) && Math.abs(pieds - (volume.centre[1] - volume.taille[1] / 2)) <= MEME_NIVEAU
       }),
-    /** Un pas à tenir la touche devant cet objet, ou non : tout arrêt fait reprendre du début. Rend ce qui vient de se passer. */
-    forcer(objet: T | undefined, tient: boolean): 'debut' | 'ouverte' | null {
-      const continue_ = tient && objet && !ouvert(objet)
-      for (const o of liste) if (o !== objet || !continue_) o.force = 0
-      if (!continue_) {
-        tenus = 0
-        return null
+    /** Un pas à tenir la touche devant cet objet, ou non : tout arrêt fait reprendre du début. À deux dessus, le premier seul l'ouvre. Rend ce qui vient de se passer. */
+    forcer(objet: T | undefined, tient: boolean, qui = 0): 'debut' | 'ouverte' | null {
+      const sien = (tenus[qui] ??= { pas: 0 })
+      const { objet: avant } = sien
+      const libre = tient && !!objet && !ouvert(objet) && !tenus.some((t, i) => i !== qui && t.objet === objet)
+      if (avant && (!libre || avant !== objet)) {
+        avant.force = 0
+        Object.assign(sien, { objet: undefined, pas: 0 })
       }
-      // De l'un à l'autre, on reprend du début.
-      tenus = objet.force ? tenus + 1 : 1
-      objet.force = Math.min(1, tenus / enPas(OUVERTURE.duree))
-      if (objet.force < 1) return tenus === 1 ? 'debut' : null
+      if (!libre) return null
+      Object.assign(sien, { objet, pas: sien.pas + 1 })
+      objet.force = Math.min(1, sien.pas / enPas(OUVERTURE.duree))
+      if (objet.force < 1) return sien.pas === 1 ? 'debut' : null
       ouvrir(objet)
       objet.force = 0
+      Object.assign(sien, { objet: undefined, pas: 0 })
       return 'ouverte'
     },
   }

@@ -176,6 +176,7 @@ small {
 @keyframes appel { to { scale: 1.25; } }
 @media (prefers-reduced-motion: reduce) { #reperes .compagnon i { animation: none; } }
 #reperes .ennemi i { background: #16191a; }
+#reperes .equipier i { display: none; }
 #reperes span { margin-top: 1vh; }
 
 /* L'œil dans la lunette du fusil de précision : le tube tout autour, ses fils et leurs repères. */

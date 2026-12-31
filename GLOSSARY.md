@@ -265,7 +265,7 @@ _Éviter_ : loot, drop, butin
 
 ## Déroulé
 
-**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire.
+**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire ; à plusieurs, jusqu'à ce que plus personne ne soit debout.
 _Éviter_ : session, monde, simulation
 
 **Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort.
@@ -279,7 +279,7 @@ _Éviter_ : répit
 **Intermède** : le calme du quartier, avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe la **cloche** du quai, ou le **gong** de la place.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
-**Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche.
+**Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche. À plusieurs, le panneau s'affiche mais rien ne s'arrête.
 
 **Relance** : une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine.
 _Éviter_ : restart, retry
@@ -300,7 +300,7 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 **Ponton** : une plate-forme sur l'eau, qui ne porte qu'une **charge** limitée de constructions.
 
-**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève.
+**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève, comme un coéquipier.
 
 **Veilleur** : un tireur sur un bateau, au loin, du côté du joueur. Au temple, un survivant tient ce rôle.
 
@@ -310,13 +310,12 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 ## Le temple
 
-**Habitant** : quelqu'un qui vit au temple. **Emporté** : une goule le traîne dehors. **Groupe** : trois habitants qui partent ensemble ; ce qu'ils **apportent** se perd avec leur départ. **Désigner** : dire quel groupe part au bateau.
+**Habitant** : quelqu'un qui vit au temple. **Emporté** : une goule le traîne dehors. **Zone** : ce que garde un mur ; lui tombé, elle est perdue, et ceux qui y sont encore aussi. **Groupe** : trois habitants qui partent par le même bateau.
 _Éviter_ : otage, civil, PNJ
 
 **Mur** : une des trois défenses, de la route au quai : le **premier mur**, l'enceinte de la cour, la grande salle. **Se replier** : passer derrière le mur suivant. **Garde** : un habitant armé, qui tient le mur.
 
-**Barrer** une porte : la fermer d'un madrier. **Cédée** : tombée, elle ne se referme plus.
-_Éviter_ : barricader (c'est poser une barricade)
+**Cédé** : un mur dont la vie est à zéro ; ses portes, qui s'ouvraient seules devant les siens, restent béantes.
 
 **Hallebarde** : l'arme de corps à corps du temple, à la place de la mailloche. Son coup **fauche**.
 
@@ -357,3 +356,14 @@ _Éviter_ : benchmark, test de performance
 
 **Image en retard** : une image arrivée plus de 20 ms après la précédente.
 _Éviter_ : frame drop, saccade, lag
+
+## À plusieurs
+
+**Coéquipier** : un autre joueur de la même partie. Dans le code, `equipier`, à son `rang` ; l'hôte a le rang 0.
+_Éviter_ : allié (le compagnon du village en est un)
+
+**Hôte** : celui qui a créé la partie ; son ordinateur la fait tourner, et elle s'arrête s'il s'en va.
+
+**Invité** : celui qui a rejoint l'hôte par son code. Son ordinateur montre la partie de l'hôte et ne calcule que sa marche et ses tirs.
+
+**Hors de combat** : à terre (« Compagnon »), personne ne l'a relevé à temps, il revient au calme.

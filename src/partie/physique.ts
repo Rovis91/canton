@@ -44,6 +44,9 @@ const VOIT_DECOR = 0xffff_0001
 const VOIT_OBSTACLES = 0xffff_0007
 /** Ce qui cache un ennemi qui apparaît : ni meuble, ni étal, ni pilier, ni feuillage, ni rien de posé. */
 const VOIT_MURS = 0xffff_0008
+/** Les corps des joueurs : aucun rayon ne les voit, et ils se traversent entre eux ; seule la pose d'une pièce les évite. */
+const JOUEURS = 0x0010_ffff
+const VOIT_LA_PLACE = 0xffff_0017
 const CACHENT: readonly TypePave[] = ['mur', 'sol', 'dalle', 'rampe', 'marche']
 
 let rapierPret: Promise<void> | undefined
@@ -56,6 +59,16 @@ export interface Physique {
   /** Le déplacement au sol que `deplacerJoueur` donnerait au joueur pour cette demande, sans le déplacer : le décor l'arrête ou le dévie. */
   prevoirJoueur(dx: number, dy: number, dz: number): { x: number; z: number }
   joueur(): { x: number; y: number; z: number; auSol: boolean }
+  /** Un joueur de plus, posé là ; rend son rang. Le premier, de rang 0, naît avec la physique. */
+  accueillir(depart: { x: number; z: number; pieds?: number }): number
+  /** Le joueur de ce rang est celui dont parlent toutes les fonctions du joueur, jusqu'au prochain appel. */
+  incarner(rang: number): void
+  /** Le corps de ce joueur n'encombre plus la place d'une pièce : il est parti, ou hors de la partie. */
+  absenter(rang: number, absent: boolean): void
+  /** Ce qui s'est ajouté depuis la création, et ce qui est debout : de quoi refaire les mêmes solides ailleurs (la page d'un invité). */
+  solides(): Solides
+  /** Range les solides comme ceux-là. */
+  suivre(solides: Solides): void
   /** Baisse ou relève le corps du joueur, les pieds en place ; rend vrai s'il est baissé : sous un obstacle, il le reste. */
   accroupir(voulu: boolean): boolean
   /** Pose le joueur au sol à cet endroit, sans buter sur rien. */
@@ -75,6 +88,12 @@ export interface Physique {
   /** Dresse la barricade de ce rang parmi les volumes donnés à la création ou ajoutés, ou la couche : vu dès le pas suivant de la partie. */
   barricade(rang: number, debout: boolean): void
   liberer(): void
+}
+
+export interface Solides {
+  ajoutes: { volume: Volume; plein: boolean | 'mur' }[]
+  /** Les rangs de ce qui est debout. */
+  debout: number[]
 }
 
 /** @param volumes Les volumes des barricades, un par emplacement : créés ici, éteints, et jamais retirés (l'ordre de création reste fixe). */
@@ -104,11 +123,24 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(plein === 'mur' ? MUR : plein ? DECOR : BARRICADE).setEnabled(false))
   const barricades = volumes.map((volume) => dresser(volume))
 
-  const corps = monde.createRigidBody(
-    RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(depart.x, (depart.pieds ?? 0) + DEMI_HAUTEUR + ECART, depart.z),
-  )
-  let demi = DEMI_HAUTEUR
-  const capsule = monde.createCollider(RAPIER.ColliderDesc.capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR), corps)
+  // Capsule témoin, 1 cm plus fine que celle du joueur : elle ne recoupe le décor que si le joueur y est entré.
+  const temoinDe = (demi: number) => new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
+  const incarnation = ({ x, z, pieds = 0 }: { x: number; z: number; pieds?: number }) => {
+    const corps = monde.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, pieds + DEMI_HAUTEUR + ECART, z))
+    return {
+      corps,
+      capsule: monde.createCollider(RAPIER.ColliderDesc.capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR).setCollisionGroups(JOUEURS), corps),
+      demi: DEMI_HAUTEUR,
+      temoin: temoinDe(DEMI_HAUTEUR),
+      entier: new RAPIER.Capsule(DEMI_HAUTEUR - RAYON_JOUEUR, RAYON_JOUEUR),
+      auSol: false,
+      /** Pas de suite où il tombe sans descendre : coincé dans une fente plus étroite que lui, rien ne le porte et il ne tombe plus. */
+      suspendu: 0,
+    }
+  }
+  const joueurs = [incarnation(depart)]
+  let moi = joueurs[0]!
+  const ajoutes: Solides['ajoutes'] = []
   const controleur = monde.createCharacterController(ECART)
   controleur.setMaxSlopeClimbAngle(Math.PI / 4)
   controleur.setMinSlopeSlideAngle(PENTE_DE_GLISSADE)
@@ -117,15 +149,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   // Un pas à vide : avant lui, ni le contrôleur ni les rayons ne voient le décor.
   monde.step()
 
-  // Capsule témoin, 1 cm plus fine que celle du joueur : elle ne recoupe le décor que si le joueur y est entré.
-  const temoinDe = (demi: number) => new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR - 0.01)
-  let temoin = temoinDe(demi)
-  let corpsEntier = new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR)
-  let auSol = false
-  /** Pas de suite où il tombe sans descendre : coincé dans une fente plus étroite que lui, rien ne le porte et il ne tombe plus. */
-  let suspendu = 0
   const recoupe = (position: { x: number; y: number; z: number }) =>
-    monde.intersectionWithShape(position, SANS_ROTATION, temoin, undefined, VOIT_OBSTACLES, capsule) !== null
+    monde.intersectionWithShape(position, SANS_ROTATION, moi.temoin, undefined, VOIT_OBSTACLES, moi.capsule) !== null
   // « Au sol » : le corps, descendu tout droit, se pose à moins de 5 cm sur une surface où le contrôleur le retient.
   // Le `computedGrounded` du contrôleur ne convient pas : il dit oui dès qu'un pavé est à moins de 10 cm du corps avec une normale
   // tant soit peu vers le haut (89,94° de la verticale), fût-ce une arête touchée par le côté ou un pavé caché derrière un autre
@@ -134,22 +159,22 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const porte = (position: { x: number; y: number; z: number }) => {
     // Lancer sans écart : avec l'écart du contrôleur, la normale rendue est fausse au centre d'une dalle (0,57 au lieu de 1 ;
     // même famille que l'issue 1066). `normal2` : la normale du corps là où il touche, vers le bas quand l'appui est à plat.
-    const appui = monde.castShape(position, SANS_ROTATION, { x: 0, y: -1, z: 0 }, corpsEntier, 0, ECART + 0.05, false, undefined, VOIT_OBSTACLES, capsule)
+    const appui = monde.castShape(position, SANS_ROTATION, { x: 0, y: -1, z: 0 }, moi.entier, 0, ECART + 0.05, false, undefined, VOIT_OBSTACLES, moi.capsule)
     return appui !== null && -appui.normal2.y >= COS_APPUI
   }
 
   /** Où le contrôleur mène le joueur pour ce déplacement demandé. */
   const viserJoueur = (dx: number, dy: number, dz: number) => {
-    const p = corps.translation()
+    const p = moi.corps.translation()
     // Un joueur qui se déplace au sol n'est pas poussé vers le bas : sinon le contrôleur perd un pas entier de déplacement une
     // fois sur soixante environ (revue du ticket #3) ; l'accroche au sol du contrôleur suffit à descendre la rampe.
     // La poussée reste dans deux cas, où c'est elle qui fait glisser de l'arête d'un pavé un joueur que seul le bord de sa
     // capsule retient : à l'arrêt, et quand il n'y a pas de sol à moins de 5 cm sous son centre.
-    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), demi + ECART + 0.05, true, undefined, VOIT_OBSTACLES, capsule)
-    if (auSol && dy < 0 && (dx !== 0 || dz !== 0) && solDessous()) dy = 0
+    const solDessous = () => monde.castRay(new RAPIER.Ray(p, { x: 0, y: -1, z: 0 }), moi.demi + ECART + 0.05, true, undefined, VOIT_OBSTACLES, moi.capsule)
+    if (moi.auSol && dy < 0 && (dx !== 0 || dz !== 0) && solDessous()) dy = 0
     // Position visée par le contrôleur pour ce déplacement, et si elle recoupe le décor.
     const viser = (x: number, z: number) => {
-      controleur.computeColliderMovement(capsule, { x, y: dy, z }, undefined, VOIT_OBSTACLES)
+      controleur.computeColliderMovement(moi.capsule, { x, y: dy, z }, undefined, VOIT_OBSTACLES)
       const m = controleur.computedMovement()
       const cible = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z }
       return { cible, avance: Math.hypot(m.x, m.z), dedans: recoupe(cible) }
@@ -165,13 +190,13 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     return { depuis: p, cible: choix.cible }
   }
 
-  return {
+  const physique: Physique = {
     deplacerJoueur(dx, dy, dz) {
       const { depuis, cible } = viserJoueur(dx, dy, dz)
-      suspendu = dy < 0 && Math.abs(cible.y - depuis.y) < 1e-3 ? suspendu + 1 : 0
+      moi.suspendu = dy < 0 && Math.abs(cible.y - depuis.y) < 1e-3 ? moi.suspendu + 1 : 0
       // Un dixième de seconde ainsi vaut un appui : il peut sauter pour en sortir.
-      auSol = porte(cible) || suspendu >= 6
-      corps.setNextKinematicTranslation(cible)
+      moi.auSol = porte(cible) || moi.suspendu >= 6
+      moi.corps.setNextKinematicTranslation(cible)
       monde.step()
     },
     prevoirJoueur(dx, dy, dz) {
@@ -179,45 +204,65 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       return { x: cible.x - depuis.x, z: cible.z - depuis.z }
     },
     joueur() {
-      const p = corps.translation()
+      const p = moi.corps.translation()
       // Le contrôleur tient la capsule à l'écart du sol : les pieds du joueur, eux, touchent le sol.
-      return { x: p.x, y: p.y - demi - ECART, z: p.z, auSol }
+      return { x: p.x, y: p.y - moi.demi - ECART, z: p.z, auSol: moi.auSol }
     },
     accroupir(voulu) {
       const voulue = (voulu ? HAUTEUR_ACCROUPI : HAUTEUR_JOUEUR) / 2
-      if (voulue === demi) return voulu
-      const { x, y, z } = corps.translation()
-      const centre = { x, y: y + voulue - demi, z }
+      if (voulue === moi.demi) return voulu
+      const { x, y, z } = moi.corps.translation()
+      const centre = { x, y: y + voulue - moi.demi, z }
       const forme = temoinDe(voulue)
       // Relevé, il lui faut encore sous le plafond l'écart du contrôleur, et le centimètre du témoin : sans eux, il serait debout et coincé.
-      if (!voulu && monde.intersectionWithShape({ ...centre, y: centre.y + ECART + 0.01 }, SANS_ROTATION, forme, undefined, VOIT_OBSTACLES, capsule)) return true
-      demi = voulue
-      temoin = forme
-      corpsEntier = new RAPIER.Capsule(demi - RAYON_JOUEUR, RAYON_JOUEUR)
-      capsule.setShape(corpsEntier)
-      corps.setTranslation(centre, true)
+      if (!voulu && monde.intersectionWithShape({ ...centre, y: centre.y + ECART + 0.01 }, SANS_ROTATION, forme, undefined, VOIT_OBSTACLES, moi.capsule)) return true
+      moi.demi = voulue
+      moi.temoin = forme
+      moi.entier = new RAPIER.Capsule(voulue - RAYON_JOUEUR, RAYON_JOUEUR)
+      moi.capsule.setShape(moi.entier)
+      moi.corps.setTranslation(centre, true)
       monde.step()
       return voulu
     },
     placerJoueur(x, z, pieds = 0) {
-      corps.setTranslation({ x, y: pieds + demi + ECART, z }, true)
-      auSol = false
-      suspendu = 0
+      moi.corps.setTranslation({ x, y: pieds + moi.demi + ECART, z }, true)
+      moi.auSol = false
+      moi.suspendu = 0
+      monde.step()
+    },
+    accueillir(depart) {
+      const rang = joueurs.push(incarnation(depart)) - 1
+      monde.step()
+      return rang
+    },
+    incarner: (rang) => void (moi = joueurs[rang]!),
+    absenter: (rang, absent) => void joueurs[rang]!.capsule.setEnabled(!absent),
+    solides: () => ({ ajoutes: [...ajoutes], debout: barricades.flatMap((b, rang) => (b.isEnabled() ? [rang] : [])) }),
+    suivre({ ajoutes: tous, debout }) {
+      // Une autre partie a commencé : ses pièces ne sont pas celles d'avant.
+      const autre = ajoutes.findIndex((a, i) => JSON.stringify(a) !== JSON.stringify(tous[i]))
+      if (autre >= 0) for (const b of barricades.splice(barricades.length - ajoutes.splice(autre).length)) monde.removeCollider(b, false)
+      for (const { volume, plein } of tous.slice(ajoutes.length)) physique.ajouter(volume, plein)
+      const oui = new Set(debout)
+      for (const [rang, b] of barricades.entries()) if (b.isEnabled() !== oui.has(rang)) b.setEnabled(oui.has(rang))
       monde.step()
     },
     joueurDansLeDecor() {
-      return recoupe(corps.translation())
+      return recoupe(moi.corps.translation())
     },
     lancerRayon([ox, oy, oz], [dx, dy, dz], portee, obstacles = false) {
       const rayon = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz })
       // Le joueur lui-même n'arrête pas le rayon.
-      return monde.castRay(rayon, portee, true, undefined, obstacles === 'murs' ? VOIT_MURS : obstacles ? VOIT_OBSTACLES : VOIT_DECOR, capsule)?.timeOfImpact ?? null
+      return monde.castRay(rayon, portee, true, undefined, obstacles === 'murs' ? VOIT_MURS : obstacles ? VOIT_OBSTACLES : VOIT_DECOR, moi.capsule)?.timeOfImpact ?? null
     },
-    ajouter: (volume, plein) => barricades.push(dresser(volume, plein)) - 1,
+    ajouter(volume, plein = false) {
+      ajoutes.push({ volume, plein })
+      return barricades.push(dresser(volume, plein)) - 1
+    },
     encombre({ centre: [x, y, z], taille, lacet }, sauf) {
       // 2 cm de jeu au sol : deux pièces se posent bord à bord, ou contre un mur.
       const forme = new RAPIER.Cuboid(taille[0] / 2 - 0.02, taille[1] / 2 - 0.025, taille[2] / 2 - 0.02)
-      return monde.intersectionWithShape({ x, y: y + 0.025, z }, autourDeY(lacet), forme, undefined, VOIT_OBSTACLES, sauf === undefined ? undefined : barricades[sauf]) !== null
+      return monde.intersectionWithShape({ x, y: y + 0.025, z }, autourDeY(lacet), forme, undefined, VOIT_LA_PLACE, sauf === undefined ? undefined : barricades[sauf]) !== null
     },
     barricade(rang, debout) {
       barricades[rang]!.setEnabled(debout)
@@ -229,4 +274,5 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
       monde.free()
     },
   }
+  return physique
 }

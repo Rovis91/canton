@@ -93,11 +93,11 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
     /** Des coups se font entendre : rien n'apparaît. */
     enAttente: () => enCours !== null,
     /**
-     * Un pas de vague, le joueur dans cette zone ; `vue` : il a la percée sous les yeux. Rend ce qui vient de s'ouvrir, les zones et les fermetures tombées,
+     * Un pas de vague, le joueur, ou chacun, dans cette zone ; `vue` : il a la percée sous les yeux. Rend ce qui vient de s'ouvrir, les zones et les fermetures tombées,
      * ou `encore` quand une nouvelle volée de coups commence.
      */
-    avancer(vague: number, ici: string | null, vue = true): { zones: string[]; tombees: string[]; parJoueur: boolean } | 'encore' | null {
-      const noms = ici !== null && !ouvertes.has(ici) ? [ici] : []
+    avancer(vague: number, ici: string | null | (string | null)[], vue = true): { zones: string[]; tombees: string[]; parJoueur: boolean } | 'encore' | null {
+      const noms = [...new Set([ici].flat())].filter((nom) => nom !== null && !ouvertes.has(nom)) as string[]
       const parJoueur = noms.length > 0
       let encore = false
       if (enCours) {
@@ -126,9 +126,9 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
       return (mode === 'barree' ? cle === ici && (ouvertes.has(ici) || (calme && dedans(ici))) : calme && dedans(ici)) ? { sorte: 'fermeture', objet: fermeture } : null
     },
     /** Un pas à tenir la touche devant, ou non. À la fin du geste, le passage est fait, ou la zone `ici` ouverte : rend alors ce qui est tombé. */
-    forcer(devant: ReturnType<typeof this.devant>, tient: boolean, ici: string | null, vague: number): { etape: 'debut'; tombees?: undefined } | { etape: 'fini'; tombees: string[] } | null {
-      const p = forcerPassage.forcer(devant?.sorte === 'passage' ? devant.objet : undefined, tient)
-      const f = forcerFermeture.forcer(devant?.sorte === 'fermeture' ? devant.objet : undefined, tient)
+    forcer(devant: ReturnType<typeof this.devant>, tient: boolean, ici: string | null, vague: number, qui = 0): { etape: 'debut'; tombees?: undefined } | { etape: 'fini'; tombees: string[] } | null {
+      const p = forcerPassage.forcer(devant?.sorte === 'passage' ? devant.objet : undefined, tient, qui)
+      const f = forcerFermeture.forcer(devant?.sorte === 'fermeture' ? devant.objet : undefined, tient, qui)
       if (p === 'ouverte') return { etape: 'fini', tombees: [] }
       if (f === 'ouverte') {
         const { nom } = devant!.objet as EtatFermeture

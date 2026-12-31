@@ -3,6 +3,7 @@
 import { ARMES, type NomArme } from '../partie/arme.ts'
 import type { NomDecor } from '../partie/decors.ts'
 import { JOUEUR, type Equipement } from '../partie/partie.ts'
+import { creerKits } from '../partie/pose.ts'
 import type { Vue } from './touches.ts'
 
 export interface Niveau {
@@ -68,6 +69,8 @@ const ecrire = (stockage: Stockage, cle: string, valeur: string) => {
 }
 /** Ce qu'il a sur lui en passant la porte. On arrive soigné : la vie ne redonne pas d'avance un niveau perdu. */
 export const rangerArrivee = (equipement: Equipement, stockage: Stockage, vers: 2 | 3 = 2) => ecrire(stockage, CLE_ARRIVEE[vers], JSON.stringify({ ...equipement, vie: equipement.vieMax, score: 0 }))
+/** Ce qu'un invité emporte, gardé par l'hôte (#124) : soigné comme lui, et le même fusil s'ils l'ont gagné. */
+export const arriver = (equipement: Equipement, fusil: boolean): Equipement => ({ ...equipement, vie: equipement.vieMax, score: 0, portees: [...equipement.portees, ...(fusil && !equipement.portees.some((p) => p.nom === 'precision') ? [plein('precision')] : [])] })
 export const gagnerLeFusil = (stockage: Stockage) => ecrire(stockage, CLE_FUSIL, 'oui')
 const lire = (stockage: Stockage, cle: string) => {
   try {
@@ -82,8 +85,8 @@ export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equip
   let lu: unknown = null
   try {
     lu = JSON.parse(lire(stockage, CLE_ARRIVEE[niveau]) ?? 'null')
-    // Rangé avant les pétards.
-    if (typeof lu === 'object' && lu !== null) lu = { kitsPetards: 0, ...lu }
+    // Rangé avant qu'une sorte de kit existe : il n'en a aucun.
+    if (typeof lu === 'object' && lu !== null) lu = { ...creerKits(() => 0), ...lu }
   } catch {
     // Illisible : l'équipement d'essai.
   }
