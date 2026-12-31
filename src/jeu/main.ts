@@ -252,7 +252,7 @@ function afficherMenu() {
   if (finie && victoire && !nomRobot) {
     if (niveau.numero === 1) {
       rangerArrivee(emporter(partie.etat), stockage)
-      emporte = `Tout ce que tu portes te suit, et ${RATION.argent} au plus de ton argent.`
+      emporte = `Tout te suit, l’argent jusqu’à ${RATION.argent}.`
     } else if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') {
       gagnerLeFusil(stockage)
       emporte = 'Tu emportes son fusil de précision.'
