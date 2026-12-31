@@ -32,6 +32,8 @@ export const reglages = {
   /** Les tailles de graveur dans les ombres (porteur, 2026-12-26 : « Garder la légère »). 0 : aucune, et rien n'est calculé. */
   gravure: { value: SHADER.gravure },
   temps: { value: 0 },
+  /** L'horizon de la nuit au temple, que l'aube tiédit (src/objets/quartier.ts) : la couleur de sa brume. */
+  nuit: { value: new THREE.Color(0, 0, 0) },
   /** L'œil qui s'habitue : par combien toute l'image est éclaircie. 1 dehors, plus dans une salle (`habituer`). */
   oeil: { value: 1 },
   /** Une lampe tenue à l'œil, pour juger un objet dans une salle sombre ; elle n'est pas dans le jeu. */
@@ -51,6 +53,8 @@ export const reglages = {
 }
 /** D'où vient le soleil cuit dans l'image de lumière. */
 export const SOLEIL = new THREE.Vector3(...LUMIERE.soleil.vers).normalize()
+/** Où l'on voit la lune du temple : du même côté que sa lumière, mais posée plus bas, sur les toits de la ville morte. */
+export const LUNE = new THREE.Vector3(SOLEIL.x, 0.225 * Math.hypot(SOLEIL.x, SOLEIL.z), SOLEIL.z).normalize()
 const boite = () => ({ min: new THREE.Vector3(), max: new THREE.Vector3(), oeil: new THREE.Vector3() })
 /** La boîte sur laquelle le reflet est ramené, et celle du reflet d'avant : elles suivent l'endroit où ils ont été photographiés. */
 export const [BOITE_REFLET, BOITE_AVANT] = [boite(), boite()]
@@ -126,7 +130,14 @@ vec3 lointain(vec3 d, vec3 fond) {
   float vers = dot(h, s) * 0.5 + 0.5;
   return mix(vec3(0.34, 0.37, 0.44), mix(fond, vec3(1.35, 0.80, 0.38), pow(vers, 6.0)), smoothstep(0.0, 0.85, vers));
 }`
-  : 'vec3 lointain(vec3 d, vec3 fond) { return fond; }'
+  : TEMPLE
+    ? /* glsl */ `
+// Sous la lune, la brume de la ville s'éclaire ; de l'autre côté, elle reste bleu nuit.
+vec3 lointain(vec3 d, vec3 fond) {
+  float vers = dot(normalize(${vec3(LUNE.toArray())}.xz), normalize(d.xz + 1e-5)) * 0.5 + 0.5;
+  return fond * mix(0.55, 1.0, vers) + vec3(0.20, 0.27, 0.36) * pow(vers, 9.0);
+}`
+    : 'vec3 lointain(vec3 d, vec3 fond) { return fond; }'
 const NIVEAUX = LUMIERE.sondes.niveaux
 const uniformes = () => ({
   ...reglages,
@@ -269,6 +280,8 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
       uniform sampler2DArray couches;
       uniform sampler2D lumiere;
       uniform float usure, obscurite, exposition, temps, lampe, leger;
+      uniform vec3 nuit;
+      ${TEMPLE ? LOINTAIN : ''}
       uniform float echelle[COUCHES], nu[COUCHES];
       uniform vec3 claire[COUCHES];
       uniform int dessous[COUCHES], rangs[6];
@@ -454,6 +467,10 @@ export function creerMatiere(couches: THREE.DataArrayTexture, moyennes: Record<s
             image += refleter(vPos, reflect(regard, n), 3.5) * f * (0.35 + 0.65 * haut.a) * clamp(clarte, 0.0, 1.0);
           }
         #endif
+        ${TEMPLE ? `// La brume de la nuit : elle se couche sur l'avenue, efface le bout de la ville et découpe ceux qui en sortent.
+        vec3 trajet = vPos - cameraPosition;
+        float etendue = length(trajet), couche_ = exp(-0.07 * max(0.0, 0.5 * (vPos.y + cameraPosition.y)));
+        image = mix(image, lointain(trajet, nuit), (1.0 - exp(-0.0105 * max(0.0, etendue - 10.0))) * mix(0.55, 1.0, couche_));` : ''}
         image = etalonner(image);
         if (gravure > 0.0) {
           float rase = 0.0, part = 1.0;
@@ -550,7 +567,7 @@ export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>
         vec3 c = ${VILLAGE ? 'vec3(0.020, 0.050, 0.048)' : TEMPLE ? 'vec3(0.010, 0.018, 0.030)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + miroir * f * 0.9;
         ${VILLAGE || TEMPLE ? `// Le chemin de soleil, ou de lune : des éclats sur les seules vagues qui le renvoient.
         vec3 vague = normalize(vec3((a.r + b.b - 1.0) * 0.55, 1.0, (a.b + b.r - 1.0) * 0.55));
-        c += ${TEMPLE ? 'vec3(0.55, 0.72, 1.0)' : 'vec3(2.2, 1.25, 0.55)'} * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3(SOLEIL.toArray())}));` : ''}
+        c += ${TEMPLE ? 'vec3(0.55, 0.72, 1.0)' : 'vec3(2.2, 1.25, 0.55)'} * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3((TEMPLE ? LUNE : SOLEIL).toArray())}));` : ''}
         // La brume n'est qu'au loin, sur l'eau ; les silhouettes du fond sont peintes vers sa couleur.
         c = mix(c, lointain(regard, brume), smoothstep(${VILLAGE || TEMPLE ? '50.0, 260.0' : '14.0, 55.0'}, loin));
         gl_FragColor = vec4(etalonner(c), 1.0);
@@ -573,7 +590,7 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
       varying vec3 vDir;
       ${ETALONNAGE}
       ${LOINTAIN}
-      ${VILLAGE ? `// Une ligne de crête, de 0 à 1 : de larges épaules, et par endroits un piton qui se dresse.
+      ${VILLAGE || TEMPLE ? `// Une ligne de crête, de 0 à 1 : de larges épaules, et par endroits un piton qui se dresse.
       // En entiers : avec un sinus, le même point tiré depuis deux cases voisines s'arrondissait autrement, et une montagne était coupée net.
       float hache(vec2 p) { uvec2 q = uvec2(ivec2(p) + 4096) * uvec2(1597334677u, 3812015801u); return float(((q.x ^ q.y) * 1597334677u) >> 8) / 16777216.0; }
       float doux(vec2 p) {
@@ -610,14 +627,44 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
           c = mix(c, mix(bas * 1.02, encre, 0.12 + 0.88 * pied), dedans * (0.55 + 0.45 * pied));
         }
         c *= mix(1.1, 0.72, obscurite);` : TEMPLE ? `// La nuit : la lune, son halo dans des nuages minces, quelques étoiles. L'horizon tiédit quand le jour vient (quartier.ts).
-        const vec3 S = ${vec3(SOLEIL.toArray())};
-        float pres = max(dot(d, S), 0.0), nuage = smoothstep(0.44, 0.78, n);
+        const vec3 S = ${vec3(LUNE.toArray())};
+        float pres = max(dot(d, S), 0.0), nuage = smoothstep(0.44, 0.92, n);
         vec3 haut = mix(vec3(0.022, 0.036, 0.078), vec3(0.10, 0.13, 0.19), nuage * (0.35 + 0.65 * pow(pres, 3.0)));
         vec3 g = floor(d * 170.0), ecart = fract(d * 170.0) - 0.5;
         float tire = fract(sin(dot(g, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
         haut += vec3(0.7, 0.8, 1.0) * step(0.9965, tire) * smoothstep(0.35, 0.05, length(ecart)) * (1.0 - nuage) * smoothstep(0.1, 0.4, d.y);
-        haut += vec3(0.50, 0.62, 0.85) * (0.30 * pow(pres, 24.0) + 0.10 * pow(pres, 5.0) * nuage) + vec3(1.5, 1.6, 1.7) * smoothstep(0.99955, 0.9997, pres) * (1.0 - 0.6 * nuage);
-        vec3 c = mix(horizon, haut, smoothstep(-0.02, 0.45, d.y));` : `vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
+        vec3 c = mix(lointain(d, horizon), haut, smoothstep(-0.02, 0.45, d.y));
+        // Le disque, large et bas ; ses mers ; son halo, que les nuages déchirent.
+        vec2 tache = (d.xy - S.xy) / 0.062;
+        float mers = texture(couches, vec3(tache * 0.16 + 0.37, ${MASQUES}.0)).r;
+        // Les montagnes, au lavis : quatre plans derrière le canal, plus pâles au loin, la brume à leur pied ; presque rien du côté de la ville.
+        vec2 tour = normalize(d.xz + 1e-5);
+        float pente = d.y / max(length(d.xz), 1e-3), azimut = atan(tour.x, tour.y), monts = 0.0;
+        float taille = mix(1.0, 0.16, smoothstep(-0.3, 0.7, dot(tour, normalize(S.xz))));
+        vec3 bas = lointain(d, horizon), lavis = c;
+        for (int k = 0; k < 4; k++) {
+          float K = float(k), crete = 0.05 + 0.13 * doux(tour * (2.2 + 0.8 * K) + 7.3 * K + 3.1);
+          // Des pitons de calcaire serrés par endroits : des flancs raides, un sommet arrondi, jamais deux pareils.
+          for (int q = 0; q < 2; q++) {
+            float Q = float(q), pas = 0.17 - 0.05 * Q - 0.012 * K, u = azimut / pas + 3.7 * K + 0.5 * Q, n0 = floor(u);
+            float h1 = hache(vec2(n0, 11.0 + K + 7.0 * Q)), h2 = hache(vec2(n0, 23.0 + K + 7.0 * Q));
+            float x = (u - n0 - 0.5 - 0.18 * (h2 - 0.5)) / (0.31 + 0.15 * h2);
+            x += 0.10 * (doux(vec2(pente * 55.0, n0 + K)) - 0.5);
+            float bouquet = smoothstep(0.38, 0.62, doux(tour * (1.9 + 0.5 * K) + 13.0 * K + 5.0));
+            crete = max(crete, (0.10 + 0.30 * h1 * h1 + 0.05 * Q) * bouquet * pow(max(0.0, 1.0 - pow(abs(x), 2.0)), 0.7));
+          }
+          crete += 0.010 * doux(tour * 60.0 + K) + 0.004 * K * doux(tour * 170.0);
+          crete *= (1.12 - 0.17 * K) * taille;
+          float bord = fwidth(pente) + 0.0012;
+          float dedans = (1.0 - smoothstep(crete - bord, crete + bord, pente)) * step(-0.02, pente);
+          float haut01 = clamp(pente / max(crete, 0.01), 0.0, 1.0);
+          vec3 encre = mix(vec3(0.007, 0.013, 0.026), bas, 0.66 - 0.17 * K) * (0.94 + 0.12 * doux(vec2(azimut * 60.0, pente * 34.0)));
+          lavis = mix(lavis, mix(bas * 1.25, encre, smoothstep(0.0, 0.75, haut01)), dedans);
+          monts = max(monts, dedans);
+        }
+        c += vec3(0.50, 0.62, 0.85) * (0.34 * pow(pres, 60.0) + 0.16 * pow(pres, 8.0) * (0.4 + nuage));
+        c = mix(c, vec3(1.25, 1.22, 1.08) * (0.72 + 0.5 * mers), smoothstep(0.99795, 0.99815, pres) * (1.0 - 0.45 * nuage));
+        c = mix(c, lavis, monts);` : `vec3 haut = mix(vec3(0.20, 0.235, 0.215), vec3(0.62, 0.64, 0.52), smoothstep(0.15, 0.95, n));
         vec3 c = mix(horizon, haut, smoothstep(0.02, 0.38, d.y)) * mix(1.1, 0.72, obscurite);`}
         gl_FragColor = vec4(etalonner(c), 1.0);
         #include <colorspace_fragment>
@@ -637,7 +684,7 @@ export const creerAplat = (couleur: THREE.Color, horizon: THREE.Color, debut: nu
       ${LOINTAIN}
       void main() {
         vec3 propre = couleur;
-        ${TEMPLE ? `// Les pitons : la pente qui voit le soleil est chaude, celle qui le fuit bleuit, et la brume monte de l'eau.
+        ${TEMPLE ? `// Les toits au loin : la pente qui voit le soleil est chaude, celle qui le fuit bleuit, et la brume monte de l'eau.
         vec3 pente = normalize(cross(dFdx(vPos), dFdy(vPos)));
         if (dot(pente, vPos - cameraPosition) > 0.0) pente = -pente;
         propre = mix(propre * vec3(0.55, 0.72, 0.85), vec3(0.05, 0.075, 0.11), smoothstep(-0.1, 0.8, dot(pente, ${vec3(SOLEIL.toArray())}))) * (0.8 + 0.4 * smoothstep(0.35, 0.75, pente.y));` : ''}

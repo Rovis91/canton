@@ -73,11 +73,12 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 
 ### Niveau 3
 
-- **Rien avant la cloche.** Le vieux sonneur accueille au quai et montre le village jusqu'au premier mur ; le premier assaut part quand le joueur frappe la cloche.
-- **Trois murs, un seul front.** Les goules viennent toutes du faubourg. Le mur qui tient se ferme seul quand l'assaut commence et se rouvre au calme ; on barre et débarre une porte à tout moment. Une porte brisée l'est pour de bon : on se replie derrière le mur suivant, et ce qu'on laisse est perdu. On vise une fin où l'on survit à peine.
-- **Des gens à garder.** Ils vivent là et travaillent au calme ; à l'assaut ils courent à la grande salle. Une goule qui en attrape un le traîne dehors ; on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il ne reste personne à sauver**, ou quand le joueur meurt. Aucun enfant.
-- **Choisir qui part.** Le bateau fait un aller-retour par assaut. Au calme, des groupes attendent au quai et le joueur en désigne un ; il perd ce que ce groupe apportait. Chaque sauvé compte dans le score.
-- **Des gardes** à vieux fusils tiennent le mur, se replient avec lui, et peuvent tomber ; l'infirmerie les relève.
+- **Tenir pendant que les bateaux emmènent les gens.** La ville morte s'est réveillée, le village ne passera pas la nuit, le canal est le seul chemin. Les assauts s'enchaînent seuls, un compte à rebours à l'écran.
+- **Trois zones, un mur chacune, un seul front.** Chaque mur a une seule vie, montrée à l'écran. Ses portes s'ouvrent seules devant le joueur et les siens, jamais devant les ennemis. Quand il cède, tous se replient derrière le suivant ; la zone est perdue, et ceux qu'on n'a pas laissés sortir avec elle. On vise une fin où l'on survit à peine.
+- **Des gens à garder.** Chacun vit sa vie tant que sa zone tient. Une goule qui en attrape un le traîne dehors ; on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il ne reste personne à sauver**, ou quand le joueur meurt. Aucun enfant.
+- **Les bateaux chargent et partent seuls**, à chaque assaut ; l'écran dit combien de gens il reste. Rien à choisir.
+- **La boutique est dans la grande salle.** On y achète des armes, ou un bateau de plus : la nuit finit plus tôt, et rapporte moins.
+- **Des gardes** à vieux fusils tiennent le mur, se replient avec lui, et peuvent tomber pour de bon. Seuls, ils ne tiennent pas.
 - **Tourelles sans limite**, chacune plus chère que celle d'avant.
 - **La hallebarde**, prise au mur, remplace la mailloche : elle touche tout ce qui est devant et le repousse, sauf la brute et le boss.
 - **La guirlande de pétards** attire les ennemis pendant qu'elle claque.

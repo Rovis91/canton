@@ -18,6 +18,17 @@ def terre(nom, L, P, d, pre=False, vert=False):
         for k in range(int((7 if vert else 4) * L * P)):
             a, x, z = 6.28 * bruit(nom, k, 'a'), L * (bruit(nom, k, 'x') - 0.5), P * (bruit(nom, k, 'z') - 0.5)
             f.avec(ton=0.3 + 0.26 * bruit(nom, k)).feuille((x, -0.04, z), (0.6 * math.cos(a), 1, 0.6 * math.sin(a)), 0.09, 0.2 + 0.26 * bruit(k, 'l'), pli=0.5, souple=0.5)
+    if not pre and 'loin' not in nom:  # un chemin : des cailloux, des feuilles mortes, l'herbe que les pas ont laissée
+        f = Rep(o, mat='feuille', teinte='herbe')
+        for k in range(int(1.6 * L * P)):
+            a, x, z = 6.28 * bruit(nom, k, 'a'), (L - 0.3) * (bruit(nom, k, 'x') - 0.5), (P - 0.3) * (bruit(nom, k, 'z') - 0.5)
+            if k % 3 == 0:
+                f.avec(mat='dalle', teinte='brut', ton=0.3 + 0.2 * bruit(k)).place(x, 0.0, z, ry=360 * bruit(k, 'c')).bloc(-0.05, 0.06, -0.02, 0.035, -0.04, 0.05, 0.015, 'frgdh')
+            elif k % 3 == 1:
+                f.avec(teinte='brun', ton=0.3 + 0.2 * bruit(k)).feuille((x, 0.045, z), (math.cos(a), 0.05, math.sin(a)), 0.09, 0.15, souple=0.0)
+            else:
+                for g in range(4):
+                    f.avec(ton=0.28 + 0.2 * bruit(k, g)).feuille((x, -0.03, z), (0.7 * math.cos(a + 1.6 * g), 1, 0.7 * math.sin(a + 1.6 * g)), 0.05, 0.1 + 0.1 * bruit(k, g, 'l'), pli=0.5)
     r = Rep(o, mat='mousse', teinte='herbe', usure=0.2, mousse=0.6, ton=0.34) if vert else Rep(o, mat='vase', teinte='terre', usure=0.3, mousse=0.6, ton=0.5)
     r.nappe(lambda s, t: ((s - 0.5) * L, 0.05 * math.sin(PI * s) * math.sin(PI * t) * (onde(5 * s, 5 * t, nom) - 0.35), (0.5 - t) * P), 5, 5, L, P, mousse=lambda s, t: 0.35 + 0.5 * onde(3 * s, 3 * t, nom + 'm') * math.sin(PI * s) * math.sin(PI * t))
     return o
@@ -706,9 +717,9 @@ def arbre_loin(nom, d):
         a, l = 2.4 * k, (0.6 + 1.7 * bruit(nom, k)) * (k < 8)
         c = V((l * math.cos(a), H * (0.55 + 0.45 * bruit(nom, k, 'h')), l * math.sin(a)))
         e.tube([(0, H * 0.4, 0), c * 0.6 + V((0, H * 0.25, 0)), c], [0.09, 0.05, 0.02], 4)
-        for j in range(40):
+        for j in range(17):
             q = V([bruit(nom, k, j, x) * 2 - 1 for x in 'uvw'])
-            f.avec(ton=0.22 + 0.3 * max(0, q.y) + 0.1 * bruit(k, j)).feuille(c + V((q.x * 1.25, q.y * 0.8, q.z * 1.25)), q + V((0, -0.25, 0)), 0.42, 0.7, souple=0.7)
+            f.avec(ton=0.22 + 0.3 * max(0, q.y) + 0.1 * bruit(k, j)).feuille(c + V((q.x * 1.25, q.y * 0.8, q.z * 1.25)), q + V((0, -0.25, 0)), 0.64, 1.05, souple=0.7)
     return o
 
 
@@ -728,7 +739,10 @@ FICHES = [
     fiche('La cour commune', ['table-longue', 'lampions-table', 'etal-marchande', 'fagots', 'cabine-toilette', 'claies-herbes', 'tabouret-table'], 'le temple', 'maintenant', 'supposé', "Une table faite de portes, vingt couverts dépareillés, un étal, l'eau de pluie : on vit ici depuis quarante ans."),
     fiche('Ceux qui réparent', ['treteaux', 'copeaux', 'tuiles-plomb'], 'le temple', 'maintenant', 'supposé', "Les charpentiers refont les portes ; l'atelier fond les gouttières en balles."),
     fiche('Ceux du temple', ['nattes', 'coffres'], 'le temple', 'maintenant', 'supposé', "Des nattes, des baluchons, un paravent par famille."),
-    fiche('Le faubourg', ['mur-ruine', 'facade', 'eboulement-rue', 'poteau-halle', 'herbe-haute'], 'le temple', 'après', 'supposé', "La rue par où l'on a fui vers le temple. Tous n'ont pas passé la porte ; ils reviennent."),
-    fiche('La colline et la rive', ['colline', 'arbre-loin', 'maison-rive', 'banian-pot'], 'le temple', 'avant', 'supposé', "La colline tient le village des deux côtés, le canal derrière ; en face, une rive morte."),
+    fiche("L'avenue", ['immeuble', 'pilier-avenue', 'cloison-avenue', 'plafond', 'mur-ruine', 'reverbere', 'corde-fete', 'pagode-du-bout', 'herbe-haute', 'facade-couchee', 'egout'], 'le temple', 'après', 'vu', "Des maisons sur arcades à étages de stuc, comme Canton en a bâti le long de ses avenues dans les années 1920 et 1930. Le souffle est venu de l'ouest : tout penche vers l'est, une façade s'est couchée d'un bloc."),
+    fiche('Le marché aux fleurs', ['pecher', 'banian-geant', 'camion-jardin', 'etal-fleurs', 'cortege'], 'le temple', 'après', 'supposé', "Une fois l'an, avant la fête, Canton vend ses pêchers en pot, en rang le long des rues. Personne n'est revenu les arroser : chaque pot a éclaté, et l'arbre a pris la rue."),
+    fiche('Ce que la crue a laissé', ['vase-arcade'], 'le temple', 'après', 'supposé', "La vase contre les murs, et sa ligne à hauteur de hanche sur l'avenue ; le temple, plus haut, est resté sec."),
+    fiche('Ce que le village a pris', ['empreinte', 'souche', 'briques-triees', 'pots-vides'], 'le temple', 'maintenant', 'supposé', "Le champ devant le mur était bâti : les vivants ont démonté les maisons, pris les portes et les dalles, coupé les arbres ras pour voir venir."),
+    fiche('La colline et la rive', ['colline', 'arbre-loin', 'pepiniere', 'banian-pot'], 'le temple', 'avant', 'supposé', "La colline tient le village des deux côtés, le canal derrière ; en face, les pépinières d'où venaient les fleurs, redevenues forêt."),
     fiche('Lumières du temple', ['lampion-temple', 'lanterne-pierre', 'perche-lanterne', 'brasero'], 'le temple', 'maintenant', 'supposé', "Des lanternes sur les chemins, des braseros au premier mur : on voit venir."),
 ]

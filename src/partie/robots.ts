@@ -93,8 +93,7 @@ export function articleVoulu(nom: NomRobot, etat: Etat, prix: Difficulte['prix']
 export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, graine: number, { paves, depart, robots, pointsDAchat = {}, gong: disque, ...reste }: Decor): Promise<RobotJoueur> {
   if (!robots?.boucle.length || !robots.recoins.length) throw new Error(`Le décor « ${reste.nom ?? 'sans nom'} » n'a ni boucle ni recoin pour les robots`)
   const BOUCLE = robots.boucle
-  /** Au temple, c'est la cloche qui appelle l'assaut. */
-  const gong = disque ?? (reste.sanctuaire && reste.cloche)
+  const gong = disque
   let { ou: RECOIN, regard: REGARD_DU_RECOIN, barricade: BARRICADE, devant: DEVANT } = robots.recoins[Math.abs(graine) % robots.recoins.length]!
   /** Ce qui ferme sa porte dans le quartier : une barricade, où il tire au travers, puis un mur plein, et ainsi de suite. */
   const PORTE = typeof BARRICADE === 'string' ? [] : BARRICADE.map((p, i) => ({ ...p, sorte: i % 2 ? ('mur' as const) : ('barricade' as const) }))
@@ -143,7 +142,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         trajet = null
       }
       for (const { nom: emplacement, solidite, posee } of etat.emplacements)
-        if (!posee && solidite > 0 !== debout.has(emplacement)) {
+        // Les portes du temple s'ouvrent devant lui.
+        if (!posee && !etat.sanctuaire && solidite > 0 !== debout.has(emplacement)) {
           navigation.fermer(emplacement, solidite > 0)
           if (!debout.delete(emplacement)) debout.add(emplacement)
           trajet = null
@@ -208,7 +208,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const acheter = (voulu: Article) => {
           // Au village flottant, on achète au bateau, là où il est à quai ; au temple, à l'étal de la marchande.
           const { lagune: eau } = reste
-          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : etat.sanctuaire ? { ...pointsDAchat, ravitailleur: reste.sanctuaire!.etals[etat.sanctuaire.ligne > 1 ? 1 : 0] } : pointsDAchat
+          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : etat.sanctuaire ? { ...pointsDAchat, ravitailleur: reste.sanctuaire!.etal } : pointsDAchat
           const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => points[p] && (ARTICLES[p] as readonly Article[]).includes(voulu))
           if (lieu && etat.liste?.point === lieu) commandes.acheter = etat.liste.articles.findIndex((a) => a.nom === voulu)
           else if (lieu) but ??= milieu(points[lieu]!)

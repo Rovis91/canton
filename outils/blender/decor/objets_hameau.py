@@ -540,87 +540,7 @@ def mur_ruine(nom, L, H, ep, d):
     return o
 
 
-def poteau_halle(nom, H, d):
-    o = Objet(nom, d)
-    r = Rep(o, mat='bois', teinte='brun', usure=0.6, ton=0.45)
-    r.bloc(-0.12, 0.12, 0, H, -0.12, 0.12, 0.02, 'frgdh')
-    r.avec(mat='dalle', teinte='brut').bloc(-0.2, 0.2, 0, 0.25, -0.2, 0.2, 0.02, 'frgdh')
-    return o
-
-
-def facade(nom, L, H, d):
-    """Une façade de rue dont on ne voit que l'avant : boutique murée en bas, étages percés de fenêtres noires, crête brisée. Dehors en +z."""
-    o = Objet(nom, d)
-    r = Rep(o, mat='enduit', teinte='peinture', usure=0.72, mousse=0.55, ton=0.42)
-    n = max(1, round(L / 3.2))
-    large = L / n
-    def etat(u, y):
-        k = int((u + L / 2) / large)
-        a, e = (u + L / 2) % large - large / 2, y % 3.3
-        crete = H - 2.2 * onde(0.35 * (u + 30), 2, nom) - 0.4 * bruit(nom, round(u * 2))
-        if y > crete:
-            return 2
-        if y > 3.3 and abs(a) < 0.62 and 0.95 < e < 2.5:
-            return 0
-        if y < 3.3 and abs(a) < 1.05 and 0 < e < 2.5 and bruit(nom, k, 'b') > 0.45:
-            return 0
-        return 2 if onde(0.8 * u + 9, 0.8 * y, (nom, 'trou')) > 0.93 and y > 2 else 1
-    r.mur(L, H, 0.3, etat, dos={'mat': 'brique', 'teinte': 'ciment'}, u0=-L / 2, cu=0.5, cy=0.25)
-    r.avec(mat='bois', teinte='charbon', usure=NEUF, ton=0.06).boite(-L / 2, L / 2, 0, H - 2.4, -1.6, -1.5, 'f', pas=6)
-    for k in range(n):
-        x = -L / 2 + large * (k + 0.5)
-        r.avec(mat='beton', ton=0.45).boite(x - large / 2, x + large / 2, 3.12, 3.32, 0, 0.12, 'fhb')
-        if bruit(nom, k, 'v') > 0.4 and H > 6:
-            r.avec(mat='bois', teinte='jade', usure=0.6).place(x + 0.9, 4.25, 0.03, rz=6 * (bruit(nom, k) - 0.5)).boite(-0.3, 0.3, 0, 1.5, 0, 0.04, 'fhbgd')
-    f = r.avec(mat='feuille', teinte='vert', ton=0.32)
-    for k in range(int(L * 9)):
-        x, y = L * (bruit(nom, k, 'lx') - 0.5), H * 0.75 * bruit(nom, k, 'ly') ** 2
-        if onde(0.5 * x + 7, 0, (nom, 'l')) > 0.52:
-            f.feuille((x, y, 0.03), (bruit(k) - 0.5, -0.5, 0.35), 0.26, 0.36, souple=0.4)
-    return o
-
-
-def eboulement(d):
-    """La rue bouchée au nord : une maison entière versée en travers. 12 × 4 m, 4,2 de haut."""
-    o = Objet('eboulement-rue', d)
-    r = Rep(o, mat='brique', teinte='brut', usure=0.65, mousse=0.5, ton=0.42)
-    r.avec(mat='vase', teinte='terre').nappe(lambda s, t: (12.4 * (s - 0.5), 4.1 * (1 - abs(2 * t - 1) ** 1.6) * (0.75 + 0.35 * onde(5 * s, 3 * t, 'eb')) * min(1, 6 * s + 0.4, 6 - 6 * s + 0.4) - 0.1, 5.6 * (0.5 - t)), 22, 12, 12, 8)
-    for k in range(120):
-        s, t = bruit('ebx', k), 0.08 + 0.5 * bruit('ebz', k)
-        y = 4.1 * (1 - abs(2 * t - 1) ** 1.6) * (0.75 + 0.35 * onde(5 * s, 3 * t, 'eb')) * min(1, 6 * s + 0.4, 6 - 6 * s + 0.4) - 0.1
-        q = r.avec(ton=0.35 + 0.3 * bruit(k)).place(12.4 * (s - 0.5), y, 5.6 * (0.5 - t), ry=360 * bruit(k, 'r'), rz=50 * (bruit(k, 'z') - 0.5), rx=30)
-        g = 1 + 2.4 * (k % 9 == 0)
-        (q.avec(mat='enduit', teinte='peinture') if k % 3 == 0 else q).bloc(-0.2 * g, 0.2 * g, -0.1, 0.07 * g, -0.13 * g, 0.13 * g, 0.02)
-    b = r.avec(mat='bois', teinte='brun', ton=0.4)
-    for k in range(9):
-        x = -5 + 1.2 * k
-        b.tube([(x, 0.6 + 2 * bruit('po', k), 2.0), (x + 1.4 * (bruit('po', k, 'x') - 0.5), 3.4 + 1.6 * bruit('po', k, 'h'), -0.4)], 0.09, 6, bouts=True)
-    return o
-
-
 # --- Au-delà : ce qu'on voit du village sans jamais y aller ------------------------------------------------------------------------------------
-def maison_rive(nom, d):
-    """Une maison de l'autre rive du canal, vue à trente mètres : brique grise, pignon arrondi, noire dedans."""
-    o = Objet(nom, d)
-    L, P, H = 7 + 4 * bruit(nom, 'l'), 6, 3.4 + 3.3 * int(2 * bruit(nom, 'h'))
-    r = Rep(o, mat='brique', teinte='ciment', usure=0.55, mousse=0.5, ton=0.42)
-    for ry, l, p in ((0, L, P), (180, L, P), (90, P, L), (270, P, L)):
-        q = r.place(ry=ry)
-        q.boite(-l / 2, l / 2, -1.2, H, p / 2 - 0.1, p / 2, 'f', pas=3)
-        for k, (u, v) in enumerate(rangs(l, 2.6)):
-            for y in ((0.0, 3.6) if H > 5 else (0.0,)):
-                m = (u + v) / 2
-                q.avec(mat='bois', teinte='charbon', usure=NEUF, ton=0.06).boite(m - 0.45, m + 0.45, y + (0 if k == 0 and y == 0 else 0.9), y + 2.1, p / 2, p / 2 + 0.02, 'f')
-    t = r.avec(mat='tuile', teinte='jade' if bruit(nom, 't') > 0.5 else 'charbon', ton=0.45)
-    for s in (0, 180):
-        t.place(ry=s).rect((-L / 2, H - 0.05, P / 2 + 0.4), (L / 2, H - 0.05, P / 2 + 0.4), (-L / 2, H + 1.7, 0), 2.5)
-    for x in (-1, 1):
-        g = lambda s: 1.9 * (1 - abs(2 * s - 1)) + 0.35 + 0.9 * max(0, 1 - (abs(2 * s - 1) / 0.4) ** 4) ** 0.5
-        for tour in (0, 1):
-            r.nappe(lambda s, v: (x * L / 2 + (0.12 if tour else -0.12), H - 0.3 + (g(s) + 0.3) * v, P * 0.56 * (1 - 2 * s) * (1 if tour else -1)), 20, 1, P, 2)
-    return o
-
-
 def colline(nom, d):
     """Le flanc de la colline, d'un seul tenant, 60 m de long sur 26 de profondeur : il monte de 9 m vers -z. y = 0 : à son pied, en z = 0."""
     o = Objet(nom, d)
@@ -663,4 +583,4 @@ def brasero(d):
 OBJETS = {'potager-a': potager_a, 'potager-b': potager_b, 'potager-c': potager_c, 'epouvantail': epouvantail, 'outils-jardin': outils_jardin, 'poulailler': poulailler, 'poules': poules,
           'claies-riz': lambda d: claies('claies-riz', d, 'riz'), 'claies-herbes': lambda d: claies('claies-herbes', d, 'herbes'), 'mortier-riz': mortier_riz, 'meule': meule, 'herbe-haute': herbe_haute,
           'tabouret-table': tabouret_table, 'table-longue': table_longue, 'lampions-table': lampions_table, 'fagots': fagots, 'guirlande': guirlande, 'abri-toile': abri, 'linge-cour': linge_cour, 'jardin-cour': jardin_cour, 'etal-marchande': etal_marchande, 'treteaux': treteaux, 'copeaux': copeaux,
-          'porte-en-chantier': porte_en_chantier, 'tuiles-plomb': tuiles_plomb, 'cabine-toilette': cabine_toilette, 'chevaux-de-frise': chevaux_de_frise, 'eboulement-rue': eboulement, 'perche-lanterne': perche_lanterne, 'brasero': brasero}
+          'porte-en-chantier': porte_en_chantier, 'tuiles-plomb': tuiles_plomb, 'cabine-toilette': cabine_toilette, 'chevaux-de-frise': chevaux_de_frise, 'perche-lanterne': perche_lanterne, 'brasero': brasero}

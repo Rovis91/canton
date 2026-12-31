@@ -103,10 +103,10 @@ const D_UN_SURVIVANT: EtapesDe<'survivant'> = {
   part: [['pas-bois', { plus: 10 }]],
   sauve: [['barricade-coup', { vitesse: 0.8, plus: -2 }]],
 }
-const D_UN_GARDE: EtapesDe<'garde'> = { tombe: [['joueur-mort', { vitesse: 1, plus: 8 }], ['chute-corps', { plus: 6, dans: 0.4 }]], releve: [['joueur-touche', { vitesse: 0.9, plus: 0 }]] }
+const D_UN_GARDE: EtapesDe<'garde'> = { tombe: [['joueur-mort', { vitesse: 1, plus: 8 }], ['chute-corps', { plus: 6, dans: 0.4 }]] }
 const D_UNE_PORTE: EtapesDe<'porte'> = {
-  barree: [['rare-grincement', { vitesse: 1.2, plus: 12 }], ['barricade-coup', { vitesse: 0.6, plus: 8, dans: 0.9 }]],
-  ouverte: [['rare-grincement', { vitesse: 1.35, plus: 8 }]],
+  close: [['barricade-coup', { vitesse: 0.6, plus: 0, dans: 0.3 }]],
+  ouverte: [['rare-grincement', { vitesse: 1.35, plus: 2 }]],
   cedee: [['barricade-casse', { vitesse: 0.6, plus: 12 }], ['barricade-casse', { vitesse: 0.8, plus: 8, dans: 0.2 }]],
 }
 const DU_PALANQUIN: EtapesDe<'palanquin'> = { vient: [['rare-grincement', { vitesse: 0.7, plus: 14 }], ['goule-alerte', { vitesse: 0.7, plus: 8, dans: 0.3 }]], tombe: [['barricade-casse', { vitesse: 0.55, plus: 10 }], ['plomb-tombe', { vitesse: 0.6, plus: 8 }]] }
