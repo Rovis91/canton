@@ -22,7 +22,7 @@ export const NIVEAUX: readonly [Niveau, Niveau, Niveau] = [
   // Au sortir du tunnel, tout le village devant soi.
   { numero: 2, decor: 'village', titre: 'Le village flottant', chinois: '第二', phrase: 'Au bout du tunnel, le village flottant.', vague: 'Assaut', vueDuDepart: { lacet: -Math.PI / 2, tangage: 0 } },
   // Sur le quai, au pied du grand escalier : le temple en haut.
-  { numero: 3, decor: 'temple', titre: 'Le temple', chinois: '第三', phrase: 'La rive est à elles. Des gens tiennent encore là-haut.', vague: 'Assaut', vueDuDepart: { lacet: 0, tangage: 0.12 } },
+  { numero: 3, decor: 'temple', titre: 'Le temple', chinois: '第三', phrase: 'La rive est à elles. Des gens tiennent là-haut.', vague: 'Assaut', vueDuDepart: { lacet: 0, tangage: 0.12 } },
 ]
 export const niveauDemande = (adresse: URLSearchParams): Niveau => NIVEAUX[adresse.get('niveau') === '3' ? 2 : adresse.get('niveau') === '2' ? 1 : 0]
 /** On vient de choisir ce niveau : sa page montre qu'il se charge, sans repasser par l'accueil. */

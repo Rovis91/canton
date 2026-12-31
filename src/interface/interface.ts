@@ -156,7 +156,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
 
-  const fins = { 1: ['Tu as tenu.', 'Le quartier s’est tu.'], 2: ['Tu es parti. À suivre…', 'Le village s’est tu.'], 3: ['Le jour se lève. Tu les as ramenés.', 'Le temple s’est tu.'] } as const
+  const fins = { 1: ['Tu as tenu.', 'Le quartier s’est tu.'], 2: ['Tu es parti. À suivre…', 'Le village s’est tu.'], 3: ['Le jour se lève.', 'Le temple s’est tu.'] } as const
   const FONDS = { 1: 'planche-accueil', 2: 'planche-village', 3: 'planche-temple' } as const
   /** Le niveau que l'accueil montre : il ne se charge qu'à « Jouer ». */
   let choisi = prise.niveau.numero

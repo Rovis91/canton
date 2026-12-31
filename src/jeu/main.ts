@@ -260,7 +260,7 @@ function afficherMenu() {
       emporte = `Tout te suit, l’argent jusqu’à ${BOURSE}.`
       if (partie.etat.lagune.compagnon.etape !== 'mort') {
         gagnerLeFusil(stockage)
-        emporte = `Tout te suit, son fusil de précision en plus, l’argent jusqu’à ${BOURSE}.`
+        emporte = `Son fusil aussi, l’argent jusqu’à ${BOURSE}.`
       }
     }
   }

@@ -173,7 +173,7 @@
 | Mur de l'armée | la ruelle de la halle, la rue du canal | pendant | supposé | Quand l'armée a fermé le quartier, elle a muré les rues qui menaient au canal, avec les briques des premières façades tombées. Des avis collés dessus disaient pourquoi ; on ne les lit plus. |
 | Ponts tombés | l'étage, au-dessus des rues | pendant, après | supposé | Du pont de l'entrepôt, de celui de l'auberge et de la planche des logements, il reste un bout de chaque côté. Avec du bois et de quoi clouer, on repasse. |
 | Soldat de la halle | la halle aux poissons | pendant | supposé | Il a barré la porte derrière lui et il est resté du mauvais côté. Il avait encore son arme et ses chargeurs : il n'a pas tiré. |
-| Pontons du village | le village flottant | avant | vu | Des planches sur des fûts et des bambous liés ; les montants vifs des échelles disent où sortir de l'eau. |
+| Pontons du village | le village flottant | avant | vu | Des planches sur des fûts et des bambous liés  ; à l'ouest, le mur de granit du quai de Canton. |
 | Maisons flottantes | le village flottant | avant, pendant | vu | Planches peintes, tôles clouées sur les trous, toits lestés de pierres et de pneus. Un rideau noué marque chaque porte. |
 | Le bateau-restaurant | le village flottant | avant | vu | Un restaurant flottant à galeries : colonnes rouges, verres de couleur, grand toit aux coins relevés. |
 | La jonque de l'armée | le village flottant | pendant | supposé | Une jonque réquisitionnée, échouée ; sa voile lattée pend, son œil peint regarde encore les pontons. |
@@ -181,6 +181,15 @@
 | Sampans | le village flottant | avant | vu | Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur. |
 | Outils de pêche | le village flottant | avant | vu | Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche. |
 | Lanternes et fanions | le village flottant | avant | supposé | Tendus entre deux perches, ils montrent de loin par où passent les pontons. |
+| La grande salle | le temple | avant | vu | Brique grise, colonnes rouges, tuiles vertes, pignons arrondis : ce qu'ont en commun les temples de Canton, sans en copier un. |
+| L'enceinte | le temple | avant, pendant | supposé | Un mur d'enduit rouge fané, deux fois percé à l'est. Les clochettes de chaque porte disent d'où l'on vient. |
+| Terrasses et escaliers | le temple | avant | vu | Trois niveaux de granit, du quai à la grande salle : on tire d'en haut, on s'y fait prendre d'en bas. |
+| Ce qui servait au culte | le temple | avant | vu | Table, brûle-parfum, cloche, tambour, spirales d'encens. Ni statue ni inscription : rien de sacré à casser. |
+| Le râtelier de cérémonie | le temple | avant | décrit | Les armes de cortège se rangeaient debout dans la salle : l'une d'elles coupe encore. |
+| Ceux du temple | le temple | pendant | supposé | Des nattes, des baluchons, un bol sur une caisse : quatorze personnes attendent un bateau. |
+| Le chantier des couvreurs | le temple | avant | vu | On refaisait le toit : l'échafaudage de bambou y monte encore, et les goules avec. |
+| La colline | le temple | avant | supposé | Une paroi au nord, des bambous à l'est, un étang de lotus à l'ouest. |
+| Lumières du temple | le temple | maintenant | supposé | Ceux du temple les ont allumées pour le bateau. Elles marquent la salle, les portes et l'escalier. |
 | Panier marqué d'orange | le quai, au pied du mât | après | supposé | Les tiens l'envoient d'en face avec ta commande ; il descend du mât au bout de sa corde. Le chiffon orange se voit de loin. |
 | Cloison fine | l'auberge, les ateliers | pendant | supposé | Quelqu'un s'est caché là, les premiers jours, et a fermé l'ouverture avec ce qu'il avait : des planches et des nattes. Assez pour ne pas être vu, pas pour arrêter un corps. |
 | Palissade | la halle aux poissons, les logements | après | supposé | Dressée la première année par les familles restées, avec un vantail, des planches de bateau et une tôle. Elle a tenu tant qu'il y avait quelqu'un derrière. |
@@ -213,6 +222,11 @@
 | Le bateau ravitailleur | le village flottant | maintenant | supposé | Ceux d'en face n'ont plus de panier à lancer jusqu'ici : ils viennent eux-mêmes, une cloche devant, et ne restent qu'une accalmie. |
 | Les travées de la ferme | le village flottant | avant | vu | Deux ponts de planches posés sur des fûts, entre les bassins : le crabe les casse sous les pieds du sonneur. |
 | Le crabe ficelé | le village flottant | maintenant | supposé | Un crabe poilu ficelé pour le marché, jamais vendu : il a grossi dans ses ficelles de paille. Ce sont elles qu'il faut couper. |
+| Portes à rondins | le temple | avant | vu | La porte à claire-voie des vieilles maisons de Canton, agrandie : on voit qui vient, et on tire au travers. |
+| Le palanquin | le temple | maintenant | inventé | Une chaise de cortège que quatre goules portent encore. Quelqu'un avait cloué un volet devant : il arrête les balles. |
+| Le dragon de toile | le temple | maintenant | inventé | Le long costume des fêtes de quartier. Ceux qui le portaient le jour de l'accident ne l'ont jamais posé. |
+| La hallebarde de cérémonie | le temple | avant | décrit | Une arme de cortège, en bois et en fer. Elle est longue : elle fauche tout ce qui est devant. |
+| Guirlande de pétards | le temple | pendant | vu | Les pétards des fêtes, roulés dans du papier rouge. Le bruit attire les goules. |
 | Pistolet | le panier | avant, pendant | supposé | L'arme de service d'un officier du poste du quai. Ramassée après les bombes et gardée en face quarante ans : plaquettes retaillées dans du bois, un tour de fil de fer. Le panier l'apporte. |
 | Fusil de chasse à deux canons | le panier | avant | décrit | L'arme d'un garde des récoltes, pas d'un soldat : il l'avait laissée à l'auberge le matin des bombes. Crosse fendue, serrée au fil de fer par ceux d'en face, qui l'envoient par le panier. |
 | Fusil d'assaut | le panier | pendant | décrit | L'arme neuve des soldats du poste, arrivée avec la guerre. Elles ont peu servi ; ceux d'en face les ont gardées huilées, bois recollés et ficelés, et les envoient par le panier. |

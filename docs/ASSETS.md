@@ -24,7 +24,7 @@ Une exception, les affiches : `outils/blender/decor/affiches/*.webp`, 19 images 
 
 ## Images de l'interface (issue #59)
 
-Aucun fichier venu d'ailleurs. `planche-village.avif` est une image du jeu lui-même, sans mains ni interface. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`, `planche.py`), à partir des modèles du jeu.
+Aucun fichier venu d'ailleurs. `planche-village.avif` et `planche-temple.avif` sont des images du jeu lui-même, sans mains ni interface. Les papiers, écailles et gravures de `src/interface/images/` sont calculés par les scripts de `outils/blender/` (`tirage.py`, `personnages.py`, `alleger.py`, `planche.py`), à partir des modèles du jeu.
 
 ## Polices de l'interface (issue #59)
 

@@ -57,7 +57,7 @@ try {
   // Gagné, le compagnon vivant : on emporte son fusil au temple.
   await dire(`Object.assign(canton.etat.lagune.compagnon, { etape: 'suit' }); Object.assign(canton.etat, { liste: null, victoire: true, finie: true })`)
   await jusqua(`document.querySelector('.scene.fin')`, 'la fin du village')
-  assert.match(await dire(`document.querySelector('.scene.fin').textContent`), /fusil de précision/)
+  assert.match(await dire(`document.querySelector('.scene.fin').textContent`), /Son fusil aussi/)
   assert.equal((await lignes())[0], 'Continuer')
   await photo('fin-2')
   await attendre(1300)
