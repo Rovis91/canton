@@ -76,8 +76,9 @@ test('douze objets cèdent à la même image : chacun laisse des pièces', async
 
 test('un morceau retourné donne des pièces à l’endroit', async () => {
   const { debris, objet, etat, tournees, monde } = await preparer()
-  objet.scale.x = -1
-  debris.briser(new THREE.Group().add(objet), etat(false))
+  const groupe = new THREE.Group().add(objet)
+  groupe.scale.x = -1
+  debris.briser(groupe, etat(false))
   monde.avancer(0, 'debris')
   expect(tournees().length).toBeGreaterThan(15)
   expect(tournees().every((d) => d > 0)).toBe(true)

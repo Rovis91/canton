@@ -471,6 +471,13 @@ test('repoussée, une balle dans les jambes ne la renvoie pas vers le joueur', a
   expect(lui().z).toBeLessThan(z)
 })
 
+test('un ami en ligne, dont l’écran a quatre pas de retard, la fauche aussi', async () => {
+  const { ennemis, lui, balle } = await seul('sprinteuse', 10000)
+  for (let pas = 0; pas < 30; pas++) ennemis.avancer([LOIN, { ...LOIN, x: 1 }])
+  ennemis.aRebours(4, () => balle(0.3, 0, 5))
+  expect(lui().renverse).toBe('fauche')
+})
+
 test('elle se relève : tant que sa tête est basse, on la touche couchée, de tout son long', async () => {
   const { ennemis, lui, vivre } = await seul('goule', 10000)
   ennemis.souffler(() => TITUBE.degats, [lui().x, 0, lui().z - 1], true)

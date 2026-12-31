@@ -1006,7 +1006,8 @@ export function creerEnnemis(
       try {
         return geste()
       } finally {
-        for (const { p, ici } of presents) Object.assign(p, ici)
+        // Celui que ce tir renverse le reste.
+        for (const { p, ici } of presents) Object.assign(p, ici, p.renverse !== alors.get(p.id)!.renverse && { renverse: p.renverse })
       }
     },
     /** Les derniers d'une vague pressent le pas : trop lents pour rejoindre un joueur qui tourne en rond, ils se faisaient attendre. */
