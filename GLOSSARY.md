@@ -297,7 +297,7 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 **Veilleur** : un tireur sur un bateau, au loin, du côté du joueur.
 
-**Goule aquatique** : la goule qui nage sous les pontons et en sort, après des bulles.
+**Goule aquatique** : la goule qui nage sous les pontons et grimpe par un **bord**, après des bulles. **Se hisser** : sortir de l'eau par un bord, elle ou le joueur.
 
 **Crabe ficelé** : le boss du village. **Ficelle** : une des cordes qui tiennent ses pinces.
 

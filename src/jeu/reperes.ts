@@ -7,15 +7,17 @@ import type { Sanctuaire } from '../partie/sanctuaire.ts'
 import { zh } from '../interface/dessin.ts'
 
 export interface Repere {
-  sorte: 'bateau' | 'compagnon' | 'depart'
+  sorte: 'bateau' | 'compagnon' | 'depart' | 'ennemi'
   texte: string
   point: [number, number, number]
 }
 /** Plus près que ça, on y est : l'enseigne gênerait. */
 const ARRIVE = 5
-const CARACTERES: Record<Repere['sorte'], string> = { bateau: '貨', compagnon: '人', depart: '走' }
+/** À partir de combien d'ennemis restants chacun a son enseigne. */
+const DERNIERS = 3
+const CARACTERES: Record<Repere['sorte'], string> = { bateau: '貨', compagnon: '人', depart: '走', ennemi: '中' }
 
-export function reperes({ lagune, joueur, moment, sortie, victoire }: Pick<Etat, 'lagune' | 'joueur' | 'moment' | 'sortie' | 'victoire'>, lieu: Lagune): Repere[] {
+export function reperes({ lagune, joueur, moment, sortie, victoire, restants, ennemis }: Pick<Etat, 'lagune' | 'joueur' | 'moment' | 'sortie' | 'victoire' | 'restants' | 'ennemis'>, lieu: Lagune): Repere[] {
   if (!lagune) return []
   const { bateau, compagnon: c } = lagune
   const liste: Repere[] = []
@@ -24,6 +26,9 @@ export function reperes({ lagune, joueur, moment, sortie, victoire }: Pick<Etat,
   else if (moment === 'intermede' && c.etape !== 'encercle' && escale && (bateau.etape === 'arrive' || bateau.etape === 'amarre')) liste.push({ sorte: 'bateau', texte: bateau.etape === 'arrive' ? 'Le bateau arrive' : 'Ravitaillement', point: [escale.bateau.x, 3, escale.bateau.z] })
   if (c.etape === 'aTerre') liste.push({ sorte: 'compagnon', texte: `À relever : ${Math.ceil(c.reste)} s`, point: [c.x, c.pieds + 1.3, c.z] })
   if (c.etape === 'encercle') liste.push({ sorte: 'compagnon', texte: 'À l’aide !', point: [c.x, c.pieds + 2.3, c.z] })
+  // Les derniers de l'assaut : on ne les cherche pas.
+  if (moment === 'vague' && !lagune.crabe && restants <= DERNIERS)
+    for (const [x, z, y] of [...ennemis.map((e) => [e.x, e.z, e.pieds + 2.1]), ...lagune.nageuses.map((n) => [n.x, n.z, 0.4])]) liste.push({ sorte: 'ennemi', texte: restants === 1 ? 'Le dernier' : 'Encore un', point: [x!, y!, z!] })
   return liste.filter(({ point: [x, , z] }) => Math.hypot(x - joueur.x, z - joueur.z) > ARRIVE)
 }
 

@@ -119,7 +119,7 @@ export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
 /** Les quatre lieux du quartier (GDD § 6), chacun avec son repère. */
 export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine' | LieuDuVillage | LieuDuTemple
 /** Ceux du village flottant (#121). */
-export type LieuDuVillage = 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
+export type LieuDuVillage = 'le quai' | 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
 
 /** Ceux du temple (#123). */
 export type LieuDuTemple = 'la grande salle' | 'la cour du temple' | 'l’embarcadère' | 'la bambouseraie' | 'l’étang' | 'les échafaudages'

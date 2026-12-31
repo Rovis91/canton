@@ -124,7 +124,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     return lot
   }
   // L'autre rive, à peine devinée : des masses basses, aucun détail, et le pylône qui tient l'autre bout du câble (objets.py, cable).
-  /** Autour du village : des pitons de calcaire dans la brume, sur deux rangs ; l'est, d'où vient le bateau, reste ouvert. */
+  /** Autour du temple : des pitons de calcaire dans la brume ; un arc au sud, au-delà de la rivière, et la colline qui continue des deux côtés. */
   const piton = () => {
     const forme = new THREE.IcosahedronGeometry(0.5, 9).translate(0, 0.1, 0)
     const p = forme.getAttribute('position')
@@ -137,15 +137,14 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   }
   const pitons = () =>
     masses(46, 100, 520, (i, h) => {
-      // Au temple, un arc au sud, au-delà de la rivière, et la colline qui continue des deux côtés.
-      if (TEMPLE && i > 33) return [[60 + 20 * h(3), 15 + 6 * h(4), 46 + 20 * h(5)], [i % 2 ? -56 - 9 * h(1) : 156 + 9 * h(1), 1, (i - 34) * 9 - 14]]
-      const [angle, loin] = [TEMPLE ? 0.12 + (i / 34) * 2.9 : 0.42 + (i / 46) * 5.45 + 0.1 * h(1), 190 + 60 * (i % 3) + 50 * h(2)]
-      return [[34 + 46 * h(3), 22 + 58 * h(4) ** 2 + 12 * (i % 3), 30 + 40 * h(5)], [(TEMPLE ? 50 : 86) + loin * Math.cos(angle), -2, (TEMPLE ? 90 : 62) + loin * Math.sin(angle)]]
+      if (i > 33) return [[60 + 20 * h(3), 15 + 6 * h(4), 46 + 20 * h(5)], [i % 2 ? -56 - 9 * h(1) : 156 + 9 * h(1), 1, (i - 34) * 9 - 14]]
+      const [angle, loin] = [0.12 + (i / 34) * 2.9, 190 + 60 * (i % 3) + 50 * h(2)]
+      return [[34 + 46 * h(3), 22 + 58 * h(4) ** 2 + 12 * (i % 3), 30 + 40 * h(5)], [50 + loin * Math.cos(angle), -2, 90 + loin * Math.sin(angle)]]
     }, piton())
-  const rive = VILLAGE || TEMPLE ? pitons() : masses(37, 60, 175, (i, h) =>
+  const rive = VILLAGE ? new THREE.Group() : TEMPLE ? pitons() : masses(37, 60, 175, (i, h) =>
     i === 0 ? [[1.8, 15.6, 6], [64, -0.8, -72.9]] : i < 4 ? [[150, 3.4, 6], [i * 110 - 160, -0.8, -80]] : [[5 + 9 * h(1), 5 + 7 * h(2) + (h(3) > 0.85 ? 7 : 0), 6], [-90 + (i - 4) * 9 + 4 * h(4), -0.8, -78 - 8 * h(5)]])
   // La ville derrière les maisons closes, sur les trois autres côtés, pour que le quartier ne flotte pas dans le vide.
-  const ville = VILLAGE || TEMPLE ? new THREE.Group() : masses(66, 70, 150, (i, h) => {
+  const ville = TEMPLE ? new THREE.Group() : VILLAGE ? masses(90, 90, 330, (i, h) => [[9 + 9 * h(1), 9 + 8 * h(2) + (h(3) > 0.8 ? 9 : 0) + 0.12 * i / 3, 8 + 8 * h(5)], [-32 - 15 * (i % 3) - 5 * h(4), -0.6, -130 + Math.floor(i / 3) * 13 + 4 * h(6)]]) : masses(66, 70, 150, (i, h) => {
     const [cote, k] = [i % 3, Math.floor(i / 3)]
     const [long, loin] = [(cote === 1 ? -14 : 0) + k * (cote === 1 ? 7 : 5.8) + 2 * h(3), 13 + 14 * h(4)]
     const place: Trio = cote === 0 ? [-loin, -0.3, long + 3] : cote === 1 ? [long, -0.3, 116 + loin] : [120 + loin, -0.3, long + 3]

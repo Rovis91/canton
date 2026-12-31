@@ -14,14 +14,14 @@ test('l’adresse dit le niveau, et garde ses autres paramètres', () => {
   expect(niveauDemande(new URLSearchParams('')).numero).toBe(1)
   expect(niveauDemande(new URLSearchParams('niveau=9')).numero).toBe(1)
   expect(niveauDemande(new URLSearchParams(adresseDe(new URLSearchParams('robot=econome'), 2)))).toMatchObject({ numero: 2, decor: 'village' })
-  expect(adresseDe(new URLSearchParams('niveau=2&robot=econome'), 1)).toBe('?robot=econome')
+  expect(adresseDe(new URLSearchParams('niveau=2&robot=econome'), 1)).toBe('?robot=econome&entrer=1')
   expect(NIVEAUX.map((n) => n.decor in DECORS)).toEqual([true, true, true])
 })
 
 test('ce qu’il porte en sortant du quartier est ce qu’il porte au village, soigné', async () => {
   const stockage = tiroir()
   const { village } = DECORS
-  const porte = { ...structuredClone(DE_QUOI_COMMENCER), vie: 12, argent: 731, atouts: ['cuirEpais' as const], vieMax: 150, kitsMur: 4 }
+  const porte = { ...structuredClone(DE_QUOI_COMMENCER), vie: 12, argent: 431, atouts: ['cuirEpais' as const], vieMax: 150, kitsMur: 4 }
   const premiere = await creerPartie({ ...village, difficulte: village.difficultes.B, equipement: porte })
   rangerArrivee(emporter(premiere.etat), stockage)
   premiere.liberer()

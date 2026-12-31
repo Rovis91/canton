@@ -160,4 +160,4 @@ Il faut un compte Freesound gratuit ; CC0 lu sur chaque page le 2026-12-25.
 
 ### Musiques
 
-Aucune dans le jeu : « jamais » (porteur, 2026-12-25). Il apportera lui-même des morceaux s'il en veut. Le gong et la nappe qu'il a aimés servent aux vagues ; le guqin, le pipa et l'erhu sont écartés (historique : `9866357`).
+Aucune en jeu : « jamais » (porteur, 2026-12-25). À l'accueil, il en a voulu une (2026-12-31) : une boucle calculée par `src/son/musique.ts`, sans fichier venu d'ailleurs. Il apportera lui-même des morceaux s'il en veut. Le gong et la nappe qu'il a aimés servent aux vagues ; le guqin, le pipa et l'erhu sont écartés (historique : `9866357`).

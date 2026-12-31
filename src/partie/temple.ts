@@ -180,7 +180,7 @@ export const SANCTUAIRE: Sanctuaire = {
   portes: PORTES,
   // Où les goules de l'étang mettent pied à terre, entre les deux bouts de la margelle.
   berges: [51, 53, 55, 57, 59, 61, 63].map((z) => ({ x: 19, y: COUR, z })),
-  escale: { nom: 'temple', lieu: 'l’embarcadère', bateau: { x: 50, z: 116.6, cap: Math.PI / 2 }, carre: { x: [46.6, 53.4], z: [109.6, 113.4], niveau: 0 }, route: [[-70, 150], [-20, 138], [18, 121], [36, 116.8], [50, 116.6]] },
+  escale: { nom: 'temple', lieu: 'l’embarcadère', bateau: { x: 50, z: 116.6, cap: Math.PI / 2 }, carre: { x: [46.6, 53.4], z: [109.6, 113.4], niveau: 0 }, route: [[-70, 150], [-20, 138], [18, 121], [36, 116.8], [50, 116.6]], retour: [[50, 116.6], [64, 116.9], [82, 121], [120, 138], [170, 150]] },
   hallebarde: { x: 38, z: 58.4, pieds: TERRASSE, haut: 1.2 },
   cloche: { x: 57, z: 59.6 },
   survivants: [

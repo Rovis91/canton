@@ -122,18 +122,14 @@ test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la
   partie.liberer()
 })
 
-test('quartier : des pêcheurs dès la vague 8, après l’échafaudeur, à la place de goules : ni plus d’ennemis, ni plus d’argent', () => {
-  for (const d of Object.values(DECORS.xiguan.difficultes)) {
-    // Au contact, c'est une goule ; seule son allure est à lui.
-    expect({ ...d.ennemis.pecheur, vitesse: 0 }).toEqual({ ...d.ennemis.goule, vitesse: 0 })
-    for (const [rang, vague] of d.vagues.slice(0, 15).entries()) {
-      const compte = (difficulte: Difficulte, type: string) => composerVague(difficulte, rang + 1).ennemis.filter((e) => e.type === type).length
-      const sans = { ...d, vagues: d.vagues.map((v) => ({ ...v, pecheurs: 0 })) }
-      expect(compte(d, 'pecheur') > 0, `vague ${rang + 1}`).toBe(rang >= 7 && rang !== 10)
-      expect(compte(d, 'pecheur') + compte(d, 'goule')).toBe(compte(sans, 'goule'))
-      expect(compte(d, 'pecheur')).toBe(vague.pecheurs)
+test('les pêcheurs sont du village : aucun au quartier (porteur, 2026-12-31)', () => {
+  const combien = (d: Difficulte) => d.vagues.reduce((somme, _, rang) => somme + composerVague(d, rang + 1).ennemis.filter((e) => e.type === 'pecheur').length, 0)
+  for (const { difficultes, attendus } of [{ difficultes: DECORS.xiguan.difficultes, attendus: false }, { difficultes: DECORS.village.difficultes, attendus: true }])
+    for (const d of Object.values(difficultes)) {
+      // Au contact, c'est une goule ; seule son allure est à lui.
+      expect({ ...d.ennemis.pecheur, vitesse: 0 }).toEqual({ ...d.ennemis.goule, vitesse: 0 })
+      expect(combien(d) > 0).toBe(attendus)
     }
-  }
   // Pris, on est rattrapé par tout ce qui marche, et s'accroupir n'y change rien ; jamais immobile.
   expect(FILET.allure).toBeLessThan(Math.min(DEPLACEMENT.accroupi, ...Object.values(TYPES).map((t) => t.vitesse)))
   expect(FILET.allure).toBeGreaterThan(1)

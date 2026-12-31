@@ -18,7 +18,7 @@ import type { Membre } from './membres.ts'
 import { DERNIERS, TYPES, barrer, creerEnnemis, hauteurDe, type Barricade, type Depart, type EtatEnnemi, type TypeEnnemi } from './ennemis.ts'
 import { GRAPPIN, creerGrappin, type EtatGrappin } from './grappin.ts'
 import { FILET, creerFilets, type EtatFilet } from './filet.ts'
-import { ACCALMIE, NAGE, creerLagune, type EtatLagune, type EvenementLagune } from './lagune.ts'
+import { ACCALMIE, NAGE, RATION, creerLagune, type EtatLagune, type EvenementLagune } from './lagune.ts'
 import { MAX_ENNEMIS, creerNavigation, type Point } from './navigation.ts'
 import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from './ouvertures.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
@@ -601,6 +601,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   if (options.equipement) {
     const { portees: _, enMain: __, ...reste } = structuredClone(options.equipement)
     Object.assign(etat, reste)
+    if (decor.lagune) etat.argent = Math.min(etat.argent, RATION.argent)
     journal.score = etat.score
   }
   function gagner(montant: number) {
@@ -744,7 +745,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   etat.sanctuaire = sanctuaire?.etat ?? null
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(CALME.duree), finie: sanctuaire.finie, entrer: sanctuaire.entrer, seul: true } : undefined)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(CALME.duree), finie: sanctuaire.finie, entrer: sanctuaire.entrer } : undefined)
   if (options.sortie && decor.blindee) resteDeVictoire = enPas(1)
   const porte = decor.blindee ? physique.ajouter(decor.blindee.volume, 'mur') : null
   if (porte !== null) {
@@ -839,6 +840,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)
       if (touche) atteindre(touche, origine, direction, 'tourelle')
     },
+    decor.lagune ? (nom) => void (construction.abimer(nom, RATION.usure) && tomber(nom, 'tourelle')) : undefined,
   )
 
   const PAS_DE_MECHE = enPas(difficulte.bidon.meche)
@@ -1134,7 +1136,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (sonne) sonner(sonne.volume)
       }
       // Dans l'eau, il nage : ni tir, ni pose, ni lancer.
-      const nage = !!etat.lagune?.dansLEau
+      const nage = !!etat.lagune?.dansLEau || (etat.lagune?.hisse ?? null) !== null
       if (nage) apercu = null
       const prises = corpsACorps.occupe() || enGeste || nage
       const tir = gachette && !prises && !apercu
@@ -1216,12 +1218,15 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         if (avant > 0 && !baisse) elan = elan ? Math.min(p.elan, allure * p.rebond) : allure
       }
       vy -= p.gravite * PAS
-      if (lagune?.echelle(voulueX, voulueZ)) vy = NAGE.montee
+      const hisse = lagune?.hisser(voulueX, voulueZ) ?? null
       const { x: x0, z: z0 } = etat.joueur
       // Les ennemis barrent le passage, par cette règle et sans corps physique : là où ils étaient à la fin du pas précédent.
       // La règle vaut pour le déplacement réel, celui que la physique rendrait ; le vertical passe toujours.
       const [dx, dz] = barrer(vx * PAS, vz * PAS, etat.joueur, etat.ennemis, (x, z) => physique.prevoirJoueur(x, vy * PAS, z))
-      physique.deplacerJoueur(dx, vy * PAS, dz)
+      if (hisse) {
+        physique.placerJoueur(hisse[0], hisse[2], hisse[1])
+        vx = vy = vz = 0
+      } else physique.deplacerJoueur(dx, vy * PAS, dz)
       lireJoueur()
       bloque = {
         x: Math.abs(etat.joueur.x - x0) < Math.abs(vx * PAS) / 2,
@@ -1328,6 +1333,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
+      if (lagune && etat.apercu?.sorte === 'tourelle' && etat.apercu.deplace === undefined && etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0).length >= RATION.tourelles) etat.apercu.refus = 'deux'
       if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (seDresse(etat.apercu.sorte) ? (lagune?.refuser(etat.apercu.volume, etat.apercu.deplace) ?? sanctuaire?.refuser(etat.apercu.volume)) : null) ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu

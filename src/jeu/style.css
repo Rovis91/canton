@@ -171,6 +171,7 @@ small {
 #reperes i { display: grid; place-items: center; width: 4.4vh; height: 4.4vh; background: #a8391a; border: 2px solid #f0e6ca; font: 2.8vh "Canton chinois", serif; rotate: 45deg; }
 #reperes i > * { rotate: -45deg; font-style: normal; }
 #reperes .compagnon i { background: #d2691e; }
+#reperes .ennemi i { background: #16191a; }
 #reperes span { margin-top: 1vh; }
 
 /* L'œil dans la lunette du fusil de précision : le tube tout autour, ses fils et leurs repères. */

@@ -97,6 +97,7 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   const bouillon = plan(BULLES, 1)
   bouillon.plan.scale.set(4.6, 1, 4.6)
   const marque = plan(MARQUE, 2)
+  const chutes = Array.from({ length: 4 }, () => plan(MARQUE, 2))
   const crabe = creerCrabe(exemplaire, scene)
   const matiereEcume = creerEcume()
   const ecume = Array.from({ length: 4 }, () => {
@@ -126,12 +127,10 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       const gicle = temps - derniereGiclee > 0.09
       if (gicle) derniereGiclee = temps
       const b = etat.bateau
-      bateau.visible = b.etape !== 'absent'
       bateau.position.set(b.x, eau + 0.05 * Math.sin(1.4 * temps), b.z)
       bateau.rotation.set(0.018 * Math.sin(1.1 * temps), b.cap, 0.03 * Math.sin(1.5 * temps + 1))
       const file = b.etape === 'arrive' || b.etape === 'part'
-      const recule = b.etape === 'part' ? Math.PI : 0
-      poser(sillage, b.x - 5 * Math.sin(b.cap + recule), eau + 0.02, b.z - 5 * Math.cos(b.cap + recule), b.cap + recule, file ? 0.8 : 0)
+      poser(sillage, b.x - 5 * Math.sin(b.cap), eau + 0.02, b.z - 5 * Math.cos(b.cap), b.cap, file ? 0.8 : 0)
 
       for (const pont of ponts) {
         const tombee = etat.brisees.includes(pont.nom)
@@ -195,10 +194,17 @@ export async function creerLagune(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       for (const [i, boule] of ecume.entries()) {
         const j = etat.jets[i]
         boule.visible = !!j
+        const chute = chutes[i]!
+        chute.plan.visible = false
         if (!j) continue
+        // Un crachat lancé haut, qui grossit en retombant et laisse de l'écume derrière lui : on le voit partir et l'on voit où il va.
         boule.position.set(...j.de).lerp(new THREE.Vector3(...j.vers), j.part)
-        boule.scale.setScalar(0.85 + 0.25 * Math.sin(40 * temps))
-        if (gicle) eclabousser(boule.position.toArray(), 0.2)
+        boule.position.y += 4 * j.part * (1 - j.part) * Math.min(4.5, 0.18 * Math.hypot(j.vers[0] - j.de[0], j.vers[2] - j.de[2]))
+        // Le cercle reste où elle va tomber, jusqu'à ce qu'elle y soit.
+        chute.plan.scale.set(CRABE.coups.ecume.rayon, 1, CRABE.coups.ecume.rayon)
+        poser(chute, j.vers[0], j.vers[1] - 0.85, j.vers[2], 0, 1)
+        boule.scale.setScalar(1.7 + 0.35 * Math.sin(40 * temps))
+        eclabousser(boule.position.toArray(), gicle ? 0.6 : 0.2)
       }
     },
   }

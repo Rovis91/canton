@@ -38,7 +38,7 @@ try {
   await entree()
   await jusqua('canton.etat.pas > 5', 'le second niveau commence')
   assert.ok(Number(await dire(`getComputedStyle(document.querySelector('#noir')).opacity`)) > 0.2, 'on sort du tunnel sans fondu')
-  assert.deepEqual(await dire(`[canton.etat.argent, canton.etat.kitsMine, canton.etat.vie > 90]`), [1234, 3, true], 'l’équipement n’a pas suivi')
+  assert.deepEqual(await dire(`[canton.etat.argent, canton.etat.kitsMine, canton.etat.vie > 90]`), [500, 3, true], "l’équipement n’a pas suivi, ou l’argent dépasse ce qu’on emporte")
   await jusqua('canton.etat.lagune.compagnon.etape === "encercle" && canton.etat.pas > 200', 'le compagnon est encerclé')
   await photo('village')
 

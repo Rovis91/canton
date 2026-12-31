@@ -8,7 +8,7 @@ import { XIGUAN } from './xiguan.ts'
 
 // Les prix, les gains, la vie et les dégâts sont ceux de l'arène ; les vagues sont celles du quartier, refaites d'après la partie du
 // porteur du 2026-12-27 (il tombait avant la dixième ; « la quantité d'ennemis double à toutes les vagues »), puis pour les zones (#113) :
-// - deux ou trois goules à la première, sans arme à feu ; une brute et un ou deux échafaudeurs dès la 3 ; des sprinteuses dès la 4, un chien dès la 5, des pêcheurs au filet dès la 8 ;
+// - deux ou trois goules à la première, sans arme à feu ; une brute et un ou deux échafaudeurs dès la 3 ; des sprinteuses dès la 4, un chien dès la 5 ; les pêcheurs au filet sont du village (porteur, #121) ;
 // - six ennemis de plus au plus d'une vague à la suivante jusqu'à la dixième ; dès la 4, jamais moitié plus de points de vie d'une vague à la suivante ;
 // - quinze vagues, puis une seizième, le boss seul face au joueur (porteur, #122) : lui mort, la partie est gagnée.
 type Troupe = [goules: number, brutes: number, cadence: number]
@@ -31,8 +31,6 @@ const VAGUES: Record<NomDifficulte, Troupe[]> = {
 const partDesSprinteuses = (numero: number) => (numero < 4 ? 0 : numero === 11 ? 0.6 : 0.15)
 /** Celle des échafaudeurs : un ou deux dès la vague 3 (porteur, #113) ; aucun à la nuée des sprinteuses. */
 const partDesEchafaudeurs = (numero: number) => (numero < 3 || numero === 11 ? 0 : 0.12)
-/** Celle des pêcheurs au filet : rares, et après l'échafaudeur (#88) ; aucun à la nuée des sprinteuses, qu'on sème en courant. */
-const partDesPecheurs = (numero: number) => (numero < 8 || numero === 11 ? 0 : 0.06)
 /** Les chiens (#111) : un par vague dès la cinquième, deux dès la dixième ; aucun à la nuée des sprinteuses. */
 const chiensDeLaVague = (numero: number) => (numero < 5 || numero === 11 ? 0 : numero < 10 ? 1 : 2)
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
@@ -43,7 +41,6 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
     goules, brutes, cadence,
     sprinteuses: Math.round(goules * partDesSprinteuses(rang + 1)),
     echafaudeurs: Math.round(goules * partDesEchafaudeurs(rang + 1)),
-    pecheurs: Math.round(goules * partDesPecheurs(rang + 1)),
     chiens: chiensDeLaVague(rang + 1),
   })), { goules: 0, brutes: 0, cadence: 1, boss: true }],
   derniere: VAGUES[nom].length + 1,
@@ -52,24 +49,24 @@ const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
 })
 
 /**
- * Le village flottant (#121) : douze assauts, le joueur y arrive armé. Chacun a son visage : l'eau au deuxième, les chiens au quatrième, une nuée au sixième,
- * des brutes au huitième ; le crabe vient au dernier, avec quelques goules pour qu'on ne le regarde pas tranquille. Compté pour la difficulté normale.
+ * Le village flottant (#121) : douze assauts, et le joueur y arrive armé : le premier vaut la dixième vague du quartier (porteur, 2026-12-31). Chacun a son visage : l'eau au
+ * deuxième, les chiens au quatrième, une nuée au sixième, des brutes au huitième ; le crabe vient au dernier, avec quelques goules pour qu'on ne le regarde pas tranquille. Compté pour la difficulté normale.
  */
 const ASSAUTS: Partial<Vague>[] = [
-  { goules: 14, cadence: 1.4 },
-  { goules: 18, aquatiques: 5, cadence: 1.3 },
-  { goules: 26, brutes: 2, echafaudeurs: 4, cadence: 1.2 },
-  { goules: 32, aquatiques: 7, chiens: 2, cadence: 1.1 },
-  { goules: 38, brutes: 4, pecheurs: 3, cadence: 1 },
-  { goules: 66, sprinteuses: 34, cadence: 0.65 },
-  { goules: 44, aquatiques: 20, brutes: 3, cadence: 0.9 },
-  { goules: 38, brutes: 14, pecheurs: 3, cadence: 0.95 },
-  { goules: 60, sprinteuses: 10, echafaudeurs: 10, chiens: 3, cadence: 0.7 },
-  { goules: 62, aquatiques: 26, sprinteuses: 10, chiens: 2, cadence: 0.65 },
-  { goules: 82, brutes: 16, aquatiques: 14, pecheurs: 4, sprinteuses: 14, chiens: 3, cadence: 0.55 },
-  { goules: 14, aquatiques: 5, cadence: 7, crabe: true },
+  { goules: 42, brutes: 7, sprinteuses: 9, echafaudeurs: 4, aquatiques: 10, chiens: 2, cadence: 0.45 },
+  { goules: 46, brutes: 3, sprinteuses: 10, aquatiques: 20, cadence: 0.45 },
+  { goules: 50, brutes: 9, sprinteuses: 6, echafaudeurs: 8, aquatiques: 12, cadence: 0.45 },
+  { goules: 54, brutes: 3, aquatiques: 18, chiens: 6, cadence: 0.45 },
+  { goules: 58, brutes: 10, pecheurs: 4, aquatiques: 14, cadence: 0.45 },
+  { goules: 86, sprinteuses: 44, aquatiques: 14, cadence: 0.42 },
+  { goules: 66, brutes: 6, aquatiques: 36, pecheurs: 3, cadence: 0.5 },
+  { goules: 58, brutes: 18, pecheurs: 4, aquatiques: 12, cadence: 0.6 },
+  { goules: 86, brutes: 4, sprinteuses: 16, echafaudeurs: 14, aquatiques: 20, chiens: 4, cadence: 0.45 },
+  { goules: 94, brutes: 6, sprinteuses: 14, aquatiques: 42, chiens: 4, cadence: 0.42 },
+  { goules: 114, brutes: 20, sprinteuses: 18, aquatiques: 30, pecheurs: 5, chiens: 4, cadence: 0.38 },
+  { goules: 18, aquatiques: 9, cadence: 5, crabe: true },
 ]
-const PLUS: Record<NomDifficulte, [nombre: number, cadence: number]> = { A: [0.7, 1.35], B: [1, 1], C: [1.25, 0.85] }
+const PLUS: Record<NomDifficulte, [nombre: number, cadence: number]> = { A: [0.85, 1.2], B: [1, 1], C: [1.25, 0.85] }
 const assautsDe = (assauts: Partial<Vague>[], nom: NomDifficulte): Difficulte => ({
   ...vaguesDuQuartier(nom),
   vagues: assauts.map(({ cadence, crabe, cotes, palanquins, dragon, ...troupe }) => ({ goules: 0, brutes: 0, ...Object.fromEntries(Object.entries(troupe).map(([type, n]) => [type, Math.round((n as number) * PLUS[nom][0])])), ...(crabe && { crabe }), ...(cotes && { cotes }), ...(palanquins && { palanquins }), ...(dragon && { dragon }), cadence: cadence! * PLUS[nom][1] })),

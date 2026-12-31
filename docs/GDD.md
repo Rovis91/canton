@@ -61,14 +61,16 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 
 ### Niveau 2
 
-- **La pression ne s'arrête jamais tout à fait.** Les assauts montent, éclatent et retombent d'eux-mêmes.
+- **Le bout de la ville.** On y arrive à pied par le quai : d'un côté Canton, de l'autre l'eau. Les ennemis du quartier viennent des ruelles du quai ; les autres nagent et grimpent par n'importe quel bord, surtout dans le dos.
+- **La pression ne s'arrête jamais tout à fait.** Les assauts montent, éclatent et retombent d'eux-mêmes. Le premier vaut la dixième vague du quartier.
+- **On garde ses armes, pas sa fortune** : l'argent emporté est plafonné, deux tourelles au plus tiennent debout, et elles s'usent en tirant.
 - **Le bateau ravitailleur** accoste à chaque accalmie, jamais deux fois de suite au même endroit, sa cloche l'annonce ; on y achète et on reçoit aussitôt. Chaque ponton ne porte qu'un certain poids de constructions. Rester retranché ne paie pas.
-- **L'eau** ralentit, use la vie et empêche de tirer ; des échelles en sortent partout.
-- **Le compagnon.** On le trouve encerclé ; secouru, il suit et tire un peu. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, les siens offrent une arme unique, gardée pour les parties suivantes. Mort, rien.
+- **L'eau** ralentit, use vite la vie et empêche de tirer ; on se hisse sur n'importe quel bord.
+- **Le compagnon.** On le trouve encerclé ; secouru, il se bat à sa façon, tire un peu, et explique d'où viennent les ennemis, le bateau et le crabe. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, les siens offrent une arme unique, gardée pour les parties suivantes. Mort, rien.
 - **Les veilleurs** tirent de loin, depuis leurs bateaux : un coup de main, jamais assez pour gagner à la place du joueur.
 - **Boss, le crabe ficelé** : il faut couper ses ficelles, dont chacune libère une pince, puis viser son ventre. Il brise des pontons, jamais le dernier chemin.
 
-**Hors périmètre** : multijoueur, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond, lampe torche, réparation. Les autres cartes et modes sont dans `IDEES.md`.
+**Hors périmètre** : multijoueur, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond en jeu, lampe torche, réparation. Les autres cartes et modes sont dans `IDEES.md`.
 
 ## 5. Technique
 

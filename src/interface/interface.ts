@@ -4,13 +4,14 @@
 import { MATERIAUX } from '../partie/decor.ts'
 import { TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
-import { COMPAGNON } from '../partie/lagune.ts'
+import { COMPAGNON, CRABE } from '../partie/lagune.ts'
+import { PAROLES, REPLIQUES, dureeDe, traduire, type Replique } from '../jeu/paroles.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
 import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PETARDS, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
-import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PAROLES, REPLIQUES, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
+import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
 const images = import.meta.glob<string>('./images/*.avif', { eager: true, query: '?url', import: 'default' })
 const url = (nom: string) => images[`./images/${nom}.avif`]!
@@ -21,13 +22,17 @@ export interface Reglages {
   difficulte: string
   legere: boolean
 }
+type NiveauAffiche = Readonly<{ numero: 1 | 2 | 3; titre: string; chinois: string; phrase: string; vague: string }>
 /** Ce que le jeu prête à l'interface. */
 export interface Prise {
   /** Les réglages en cours, relus à chaque affichage. */
   reglages: Readonly<Reglages>
   /** Le niveau de cette page, et ce qui en ouvre un autre. */
-  niveau: Readonly<{ numero: 1 | 2 | 3; titre: string; chinois: string; phrase: string; vague: string }>
+  niveau: NiveauAffiche
+  niveaux: readonly NiveauAffiche[]
   changerDeNiveau(numero: 1 | 2 | 3): void
+  /** « Jouer » pour la première fois : le niveau de cette page commence à se charger. */
+  charger(): void
   difficultes: Record<string, { nom: string; derniere?: number; vagues?: readonly { boss?: boolean }[] }>
   regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]): void
   /** « Jouer », « Reprendre » ou « Rejouer », dans le geste du joueur : la souris peut être capturée. */
@@ -55,7 +60,8 @@ export interface Bilan {
   /** Le meilleur score d'avant cette partie, à cette difficulté ; null : la partie ne compte pas. */
   record: number | null
 }
-export type Racine = 'accueil' | 'pause' | 'fin'
+/** `chargement` : le niveau choisi se prépare ; prêt, un clic le commence. */
+export type Racine = 'accueil' | 'chargement' | 'pause' | 'fin'
 export type Ecran = Racine | 'reglages' | 'touches'
 export type Bruit = 'survol' | 'choix' | 'cran' | 'retour' | 'refus'
 
@@ -105,7 +111,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <p class="phrase parole" role="status"></p>
       <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
-    <div class="ouverture" role="status" hidden><p></p>${zh('你被選為敲鑼人')}<small>Clic ou Espace : passer</small></div>
+    <div class="ouverture" role="status" hidden><p></p><small>Clic ou Espace : passer</small></div>
     <main class="scene" hidden></main>`
   const $ = <T extends Element = HTMLElement>(s: string) => racineDOM.querySelector<T>(s)!
   const scene = $('.scene')
@@ -128,7 +134,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   let ecran: Ecran | null = null
   let ouvertA = 0
   let bilan: Bilan = { victoire: false, vague: 0, secondes: 0, tues: 0, score: 0, emporte: '', record: null }
-  let pret = { oui: false, texte: 'Chargement…' }
+  /** `dort` : rien ne se charge encore, le niveau n'est pas choisi. */
+  let pret = { oui: false, texte: 'Chargement…', dort: true }
 
   const img = (nom: string, x: number, y: number, h: number) => `<img class="p" alt="" src="${url(nom)}" style="left:${x}px;top:${y}px;height:${h}px">`
   const lieu = (nom: string, style = '') => `<div class="p lieu" style="background-image:url(${url(nom)});${style}"></div>`
@@ -150,9 +157,15 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
 
   const fins = { 1: ['Tu as tenu.', 'Le quartier s’est tu.'], 2: ['Tu es parti. À suivre…', 'Le village s’est tu.'], 3: ['Le jour se lève. Tu les as ramenés.', 'Le temple s’est tu.'] } as const
+  const FONDS = { 1: 'planche-accueil', 2: 'planche-village', 3: 'planche-temple' } as const
+  /** Le niveau que l'accueil montre : il ne se charge qu'à « Jouer ». */
+  let choisi = prise.niveau.numero
+  const niveauChoisi = () => prise.niveaux.find((n) => n.numero === choisi)!
   const DESSINS: Record<Ecran, () => string> = {
-    accueil: () => `<img class="p planche" alt="" src="${url('planche-accueil')}"><div class="p cote milieu"><div class="p encre use titre">${zh('廣州')}<b>CANTON</b></div>
-      <h1 class="p use" style="${boite(1300, 300, 540, 110)}">${prise.niveau.phrase}</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
+    chargement: () => `<img class="p planche" alt="" src="${url(FONDS[prise.niveau.numero])}"><div class="p cote milieu"><div class="p encre use titre">${zh(prise.niveau.chinois)}<b>${prise.niveau.titre}</b></div>
+      <h1 class="p use" style="${boite(1300, 340, 540, 110)}">${prise.niveau.phrase}</h1><div class="p attente" style="${boite(1300, 500, 540, 14)}"></div>${menuVide(1290, 560, 560)}<div class="p cachet">${SCEAU}</div></div>`,
+    accueil: () => `<img class="p planche" alt="" src="${url(FONDS[choisi])}"><div class="p cote milieu"><div class="p encre use titre">${zh('廣州')}<b>CANTON</b></div>
+      <h1 class="p use" style="${boite(1300, 300, 540, 110)}">${niveauChoisi().phrase}</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
     pause: () => composer(`${lieu('lieu-grue', 'height:100%;opacity:.8')}`, img('gravure-sonneur-dos', 80, 110, 1180), enseigne('暫停', 'PAUSE') + panneau(1062, 260, 640, 560, 0.7, menuVide(66, 76, 508))),
     fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, bilan.victoire ? `${tombee('gravure-brute', 1060, 640, 640)}${tombee('gravure-goule-traine', 420, 700, 520)}${img('gravure-sonneur', -60, 60, 1330)}` : `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
       enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${fins[prise.niveau.numero][bilan.victoire ? 0 : 1]}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>${prise.niveau.vague} ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span>${bilan.emporte ? `<span class="main">${bilan.emporte}</span>` : ''}</p>${menuVide(66, bilan.emporte ? 392 : 372, 508)}`)),
@@ -176,23 +189,38 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     prise.bruit?.(pret.oui ? 'choix' : 'refus')
     if (pret.oui) agir()
   }
+  /** L'autre niveau n'a rien à attendre de celui-ci. */
+  const ailleurs = () => ecran === 'accueil' && choisi !== prise.niveau.numero
+  const partir = () => {
+    prise.bruit?.('choix')
+    if (ailleurs()) prise.changerDeNiveau(choisi)
+    else prise.charger()
+  }
+  const jouable = () => pret.oui || (ecran === 'accueil' && pret.dort) || ailleurs()
   const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
-  const NOMBRES = { 1: ['Niveau 1', '第一'], 2: ['Niveau 2', '第二'], 3: ['Niveau 3', '第三'] } as const
-  const autresNiveaux = (): Choix[] => ([1, 2, 3] as const).filter((n) => n !== prise.niveau.numero).map((n) => ({ texte: NOMBRES[n][0], chinois: NOMBRES[n][1], va: quandPret(() => prise.changerDeNiveau(n)) }))
   const CHOIX: Record<Ecran, () => Choix[]> = {
+    chargement: () => [jouer('Commencer', '開始')],
     accueil: () => [
-      jouer('Jouer', '開始'),
+      { texte: 'Jouer', chinois: '開始', va: () => (ailleurs() || pret.dort ? partir() : quandPret(prise.jouer)()) },
+      {
+        texte: 'Niveau',
+        chinois: '',
+        regle: regle(() => `<em>${niveauChoisi().titre}</em>`, () => {
+          choisi = choisi === 1 ? 2 : 1
+          scene.querySelector<HTMLImageElement>('.planche')!.src = url(FONDS[choisi])
+          scene.querySelector('h1')!.textContent = niveauChoisi().phrase
+        }, true),
+      },
       {
         texte: 'Difficulté',
         chinois: '難度',
         regle: regle(() => `<em>${difficultes[reglages.difficulte]!.nom}</em>`, (sens) => {
           const noms = Object.keys(difficultes)
           const nom = noms[(noms.indexOf(reglages.difficulte) + sens + noms.length) % noms.length]!
-          if (pret.oui) prise.regler('difficulte', nom)
+          if (pret.oui || pret.dort) prise.regler('difficulte', nom)
         }, true),
       },
-      ...autresNiveaux(),
       ...reglagesEtTouches,
     ],
     pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
@@ -213,8 +241,9 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     choix.forEach(({ regle, chinois, texte }, i) => {
       if (regle) boutons[i]!.querySelector('.val')!.innerHTML = `<u data-sens="-1">‹</u>${regle.montrer()}<u data-sens="1">›</u>`
       if (i || ecran !== racine) return
-      boutons[0]!.setAttribute('aria-disabled', String(!pret.oui))
-      boutons[0]!.querySelector('b')!.innerHTML = pret.oui ? texte + zh(chinois) : pret.texte
+      boutons[0]!.setAttribute('aria-disabled', String(!jouable()))
+      boutons[0]!.querySelector('b')!.innerHTML = jouable() ? texte + zh(chinois) : pret.texte
+      scene.querySelector('.attente')?.classList.toggle('finie', pret.oui)
     })
   }
   /** Une valeur bouge ; au bout de sa jauge, rien n'a changé, rien ne s'entend. */
@@ -488,12 +517,19 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
 
   // ---- Le village flottant ----
-  let parole = { texte: '', fin: 0 }
+  let parole: { dite: Replique; depuis: number } | null = null
   /** Ce qu'il y a à faire, quand rien d'autre ne s'écrit. */
-  function auVillage({ lagune, moment, vague, victoire, sortie }: Etat) {
+  function auVillage({ lagune, moment, vague, victoire, sortie, joueur }: Etat) {
     if (victoire) return sortie ? 'Le bateau t’attend au chantier : embarque !' : 'Tu as tenu. Un bateau vient te chercher.'
-    if (lagune!.dansLEau) return 'L’eau est glacée : remonte par une échelle orange'
+    if (lagune!.dansLEau) return 'L’eau est glacée : nage vers un bord, tu t’y hisseras'
     if (lagune!.compagnon.etape === 'encercle') return 'Sauve l’homme encerclé'
+    const { crabe, jets } = lagune!
+    if (crabe && crabe.etape !== 'mort') {
+      const cible = [...(crabe.coup && crabe.coup.sorte !== 'balayage' ? [[crabe.coup.x, crabe.coup.z, CRABE.coups[crabe.coup.sorte].rayon]] : []), ...jets.map((j) => [j.vers[0], j.vers[2], CRABE.coups.ecume.rayon])]
+      if (cible.some(([x, z, rayon]) => Math.hypot(x! - joueur.x, z! - joueur.z) < rayon! + 0.4)) return 'Il te vise : sors du cercle orange !'
+      const cordes = crabe.ficelles.filter((f) => f > 0).length
+      return cordes ? `Coupe ses cordes en tirant dessus : encore ${cordes}` : 'Son ventre est nu : tire dedans !'
+    }
     return moment === 'intermede' && vague === 0 ? 'Prépare-toi : le premier assaut arrive' : ''
   }
   /** Au temple : ce qu'il y a à faire, quand rien d'autre ne s'écrit. */
@@ -532,9 +568,13 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     })
   }
   const jauge10 = (part: number) => `${Math.round(Math.max(0, part) * 100)}%`
+  function dessinerParole(pas: number) {
+    // Une partie neuve recompte ses pas : la phrase d'avant se tait.
+    const secondes = parole ? (pas - parole.depuis) / 60 : -1
+    phrase('parole', secondes >= 0 && secondes < dureeDe(parole!.dite) ? traduire(parole!.dite, secondes) : '')
+  }
   function dessinerLagune({ lagune, pas }: Etat) {
-    if (!lagune) return
-    phrase('parole', pas < parole.fin && pas >= parole.fin - 60 * 4 ? parole.texte : '')
+    dessinerParole(pas)
     const c = lagune?.compagnon
     siChange('compagnon', c ? `${c.etape} ${jauge10(c.vie)} ${Math.ceil(c.reste)} ${jauge10(c.geste)}` : '', () => {
       const bloc = $('.compagnon')
@@ -568,7 +608,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       ouvrir(nom)
     },
     pret(oui, texte = 'Chargement…') {
-      pret = { oui, texte }
+      pret = { oui, texte, dort: false }
       if (ecran !== null) rafraichir()
     },
     ouverture(texte, descente) {
@@ -592,7 +632,6 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       dessinerJeu(etat)
       const { moment, vague, panier, liste } = etat
       dessinerLagune(etat)
-      if (etat.sanctuaire) phrase('parole', etat.pas < parole.fin ? parole.texte : '')
       dessinerTemple(etat)
       const { lagune, sanctuaire } = etat
       const repos = lagune ? auVillage(etat) : sanctuaire ? auTemple(etat) : moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
@@ -607,8 +646,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       }
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
       if (evenement.type === 'achat' && evenement.point !== 'panier' && commande) commande.avis = `${NOMS[evenement.article]} : c’est fait, tu l’as sur toi`
-      if (evenement.type === 'parole') parole = { texte: `— ${PAROLES[evenement.phrase]}`, fin: pas + 60 * 3.5 }
-      if (evenement.type === 'replique') parole = { texte: `— ${REPLIQUES[evenement.phrase]}`, fin: pas + 60 * 4.5 }
+      if (evenement.type === 'parole') parole = { dite: PAROLES[evenement.phrase], depuis: pas }
+      if (evenement.type === 'replique') parole = { dite: REPLIQUES[evenement.phrase], depuis: pas }
       // Payée, elle part : le papier se referme.
       if (evenement.type === 'commande') fermerCommande()
     },

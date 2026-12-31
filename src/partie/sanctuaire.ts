@@ -297,12 +297,15 @@ export function creerSanctuaire(jeu: Jeu) {
   }
 
   // --- Le bateau ---
-  const { route, bateau: quai, nom: escale, carre } = lieu.escale
+  const { bateau: quai, nom: escale, carre } = lieu.escale
   const coque = physique.ajouter({ centre: [quai.x, BATEAU.taille[1] / 2 - 1, quai.z], taille: BATEAU.taille, lacet: quai.cap - Math.PI / 2 }, true)
-  const longueurs = route.slice(1).map(([x, z], i) => Math.hypot(x - route[i]![0], z - route[i]![1]))
-  const total = longueurs.reduce((a, b) => a + b, 0)
+  const tracer = (route: [number, number][]) => {
+    const longueurs = route.slice(1).map(([x, z], i) => Math.hypot(x - route[i]![0], z - route[i]![1]))
+    return { route, longueurs, total: longueurs.reduce((a, b) => a + b, 0) }
+  }
+  const [aller, retour] = [tracer(lieu.escale.route), tracer(lieu.escale.retour)]
   let abscisse = 0
-  function surSaRoute(d: number) {
+  function surSaRoute({ route, longueurs }: typeof aller, d: number) {
     for (const [i, l] of longueurs.entries()) {
       const [[x, z], [a, b]] = [route[i]!, route[i + 1]!]
       if (d <= l) return { x: x + ((a - x) * d) / l, z: z + ((b - z) * d) / l, cap: Math.atan2(a - x, b - z) }
@@ -312,7 +315,7 @@ export function creerSanctuaire(jeu: Jeu) {
   }
   function appeler() {
     abscisse = 0
-    Object.assign(s.bateau, { etape: 'arrive', ...surSaRoute(0) })
+    Object.assign(s.bateau, { etape: 'arrive', ...surSaRoute(aller, 0) })
     dire({ type: 'bateau', etape: 'cloche', escale })
   }
   function naviguer() {
@@ -323,15 +326,17 @@ export function creerSanctuaire(jeu: Jeu) {
       if (etat.moment !== 'vague' || s.survivants.some((v) => v.etape === 'part')) return
       s.places = 0
       physique.barricade(coque, false)
-      b.etape = 'part'
+      ;[b.etape, abscisse] = ['part', 0]
       return dire({ type: 'bateau', etape: 'part', escale })
     }
     const arrive = b.etape === 'arrive'
-    abscisse += (arrive ? 1 : -1) * BATEAU.allure * PAS * Math.max(0.22, Math.min(1, (total - abscisse + 1) / 16))
-    const la = surSaRoute(Math.max(0, abscisse))
-    // Il repart l'avant devant : il a viré à quai.
-    Object.assign(b, { x: la.x, z: la.z, cap: versCap(b.cap, arrive ? la.cap : la.cap + Math.PI, 1.6 * PAS) })
-    if (!arrive && abscisse <= 0) b.etape = 'absent'
+    const trajet = arrive ? aller : retour
+    const { total } = trajet
+    // Toujours l'avant devant ; il s'approche et repart doucement.
+    abscisse = Math.min(total, abscisse + BATEAU.allure * PAS * Math.max(0.22, Math.min(1, (arrive ? total - abscisse + 1 : abscisse + 3) / 16)))
+    const la = surSaRoute(trajet, abscisse)
+    Object.assign(b, { x: la.x, z: la.z, cap: versCap(b.cap, la.cap, 1.6 * PAS) })
+    if (!arrive && abscisse >= total) b.etape = 'absent'
     if (!arrive || total - abscisse > 0.3) return
     Object.assign(b, { ...quai, etape: 'amarre' })
     physique.barricade(coque, true)
@@ -368,7 +373,7 @@ export function creerSanctuaire(jeu: Jeu) {
       const libres = lieu.berges.filter((b) => plan(b, etat.joueur) > 7 && etat.ennemis.every((e) => plan(e, b) > 1))
       const berge = libres[Math.floor(hasard() * libres.length)]
       if (berge) {
-        const id = ennemis.surgir(type, { x: berge.x, z: berge.z, pieds: berge.y }, vie)
+        const id = ennemis.surgir(type, { x: berge.x, z: berge.z, pieds: berge.y }, vie, { x: berge.x - 1.3, z: berge.z })
         etat.evenements.push({ type: 'surgit', ennemi: id, point: [berge.x, berge.y, berge.z] })
         return compter()
       }

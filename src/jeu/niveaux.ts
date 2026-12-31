@@ -25,11 +25,14 @@ export const NIVEAUX: readonly [Niveau, Niveau, Niveau] = [
   { numero: 3, decor: 'temple', titre: 'Le temple', chinois: '第三', phrase: 'La rive est à elles. Des gens tiennent encore là-haut.', vague: 'Assaut', vueDuDepart: { lacet: 0, tangage: 0.12 } },
 ]
 export const niveauDemande = (adresse: URLSearchParams): Niveau => NIVEAUX[adresse.get('niveau') === '3' ? 2 : adresse.get('niveau') === '2' ? 1 : 0]
-/** L'adresse de ce niveau, les autres paramètres gardés. */
+/** On vient de choisir ce niveau : sa page montre qu'il se charge, sans repasser par l'accueil. */
+export const ENTRER = 'entrer'
+/** L'adresse où ce niveau commence, les autres paramètres gardés. */
 export function adresseDe(adresse: URLSearchParams, numero: Niveau['numero']) {
   const p = new URLSearchParams(adresse)
   if (numero === 1) p.delete('niveau')
   else p.set('niveau', String(numero))
+  p.set(ENTRER, '1')
   return `?${p}`
 }
 

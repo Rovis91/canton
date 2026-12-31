@@ -16,7 +16,7 @@ export const PREMIERS = 3
 export const ENFERMES = 5
 const PATIENCE = enPas(3)
 
-/** Le rythme du village flottant (lagune.ts) : ce que dure son calme, quand il peut commencer, et par où entre un ennemi quand rien ne le cache. */
+/** Le rythme du village flottant (lagune.ts) : ce que dure son calme, quand il peut commencer, et par où entre un ennemi. */
 export interface Continu {
   calme: number
   finie(): boolean
@@ -24,6 +24,9 @@ export interface Continu {
   /** Il décide de toutes les places : chaque assaut du temple a ses côtés (sanctuaire.ts). */
   seul?: true
 }
+
+/** Au village : combien viennent ensemble, chacun par son bord, et à combien de secondes l'un de l'autre. */
+const PAQUET = { nombre: 9, ecart: 0.2 }
 
 export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0, continu?: Continu) {
   const CALME = continu?.calme ?? PAS_INTERMEDE
@@ -84,13 +87,11 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       const suivant = attente[tour]
       if (--delai > 0 || !suivant || etat.ennemis.length >= etat.plafond) return
       if (continu) {
-        // Les deux tiers viennent pas à pas, le reste d'un coup. Un sur trois sort de l'eau, et tous ceux que rien ne cacherait.
-        const eau = continu.seul || suivant.type === 'aquatique' || (attente.length % 3 === 0 && suivant.type !== 'boss')
-        const cache = eau ? null : ennemis.placeLibre(suivant.type, regard)
-        if (cache) ennemis.ajouter(suivant.type, cache, suivant.vie)
-        else if (!continu.entrer(suivant)) return
+        // Les deux tiers viennent par paquets, le reste d'un coup : un à un, des tourelles les fauchaient sans que le joueur bouge ; par où, le village le dit : la ville ou l'eau (lagune.ts).
+        if (!continu.entrer(suivant)) return
         attente.splice(tour, 1)
-        delai = enPas(cadence * (attente.length > total / 3 ? 1.25 : 0.4))
+        const pose = (total - attente.length) % PAQUET.nombre === 0
+        delai = enPas(attente.length <= total / 3 ? cadence * 0.4 : pose ? cadence * 1.25 * PAQUET.nombre : PAQUET.ecart)
         return
       }
       const place = ennemis.placeLibre(suivant.type, regard, neuves?.places)
