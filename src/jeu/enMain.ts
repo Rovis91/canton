@@ -1,7 +1,6 @@
 // La pièce que le joueur a en main, prête à poser : B la sort, puis passe à la suivante ; X prend la tourelle qu'il regarde ; la molette la tourne ; un clic la pose.
-import { KITS } from '../partie/construction.ts'
 import type { Commandes, Etat } from '../partie/partie.ts'
-import { SORTES, type SorteDeKit } from '../partie/pose.ts'
+import { KITS, kitsPortes, type Kits, type SorteDeKit } from '../partie/pose.ts'
 import { kitSuivant, lacetDePose } from './touches.ts'
 
 /** Ce que le joueur vient de faire. `ranger` : clic droit, ou la commande ouverte. */
@@ -14,10 +13,7 @@ export interface GestesDePose {
   molette: number
   lacet: number
 }
-type Vu = Pick<Etat, 'apercu' | 'demontage' | 'emplacements' | (typeof KITS)[SorteDeKit]>
-
-/** Les kits portés, par sorte. */
-export const kitsPortes = (etat: Vu) => Object.fromEntries(SORTES.map((sorte) => [sorte, etat[KITS[sorte]]])) as Record<SorteDeKit, number>
+type Vu = Pick<Etat, 'apercu' | 'demontage' | 'emplacements' | keyof Kits>
 
 /** @param enRetard Chez un invité : l'état répond au geste quelques pas plus tard. */
 export function creerPieceEnMain(enRetard: boolean) {

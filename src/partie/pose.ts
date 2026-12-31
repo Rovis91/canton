@@ -2,9 +2,17 @@
 import { MEME_NIVEAU, coins, distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
 import type { Physique, Triplet } from './physique.ts'
 
-/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts) ; la mine attend sous les pas ; les barbelés freinent ; les pétards attirent. */
-export const SORTES = ['barricade', 'mur', 'tourelle', 'mine', 'barbele', 'petards'] as const
-export type SorteDeKit = (typeof SORTES)[number]
+/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts) ; la mine attend sous les pas ; les barbelés freinent ; les pétards, au temple seulement (#123), attirent. À chaque sorte, son compteur dans l'état : tout ce qui les compte part de cette liste. */
+export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele', petards: 'kitsPetards' } as const
+export type SorteDeKit = keyof typeof KITS
+export const SORTES = Object.keys(KITS) as SorteDeKit[]
+/** Les kits portés, tels que l'état les compte. */
+export type Kits = Record<(typeof KITS)[SorteDeKit], number>
+export const COMPTEURS = Object.values(KITS)
+/** Tous les compteurs, chacun à ce que rend `combien`. */
+export const compter = (combien: (compteur: keyof Kits) => number) => Object.fromEntries(COMPTEURS.map((c) => [c, combien(c)])) as Kits
+/** Les kits portés, par sorte. */
+export const kitsPortes = (etat: Kits) => Object.fromEntries(SORTES.map((sorte) => [sorte, etat[KITS[sorte]]])) as Record<SorteDeKit, number>
 /** Celles qui se dressent et arrêtent les corps. */
 export type SorteDePiece = Exclude<SorteDeKit, 'mine' | 'barbele' | 'petards'>
 export const seDresse = (sorte: SorteDeKit): sorte is SorteDePiece => sorte !== 'mine' && sorte !== 'barbele' && sorte !== 'petards'

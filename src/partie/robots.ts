@@ -8,7 +8,7 @@ import { distanceAuVolume, type Decor } from './decor.ts'
 import type { Difficulte } from './difficulte.ts'
 import { TYPES, hauteurDe, type EtatEnnemi } from './ennemis.ts'
 import { atteintVolume } from './corpsACorps.ts'
-import { PIECE, PORTEE_DE_POSE } from './pose.ts'
+import { PIECE, PORTEE_DE_POSE, kitsPortes } from './pose.ts'
 import { CRABE, duCrabe } from './lagune.ts'
 import { creerNavigation, type Point } from './navigation.ts'
 import { creerOuvertures } from './ouvertures.ts'
@@ -216,13 +216,13 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const { panier } = pointsDAchat
         // Sans emplacement dans le décor, il ferme sa porte de pièces posées et garde son recoin de tourelles : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.
         const tourelles = PORTE.length && place < PLACES_DE_TOURELLE.length ? TOURELLES_DU_CAMPEUR - posees.filter((e) => e.sorte === 'tourelle').length : 0
-        const enPoche = { kit: etat.kits, kitMur: etat.kitsMur, kitTourelle: etat.kitsTourelle, kitMine: etat.kitsMine, kitBarbele: etat.kitsBarbele, kitPetards: 0 }
+        const enPoche = kitsPortes(etat)
         const kit = panier && nom === 'campeur' && (Object.keys(SORTE_DU_KIT) as (keyof typeof SORTE_DU_KIT)[]).find((article) => {
           const sorte = SORTE_DU_KIT[article]
           const manque = sorte === 'tourelle' ? tourelles : aPoser.filter((p) => p.sorte === sorte).length
-          return (article !== 'kitTourelle' || tourelleEnVente(etat.vague)) && enPoche[article] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais, tourellesPayees(etat.journal) + etat.panier.ticket.filter((a) => a === 'kitTourelle').length) <= (etat.liste?.reste ?? etat.argent)
+          return (article !== 'kitTourelle' || tourelleEnVente(etat.vague)) && enPoche[sorte] + commande(etat).filter((a) => a === article).length < manque && prixDuKit(article, difficulte, etat.rabais, tourellesPayees(etat.journal) + etat.panier.ticket.filter((a) => a === 'kitTourelle').length) <= (etat.liste?.reste ?? etat.argent)
         })
-        const piece = aPoser.find((p) => (p.sorte === 'mur' ? etat.kitsMur : etat.kits) > 0)
+        const piece = aPoser.find((p) => enPoche[p.sorte] > 0)
         if (tard && gong) sonner = true
         // Ce qui l'attend au pied de la grue se prend d'abord.
         else if (panier && etat.panier.arrivee.length) but ??= milieu(panier)
@@ -232,7 +232,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         else if (nom === 'campeur' && piece && !tard) {
           if (auSol(piece, moi) < PORTEE_DE_POSE && memeNiveau(DEVANT.y)) Object.assign(commandes, { apercu: { lacet: piece.lacet, sorte: piece.sorte, ou: piece }, poser: true })
           else but ??= DEVANT
-        } else if (nom === 'campeur' && tourelles > 0 && etat.kitsTourelle > 0 && !tard) {
+        } else if (nom === 'campeur' && tourelles > 0 && enPoche.tourelle > 0 && !tard) {
           // Autour de lui, à la première place que le jeu ne refuse pas ; les places passées ne se réessaient pas.
           if (auSol(RECOIN, moi) < ATTEINT && memeNiveau(RECOIN.y)) {
             if (etat.apercu?.sorte === 'tourelle' && etat.apercu.refus) place++

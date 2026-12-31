@@ -1,7 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
-import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, prixDuKit, tourellesPayees, type Article, type ArticleAPrix, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
-import { BARBELE, MINE, TAILLES, seDresse, viserLaPose, type Apercu, type DemandeDePose, type SorteDePiece } from './pose.ts'
+import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, estKit, prixDuKit, tourellesPayees, type Article, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
+import { BARBELE, COMPTEURS, KITS, MINE, TAILLES, compter, seDresse, viserLaPose, type Apercu, type DemandeDePose, type Kits, type SorteDePiece } from './pose.ts'
 import { atteintVolume, bronze, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type Surface, type Fermeture, type SorteDeCassable, type Volume } from './decor.ts'
@@ -213,7 +213,7 @@ export interface Invite {
   geste: number
 }
 
-export interface Etat {
+export interface Etat extends Kits {
   /** Nombre de pas joués. */
   pas: number
   /** De quel joueur parle cet état : sa place, sa vie, ce qu'il porte, ce qu'il a sous les yeux. Seul, 0. */
@@ -253,14 +253,6 @@ export interface Etat {
    * parti aussitôt, et arrive à l'intermède suivant ; ce qui attend le joueur au pied de la grue.
    */
   panier: { ticket: Article[]; enRoute: Article[]; arrivee: Article[] }
-  /** Les kits de barricade portés, ceux de mur plein, ceux de tourelle, les mines, les barbelés. */
-  kits: number
-  kitsMur: number
-  kitsTourelle: number
-  kitsMine: number
-  kitsBarbele: number
-  /** Les guirlandes de pétards, au temple seulement (#123) ; les accrochées sont dans `sanctuaire`. */
-  kitsPetards: number
   /** Les mines posées, là jusqu'à ce qu'un ennemi marche dessus ; armées à partir du pas `armee`, elles sautent au pas `saute` une fois déclenchées. */
   mines: { nom: string; x: number; z: number; pieds: number; armee: number; saute: number | null }[]
   /** Les barbelés posés : ils freinent les ennemis sans arrêter personne. `reste` : de 1, neufs, à 0, écrasés. */
@@ -383,7 +375,8 @@ export interface Geste {
   place?: Etat['joueur'] & { remis: number }
 }
 
-export interface Options {
+/** Les kits portés au début de la partie sont pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
+export interface Options extends Partial<Kits> {
   /** Sans lui, le départ du décor. */
   depart?: { x: number; z: number; /** Hauteur des pieds au départ (sur l'estrade : 1). */ pieds?: number }
   /**
@@ -401,14 +394,6 @@ export interface Options {
   equipement?: Equipement
   /** Armure au début de la partie, pour les essais : dans le jeu, le joueur commence sans armure. */
   armure?: number
-  /** Kits de barricade portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
-  kits?: number
-  /** Kits de mur plein, de tourelle, mines et barbelés, de même. */
-  kitsMur?: number
-  kitsTourelle?: number
-  kitsMine?: number
-  kitsBarbele?: number
-  kitsPetards?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -431,7 +416,7 @@ export interface Options {
 }
 
 /** Ce qu'un joueur porte et emmène d'un niveau à l'autre. */
-const PORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', 'kits', 'kitsMur', 'kitsTourelle', 'kitsMine', 'kitsBarbele', 'kitsPetards', 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
+const PORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', ...COMPTEURS, 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
 /** Ce que l'état dit d'un joueur, et qui change avec lui ; tout le reste est à tous. L'invité (invite.ts) en tire ce qu'il montre sans retard. */
 export const PERSONNEL = [...PORTE, 'rang', 'chute', 'remis', 'joueur', 'arme', 'liste', 'panier', 'entrave', 'grappin', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'evenements'] as const satisfies readonly (keyof Etat)[]
 type Personnel = Pick<Etat, (typeof PERSONNEL)[number]>
@@ -580,12 +565,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       rabais: 0,
       liste: null,
       panier: { ticket: [], enRoute: [], arrivee: [] },
-      kits: options.kits ?? 0,
-      kitsMur: options.kitsMur ?? 0,
-      kitsTourelle: options.kitsTourelle ?? 0,
-      kitsMine: options.kitsMine ?? 0,
-      kitsBarbele: options.kitsBarbele ?? 0,
-      kitsPetards: options.kitsPetards ?? 0,
+      ...compter((c) => options[c] ?? 0),
       reserveDeGrenades: GRENADES.depart,
       reserveDeCocktails: COCKTAILS.depart,
       entrave: 0,
@@ -772,7 +752,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   /** Au village flottant et au temple, le joueur arrive armé : la tourelle s'y vend dès le premier calme. */
   const enVente = (vague: number) => !!decor.lagune || !!decor.sanctuaire || tourelleEnVente(vague)
   /** Le prix d'un article, quand le ticket en porte déjà `inscrits`. */
-  const prixDe = (nom: Article, inscrits = 0) => (nom in SORTE_DU_KIT ? prixDuKit(nom as keyof typeof SORTE_DU_KIT, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom as ArticleAPrix])
+  const prixDe = (nom: Article, inscrits = 0) => (estKit(nom) ? prixDuKit(nom, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom])
   /** La liste à afficher : les articles du point d'achat où se tient le joueur. Pendant une vague, seul l'atelier sert. */
   function lister(): Etat['liste'] {
     const point = pointDAchat()
@@ -1158,7 +1138,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       return void etat.evenements.push({ type: 'achat', article: nom, point: 'panier', prix })
     }
     if (etat.liste.point === 'atelier') for (const sorte of MATERIAUX) etat.poches[sorte] -= RECETTES[nom as keyof typeof RECETTES][sorte] ?? 0
-    depenser(prix, nom in SORTE_DU_KIT)
+    depenser(prix, estKit(nom))
     if (nom === 'munitions' && etat.liste.point === 'ravitailleur') fournirTout()
     else recevoir(nom)
     // Servi, il n'attend plus : l'assaut suit de près le dernier achat, jamais plus tard que l'accalmie prévue (porteur, 2026-12-31).
@@ -1182,7 +1162,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { articles, total } = etat.liste
     for (const nom of etat.panier.ticket) {
       const prix = prixDe(nom)
-      depenser(prix, nom in SORTE_DU_KIT)
+      depenser(prix, estKit(nom))
       noter({ article: nom, point: 'panier', prix })
     }
     // Le boss mort, aucune vague ne le ramènera plus : il redescend aussitôt.
@@ -1203,12 +1183,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   /** L'effet d'un article, au moment où le joueur l'a en main. */
   function recevoir(nom: Article) {
-    if (nom === 'kit') etat.kits++
-    else if (nom === 'kitMur') etat.kitsMur++
-    else if (nom === 'kitTourelle') etat.kitsTourelle++
-    else if (nom === 'kitMine') etat.kitsMine++
-    else if (nom === 'kitBarbele') etat.kitsBarbele++
-    else if (nom === 'kitPetards') etat.kitsPetards++
+    if (estKit(nom)) etat[KITS[SORTE_DU_KIT[nom]]]++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') moi.arme.porter(nom)

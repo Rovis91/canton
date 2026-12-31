@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import { DECORS } from '../partie/decors.ts'
 import { creerPartie, emporter } from '../partie/partie.ts'
+import { COMPTEURS, compter } from '../partie/pose.ts'
 import { DE_QUOI_COMMENCER, NIVEAUX, adresseDe, aLeFusil, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 
 const tiroir = () => {
@@ -26,6 +27,27 @@ test('ce qu’il porte en sortant du quartier est ce qu’il porte au village, s
   rangerArrivee(emporter(premiere.etat), stockage)
   premiere.liberer()
   expect(equipementDArrivee(stockage)).toEqual({ ...porte, vie: 150, score: 0 })
+})
+
+test('chaque sorte de kit passe d’un niveau à l’autre, à son compte', async () => {
+  const kits = compter((c) => COMPTEURS.indexOf(c) + 3)
+  const partie = await creerPartie({ equipement: { ...DE_QUOI_COMMENCER, ...kits } })
+  expect(partie.etat).toMatchObject(kits)
+  expect(emporter(partie.etat)).toMatchObject(kits)
+  partie.liberer()
+})
+
+test('un équipement rangé par une version d’avant se relit sans rien perdre ; une sorte de kit qu’elle ne connaissait pas vaut zéro', () => {
+  // Tel que le jeu l'écrivait avant les pétards.
+  const ancien = '{"vie":150,"vieMax":150,"armure":40,"argent":431,"atouts":["cuirEpais"],"rabais":0,"kits":7,"kitsMur":4,"kitsTourelle":2,"kitsMine":5,"kitsBarbele":3,"reserveDeGrenades":1,"reserveDeCocktails":4,"poches":{"bois":1,"ferraille":2,"poudre":3},"score":0,"portees":[{"nom":"chasse","balles":1,"reserve":9}],"enMain":0}'
+  const relire = (texte: string) => {
+    const stockage = tiroir()
+    stockage().setItem('canton-arrivee', texte)
+    return equipementDArrivee(stockage)
+  }
+  expect(relire(ancien)).toEqual({ ...JSON.parse(ancien), kitsPetards: 0 })
+  const complet = { ...JSON.parse(ancien), kitsPetards: 6 }
+  for (const compteur of COMPTEURS) expect(relire(JSON.stringify({ ...complet, [compteur]: undefined })), compteur).toEqual({ ...complet, [compteur]: 0 })
 })
 
 test('sans rien, avec un contenu abîmé ou un navigateur qui refuse : l’équipement d’essai ; le fusil gagné s’y ajoute une fois', () => {
