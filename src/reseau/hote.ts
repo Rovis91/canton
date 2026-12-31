@@ -42,7 +42,8 @@ const continuer = (c: Commandes): Commandes => ({ ...c, ...choisir(COMMANDES_NEU
 export interface OptionsDeLHote {
   version: string
   niveau: 1 | 2 | 3
-  difficulte: string
+  /** Celle de la partie en cours : l'hôte peut en changer d'une partie à l'autre. */
+  difficulte(): string
   nom: string
   /** Ce que cet invité portait en quittant le niveau d'avant, ou de quoi commencer celui-ci ; undefined : comme le premier. */
   equipement(jeton: string): Equipement | undefined
@@ -58,7 +59,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
   /** La place de chacun dans la partie en cours, même parti : il la retrouve en revenant. */
   let places = new Map<string, number>()
   const dire = (i: { lien: Lien }, m: DeLHote) => i.lien.envoyer(JSON.stringify(m))
-  const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence: commence && !partie?.etat.finie })
+  const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence: commence && !partie?.etat.finie, difficulte: difficulte() })
 
   function partir(i: Invite) {
     if (!invites.includes(i)) return
@@ -108,7 +109,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
           if (refus || invites.length >= EQUIPE.places - 1 || (places.size >= PASSAGES && !places.has(jeton))) return dire({ lien }, { t: 'refus', raison: refus ?? 'complet' })
           i = { lien, jeton, nom: nomPropre(m.nom), rang: null, file: [], dernier: null, sec: 0, brut: null, base: null, evenements: [] }
           invites.push(i)
-          dire(i, { t: 'bienvenue', niveau, difficulte })
+          dire(i, { t: 'bienvenue', niveau })
           if (partie) annoncer(i)
           surChangement?.()
         } else if (!i || !invites.includes(i)) return

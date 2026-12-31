@@ -139,12 +139,13 @@ export function rejoindreSalon({ equipee, version, niveau, invite, dire, surPart
       if (m.t === 'refus') return finir(REFUS[m.raison] ?? RATES.injoignable)
       if (m.t === 'fin') return finir('L’hôte a quitté la partie')
       if (m.t === 'bienvenue') {
-        if (m.niveau !== niveau && [1, 2, 3].includes(m.niveau)) return surNiveau(m.niveau, equipee.code)
-        return surDifficulte(m.difficulte)
+        if (m.niveau !== niveau && [1, 2, 3].includes(m.niveau)) surNiveau(m.niveau, equipee.code)
+        return
       }
       if (m.t === 'niveau') return void ([1, 2, 3].includes(m.numero) && surNiveau(m.numero, String(m.code)))
       const neuve = invite.entendre(m)
       if (m.t === 'partie') {
+        surDifficulte(m.difficulte)
         dire(m.commence ? null : 'L’hôte n’a pas encore commencé…')
         surPartie(neuve)
       }

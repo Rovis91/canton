@@ -103,7 +103,7 @@ const faire = (plus: Partial<Commandes> = {}): Commandes => ({ ...COMMANDES_NEUT
 async function monter(options: Options, retard = 4) {
   const partie: Partie = await creerPartie(options)
   const invite = creerInvite(await creerSolides(options.decor ?? STAND_DE_TIR), structuredClone(aplatirPourDepart(partie)))
-  const hote = creerHote({ version: 'v', niveau: 1, difficulte: 'B', nom: 'Mei', equipement: () => emporter(partie.etat) })
+  const hote = creerHote({ version: 'v', niveau: 1, difficulte: () => 'B', nom: 'Mei', equipement: () => emporter(partie.etat) })
   fin.push(() => partie.liberer(), () => invite.liberer())
   let fil = relier(retard)
   const lire = (texte: string) => {
@@ -173,7 +173,7 @@ describe('un invité', () => {
       ;(lire(apres, chemin.slice(0, -1)) as Record<string, unknown>)[chemin.at(-1)!] = typeof v === 'number' ? v + 1 : typeof v === 'boolean' ? !v : [0.5]
     }
     invite.relier({ envoyer: () => {}, charge: () => 0, surMessage: () => {}, surFin: () => {}, fermer: () => {} })
-    invite.entendre({ t: 'partie', partie: 1, commence: true })
+    invite.entendre({ t: 'partie', partie: 1, commence: true, difficulte: 'B' })
     invite.entrer()
     for (const [pas, d] of [[100, [avant]], [102, ecart(avant, apres)!]] as const) {
       invite.entendre({ t: 'etat', partie: 1, pas, fait: -1, d: d as [Arbre], e: [] })
@@ -278,12 +278,30 @@ describe('un invité', () => {
     expect(suivante.etat.equipiers.map((e) => e.nom)).toEqual(['Mei', 'j'])
   })
 
+  it('apprend la difficulté de chaque partie, que l’hôte peut changer de l’une à l’autre', async () => {
+    let difficulte = 'B'
+    const partie = await creerPartie({ ennemis: [] })
+    fin.push(() => partie.liberer())
+    const hote = creerHote({ version: 'v', niveau: 1, difficulte: () => difficulte, nom: 'Mei', equipement: () => undefined })
+    const { bouts, pas } = relier(1)
+    const recu: DeLHote[] = []
+    bouts[1].surMessage = (texte) => void recu.push(JSON.parse(texte))
+    hote.accueillir(bouts[0])
+    bouts[1].envoyer(JSON.stringify({ t: 'bonjour', version: 'v', jeton: 'j', nom: 'Lin' }))
+    for (let n = 0; n < 4; n++) pas()
+    hote.suivre(partie)
+    difficulte = 'A'
+    hote.suivre(partie)
+    for (let n = 0; n < 4; n++) pas()
+    expect(recu.flatMap((m) => (m.t === 'partie' ? [[m.partie, m.difficulte]] : []))).toEqual([[1, 'B'], [2, 'A']])
+  })
+
   it('bute, après « Rejouer », sur les murs de la nouvelle partie, plus sur ceux d’avant', async () => {
     const options = { ennemis: [], kits: 5 }
     let partie = await creerPartie(options)
     const physique = await creerSolides(STAND_DE_TIR)
     const invite = creerInvite(physique, aplatirPourDepart(partie))
-    const hote = creerHote({ version: 'v', niveau: 1, difficulte: 'B', nom: 'Mei', equipement: () => undefined })
+    const hote = creerHote({ version: 'v', niveau: 1, difficulte: () => 'B', nom: 'Mei', equipement: () => undefined })
     const { bouts, pas } = relier(1)
     bouts[1].surMessage = (texte) => void invite.entendre(JSON.parse(texte))
     hote.accueillir(bouts[0])

@@ -259,8 +259,17 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const jouable = () => pret.oui || (ecran === 'accueil' && pret.dort) || ailleurs()
   const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
+  const difficulte: Choix = {
+    texte: 'Difficulté',
+    chinois: '難度',
+    regle: regle(() => `<em>${difficultes[reglages.difficulte]!.nom}</em>`, (sens) => {
+      const noms = Object.keys(difficultes)
+      const nom = noms[(noms.indexOf(reglages.difficulte) + sens + noms.length) % noms.length]!
+      if (pret.oui || pret.dort) prise.regler('difficulte', nom)
+    }, true),
+  }
   const CHOIX: Record<Ecran, () => Choix[]> = {
-    chargement: () => [jouer('Commencer', '開始'), ...(equipe.role ? [quitter] : [])],
+    chargement: () => [jouer('Commencer', '開始'), ...(equipe.role === 'hote' ? [difficulte] : []), ...(equipe.role ? [quitter] : [])],
     accueil: () => [
       { texte: 'Jouer', chinois: '開始', va: () => (ailleurs() || pret.dort ? partir() : quandPret(prise.jouer)()) },
       {
@@ -272,15 +281,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
           scene.querySelector('h1')!.textContent = niveauChoisi().phrase
         }, true),
       },
-      {
-        texte: 'Difficulté',
-        chinois: '難度',
-        regle: regle(() => `<em>${difficultes[reglages.difficulte]!.nom}</em>`, (sens) => {
-          const noms = Object.keys(difficultes)
-          const nom = noms[(noms.indexOf(reglages.difficulte) + sens + noms.length) % noms.length]!
-          if (pret.oui || pret.dort) prise.regler('difficulte', nom)
-        }, true),
-      },
+      difficulte,
       { texte: 'À plusieurs', chinois: '四人', va: () => entrer('plusieurs') },
       ...reglagesEtTouches,
     ],
@@ -293,13 +294,14 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
           equipe.creer(champ('nom').value, choisi)
         },
       },
+      difficulte,
       { texte: 'Rejoindre', chinois: '入', va: () => void rejoindre() },
       retour,
     ],
     // À plusieurs, la partie continue derrière ce menu : on ne la recommence pas, on la quitte.
     pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, equipe.role ? quitter : { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
     // L'hôte mène : ses invités attendent la partie qu'il prépare.
-    fin: () => equipe.role === 'invite' ? [jouer('Rejouer', '再來'), quitter] : [...(bilan.victoire && prise.niveau.numero < 3 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(prise.niveau.numero === 1 ? 2 : 3)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), reglagesEtTouches[0]!]), equipe.role ? quitter : { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
+    fin: () => equipe.role === 'invite' ? [jouer('Rejouer', '再來'), quitter] : [...(bilan.victoire && prise.niveau.numero < 3 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(prise.niveau.numero === 1 ? 2 : 3)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), equipe.role ? difficulte : reglagesEtTouches[0]!]), equipe.role ? quitter : { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
     reglages: () => [
       { texte: 'Volume', chinois: '音量', regle: regle(() => jauge(Math.round(reglages.volume * 10)), (sens) => prise.regler('volume', cran(Math.round(reglages.volume * 10), sens) / 10)) },
       { texte: 'Souris', chinois: '鼠標', regle: regle(() => jauge(plusProche(reglages.sensibilite)), (sens) => prise.regler('sensibilite', VITESSES[cran(plusProche(reglages.sensibilite), sens)]!)) },

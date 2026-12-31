@@ -91,7 +91,7 @@
   .attente span .brosse { fill: var(--rouille); }
   .attente ~ .menu [aria-disabled="true"] .brosse { visibility: hidden; } /* un seul trait à la fois : le bouton prend le sien quand on peut entrer */
   /* Six lignes à l'accueil : un peu plus serrées, au-dessus du cachet. */
-  .accueil .menu button { height: 80px; margin-bottom: 5px; }
+  :is(.accueil, .plusieurs) .menu button { height: 80px; margin-bottom: 5px; }
   :is(.accueil, .chargement) .cachet { left: 1300px; top: 940px; width: 92px; height: 92px; }
   :is(.accueil, .chargement) .sceau { border-width: 3px; }
   :is(.accueil, .chargement) .sceau i { font-size: 29px; -webkit-text-stroke-width: 1.6px; }

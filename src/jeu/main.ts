@@ -367,7 +367,7 @@ function afficherMenu() {
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
   const accueil = pas === 0 && !equipee && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
   if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues, score, emporte, record: marquerLeRecord() })
-  else ihm.menu(accueil ? 'accueil' : 'pause')
+  else ihm.menu(accueil ? 'accueil' : hoteIci && pas === 0 ? 'chargement' : 'pause') // l'hôte qui change la difficulté reste au salon
   element('temps').textContent = accueil ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)
 }
@@ -417,7 +417,7 @@ function remettre() {
   regarde = null
 }
 
-/** Un réglage changé à l'écran : il prend effet tout de suite et se retient. En changer la difficulté commence une nouvelle partie. */
+/** Un réglage changé à l'écran : il prend effet tout de suite et se retient. En changer la difficulté commence une nouvelle partie ; à plusieurs, tant que l'hôte n'a pas commencé, sinon elle vaut à « Rejouer ». */
 function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
   if (!charge) {
     Object.assign(reglages, { [nom]: valeur })
@@ -435,7 +435,7 @@ function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
   }
   if (nom === 'secousses') affichage.doserLesSecousses(reglages.secousses)
   retenir()
-  if (nom === 'difficulte' && !equipee) void recommencer()
+  if (nom === 'difficulte' && (!equipee || partie.etat.pas === 0)) void recommencer()
 }
 reglages.sensibilite = Math.min(3, Math.max(0.2, reglages.sensibilite))
 chaque((module) => module.volume?.(reglages.volume))
@@ -944,7 +944,7 @@ if (equipee && hoteIci) {
   const texte = `${ou ? `Le jeu s’ouvre à ${ou}\n` : ''}« À plusieurs », puis « Rejoindre ». On peut arriver en cours de partie, et ce menu ne l’arrête pas.`
   const noms = () => [`${equipee.nom} (toi)`, ...(salonDHote?.hote.presents ?? []).map(({ nom, joue }) => (joue ? nom : `${nom} : prêt à entrer`))]
   salonDHote = ouvrirSalon({
-    code: equipee.code, version: VERSION_DU_JEU, niveau: niveau.numero, difficulte: reglages.difficulte, nom: equipee.nom,
+    code: equipee.code, version: VERSION_DU_JEU, niveau: niveau.numero, difficulte: () => reglages.difficulte, nom: equipee.nom,
     // Au premier niveau, on commence comme l'hôte, les mains vides ; aux autres, avec ce qu'on portait, sinon de quoi commencer.
     equipement: (jeton) => (niveau.numero === 1 ? undefined : Object.hasOwn(equipee.equipements ?? {}, jeton) ? equipee.equipements![jeton] : DE_QUOI_COMMENCER),
     surChangement: () => montrerLeSalon({ noms: noms() }),
@@ -969,7 +969,7 @@ if (equipee && invite) {
     ihm.pret(texte === null, texte ?? undefined)
     // En pleine partie, aucun menu ne le dirait.
     if (enJeu) annonce = { texte: texte ?? '', fin: texte ? Infinity : 0 }
-    montrerLeSalon({ code: '', noms: [], texte: texte ?? 'Tu peux entrer dans la partie.' })
+    montrerLeSalon({ code: '', noms: [], texte: texte ?? `Tu peux entrer dans la partie. Difficulté : ${DIFFICULTES[reglages.difficulte].nom}.` })
   }
   salonDInvite = rejoindreSalon({
     equipee, version: VERSION_DU_JEU, niveau: niveau.numero, invite,

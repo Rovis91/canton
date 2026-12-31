@@ -37,7 +37,7 @@ async function chezUnInvite(options: Options, retard = 6) {
   let partie = await creerPartie({ decor: PLACE, ennemis: [], ...options })
   const invite = creerInvite(await creerSolides(PLACE), structuredClone(partie.etat))
   fin.push(() => partie.liberer(), () => invite.liberer())
-  const hote = creerHote({ version: 'v', niveau: 1, difficulte: 'B', nom: 'Mei', equipement: () => emporter(partie.etat) })
+  const hote = creerHote({ version: 'v', niveau: 1, difficulte: () => 'B', nom: 'Mei', equipement: () => emporter(partie.etat) })
   const routes: { reste: number; texte: string; vers: Lien }[] = []
   const bouts = [0, 1].map((): Lien => ({ envoyer: () => {}, charge: () => 0, surMessage: () => {}, surFin: () => {}, fermer: () => {} })) as [Lien, Lien]
   bouts.forEach((b, i) => (b.envoyer = (texte) => void routes.push({ reste: retard, texte, vers: bouts[1 - i]! })))

@@ -46,6 +46,11 @@ try {
   let code = await hote.dire('canton.salon.code')
   etape(`l’hôte a son code, ${await hote.dire('canton.salon.texte')}`)
   await hote.photo('salon')
+  // Il change la difficulté au salon : une autre partie se prépare, et il y reste.
+  const [nomDe, avant] = [`document.querySelector('.menu .val em').textContent`, await hote.dire('canton.etat.journal.difficulte')]
+  await hote.ligne('Difficulté')
+  await hote.jusqua(`canton.etat.journal.difficulte !== ${JSON.stringify(avant)} && document.querySelector('.scene.chargement') && ${nomDe}`, 'la difficulté change')
+  const choisie = await hote.dire(nomDe)
   const invites = []
   for (let i = 1; i < joueurs; i++) {
     const invite = await arriver(adresse)
@@ -61,6 +66,7 @@ try {
   await premier.jusqua(`/pas encore commencé/.test(document.body.innerText)`, 'il attend l’hôte')
   await premier.photo('attente')
   await entrer(hote)
+  await premier.jusqua(`document.body.innerText.includes('Difficulté : ${choisie}.')`, 'il lit la difficulté de l’hôte')
   for (const i of invites) await entrer(i)
   await hote.jusqua(`canton.etat.equipiers.filter((e) => e.present).length === ${joueurs}`, 'tous là')
   etape(`${joueurs} joueurs dans la partie`)
@@ -169,11 +175,15 @@ try {
     for (const p of pages) await p.jusqua(`document.querySelector('.scene.fin')`, 'la partie perdue')
     await premier.photo('perdu')
     await attendre(1300)
+    await hote.photo('perdu')
+    const perdue = await hote.dire('canton.etat.journal.difficulte')
+    await hote.ligne('Difficulté')
     await hote.ligne('Rejouer')
     await premier.ligne('Rejouer')
     await hote.jusqua('canton.etat.pas > 5 && canton.etat.equipiers[1]?.present', 'on rejoue ensemble')
     await premier.jusqua(`canton.etat.pas > 5 && !canton.etat.finie && canton.etat.equipiers.length === 2 && !document.querySelector('.scene.fin')`, 'il rejoue lui aussi')
-    etape('perdu, rejoué')
+    assert.notEqual(await hote.dire('canton.etat.journal.difficulte'), perdue)
+    etape('perdu, rejoué à une autre difficulté')
   }
 
   // Gagné : tous au niveau suivant, sur le nouveau code.
