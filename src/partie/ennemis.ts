@@ -114,6 +114,8 @@ const RECOUPEMENT = 0.95
 const [LIBRE, AU_PLUS_LENT] = [1.15, 0.08]
 /** Sortir de l'eau (s) : il s'accroche au bord, se hisse la moitié du temps et plus, puis passe par-dessus. `bas` : d'où il part, sous les planches (m). */
 export const SORTIE_DE_L_EAU = { duree: 1.35, hisse: 0.68, bas: -1.75, recul: 0.42 }
+/** Ce qui survit à une explosion titube : à ces points reçus il recule d'autant (m) et reste sonné `SONNE` secondes ; à moins de points, d'autant moins ; à plus, pas davantage. Valeurs de sensation. */
+export const TITUBE = { degats: 40, recul: 1.5 }
 export const PAS_SIGNAL = enPas(0.4)
 const signalDe = (type: TypeEnnemi) => (type === 'boss' ? enPas(BOSS.signal) : type === 'dragon' ? enPas(0.8) : PAS_SIGNAL)
 /** Pas sans signal après la fin d'un signal : avec le pas où le signal reprend et ses 24 pas, deux coups sont séparés de 60 pas au moins. */
@@ -400,7 +402,7 @@ interface Ennemi {
   impose: number | null
   /** Rien ne le blesse. */
   garde: boolean
-  /** La hallebarde le repousse : ce qu'il lui reste à reculer (m), et vers où. */
+  /** La hallebarde ou une explosion le repousse : ce qu'il lui reste à reculer (m), et vers où. */
   recul: { reste: number; dx: number; dz: number } | null
 }
 
@@ -687,6 +689,12 @@ export function creerEnnemis(
     const membre = p.type === 'boss' || p.type === 'chien' || p.type === 'dragon' || p.tenu ? null : perd([...p.perdus, ...p.perdra], zone, subis, p.vieDeDepart, x * Math.cos(p.cap) - z * Math.sin(p.cap))
     if (membre) p.perdra.push(membre)
   }
+  /** Le souffle le fait reculer, `force` de 0 à 1, et son coup commencé est perdu. Une brute encaisse sans reculer, comme sous la hallebarde. Le recul s'arrête où finit son sol (`avancer`). */
+  function tituber(p: Ennemi, [cx, , cz]: Triplet, force: number) {
+    const [dx, dz] = [p.corps.x - cx, p.corps.z - cz]
+    const l = Math.hypot(dx, dz) || 1
+    Object.assign(p, { sonne: Math.max(p.sonne, enPas(SONNE * force)), signal: 0, balance: 0, ...(p.type !== 'brute' && { recul: { reste: TITUBE.recul * force, dx: dx / l, dz: dz / l } }) })
+  }
   /** Il perd ce que les coups lui ont arraché : il encaisse, et son coup commencé est perdu. */
   function perdre(p: Ennemi) {
     Object.assign(p, { perdus: [...p.perdus, ...p.perdra], perdra: [], sonne: enPas(SONNE), signal: 0, balance: 0, reprise: 0, enPlace: false })
@@ -911,7 +919,7 @@ export function creerEnnemis(
     },
     /**
      * Une explosion : chaque ennemi perd les points de vie qu'elle retire au milieu de son corps. Rend ceux qui en meurent, sortis
-     * du jeu. `arrache` : elle peut emporter une jambe à qui y survit ; un feu, non.
+     * du jeu. `arrache` : elle peut emporter une jambe à qui y survit, et le fait tituber ; un feu, non.
      */
     souffler(retire: (cible: Triplet) => number, centre: Triplet, arrache = false) {
       const morts: { id: number; type: TypeEnnemi; corps: Corps; perdus: readonly Membre[]; revenu?: number }[] = []
@@ -929,8 +937,11 @@ export function creerEnnemis(
         p.marque = PAS_MARQUE
         p.vie -= degats
         if (p.vie > 0) {
+          // Au mur, dans un trou ou sorti de l'eau à moitié, il n'a pas de sol où reculer.
+          const auSol = !p.agent.passage() && !p.hisse && p.tenu === null
           p.agent.tomber()
           if (arrache) arracher(p, 'jambes', degats, [centre[0] - p.corps.x, centre[2] - p.corps.z])
+          if (arrache && auSol && p.type !== 'boss' && p.type !== 'dragon') tituber(p, centre, Math.min(1, degats / TITUBE.degats))
           continue
         }
         p.agent.retirer()
