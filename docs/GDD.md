@@ -24,14 +24,14 @@ Le jeu avance par **niveaux**, qui se suivent. Chacun a son lieu, sa lumière, s
 
 1. **L'ambiance.** Quand deux choix se valent, celui qui sert l'ambiance l'emporte ; elle ne passe ni devant le pilier 4 ni devant le pilier 5. Chaque objet du décor a une raison d'être (`EPOQUE.md`). Lumière et pénombre comptent dans le jeu, comme large et étroit, haut et bas. Jamais de noir complet. Une goule cachée s'entend ; une issue et l'endroit où l'on achète restent visibles.
 2. **Le tir est satisfaisant** dès la première balle, son compris.
-3. **Chaque répit est un dilemme** : quoi acheter, quoi construire et où, avec un argent qui ne suffit jamais à tout prendre.
+3. **Chaque calme est un dilemme** : quoi acheter, quoi construire et où, avec un argent qui ne suffit jamais à tout prendre.
 4. **La pression monte sans tricher** : aucun dégât sans signal.
 5. **La carte se lit sans mini-carte.**
 6. **On rejoue** en un clic.
 
 ## 3. Boucle de jeu
 
-`Vague → prime → répit (acheter, ramasser, fabriquer, construire) → vague plus dure → … → boss → sortie vers le niveau suivant`
+`Vague → prime → calme (acheter, ramasser, fabriquer, construire) → vague plus dure → … → boss → sortie vers le niveau suivant`
 
 La mort arrête la partie : on relance en un clic, au début du niveau où l'on est, avec l'équipement qu'on avait en y entrant.
 
@@ -56,7 +56,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 ### Niveau 1
 
 - **Le calme dure tant qu'on veut.** Aucune vague ne part seule : le joueur sonne la cloche ou le gong. Attendre ne rapporte rien.
-- **Le panier du câble.** On commande au pied de la grue, on reçoit au répit suivant : il faut prévoir une vague à l'avance. Une livraison non prise attend.
+- **Le panier du câble.** On commande au pied de la grue, on reçoit au calme suivant : il faut prévoir une vague à l'avance. Une livraison non prise attend.
 - **Zones.** Le quartier s'ouvre peu à peu, par des percées que les ennemis font tomber et des portes qu'on débarre de l'intérieur. Une zone fermée n'abrite jamais. Des accès scellés, au choix du joueur, rapportent plus de points contre plus d'ennemis.
 - **Fin.** Une énorme porte blindée se voit du quai dès le début. À la dernière vague, la terre tremble, les constructions tombent et le boss, le soldat aux braises, la défonce, seul. Lui mort, on sort par là quand on veut, avec tout ce qu'on porte.
 
