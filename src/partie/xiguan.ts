@@ -394,6 +394,9 @@ const AJOUTS: Bloc[] = [
  * shortcut: un objet posé de biais compte pour le rectangle droit qui l'entoure, ses coins arrêtent donc dans le vide ; à découper s'il gêne en jeu.
  */
 export const OBJETS: Bloc[] = objetsDuDecor.map(({ objet, min, size }, i) => piece(`objet_${objet}_${i}`, 'crate', min as Cotes, size as Cotes))
+/** Ceux qui volent en éclats (#125) : des cassables, à leur place dans le décor. Rien n'est posé dessus. Une corbeille du marché reste solide : aucun ennemi ne passe où elle est, la navigation ne saurait l'ouvrir. À l'étage aussi : leur bord marqué, plus large qu'eux, y fermait un passage, et un grimpeur y restait coincé. */
+const FRAGILES = /^objet_(jarres|corbeilles|cages|valises|malles)_/
+const MOBILIER = OBJETS.filter(({ id, min }) => FRAGILES.test(id) && min[1]! < 1 && id !== 'objet_corbeilles_168')
 
 /**
  * Le plan retouché. Le fichier du porteur n'est pas touché : tout se fait ici, au chargement.
@@ -423,7 +426,7 @@ export function retoucher(plan: Plan): Plan {
     ...plan.parts.flatMap((b) => REFAITS[b.id] ?? [/^[A-D]_\d+$/.test(b.id) ? marche(b) : b]).flatMap(percer),
     ...AJOUTS,
     ...EBOULEMENTS,
-    ...OBJETS,
+    ...OBJETS.filter((b) => !MOBILIER.includes(b)),
   ]
   // 1 cm plus bas que le plancher : vu d'en dessous, au-dessus d'une porte, le bandeau ne partage aucune face avec lui.
   const bandeaux = parts
@@ -458,6 +461,8 @@ const tas = ([x, z]: [number, number], marge: number, bas: number, haut: number)
   min: [x - COTE_TAS / 2 - marge, bas, z - COTE_TAS / 2 - marge],
   max: [x + COTE_TAS / 2 + marge, haut, z + COTE_TAS / 2 + marge],
 })
+/** La boîte d'un bloc du plan ; avec une marge, celle de sa surface marquée. */
+const autour = ({ min: [x, y, z], size: [l, h, p] }: Bloc, marge = 0): Boite => ({ min: [x! - marge, y! - (marge && 0.5), z! - marge], max: [x! + l! + marge, y! + h! + (marge && 0.8), z! + p! + marge] })
 /**
  * Les six caisses scellées (#90), deux par ancien poste de l'armée, là où tombe le soleil (#108) : sous une fenêtre ou sur le toit, dos au mur, 12 cm de jour derrière pour le couvercle rabattu : le milieu
  * au sol [x, z], et où elles s'ouvrent (0 : le sud).
@@ -709,10 +714,10 @@ export const XIGUAN: Decor = {
   pistolets: PISTOLETS,
   couches: COUCHES.map(([x, z]) => ({ x: x!, z: z! })),
   tyrolienne: { de: [64, 14.6, -72], a: [67, 3.75, 18.75], fleche: 2, arrivee: { x: 67, z: 17.7 } },
-  // La surface marquée déborde du tas du rayon du plus large des ennemis.
-  surfaces: Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)])),
-  emplacements: Object.fromEntries(Object.entries(TAS).map(([nom, { centre }]) => [nom, volume(tas(centre, 0, 0, HAUTEUR_TAS))])),
-  cassables: Object.fromEntries(Object.keys(TAS).map((nom) => [nom, 'tas' as const])),
+  // La surface marquée déborde du cassable du rayon du plus large des ennemis.
+  surfaces: Object.fromEntries([...Object.entries(TAS).map(([nom, { centre }]) => [nom, tas(centre, RAYON_LARGE, -0.5, 2)] as const), ...MOBILIER.map((b) => [b.id, autour(b, RAYON_LARGE)] as const)]),
+  emplacements: Object.fromEntries([...Object.entries(TAS).map(([nom, { centre }]) => [nom, volume(tas(centre, 0, 0, HAUTEUR_TAS))] as const), ...MOBILIER.map((b) => [b.id, volume(autour(b))] as const)]),
+  cassables: Object.fromEntries([...Object.keys(TAS).map((nom) => [nom, 'tas'] as const), ...MOBILIER.map((b) => [b.id, 'mobilier'] as const)]),
   zones: ZONES,
   fermetures: FERMETURES,
   passages: PASSAGES,

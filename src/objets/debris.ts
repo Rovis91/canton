@@ -28,8 +28,8 @@ interface Lancee {
   debris: Debris | null
 }
 
-/** `modeles` : tout ce qui peut céder, par son nom ; `gravats` : le modèle dont les plus petites pièces volent aux explosions. */
-export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, modeles: THREE.Mesh[], gravats: string, monde: MondeDuJeu) {
+/** `modeles` : tout ce qui peut céder, par son nom ; `gravats` : le modèle dont les plus petites pièces volent aux explosions, s'il en part. */
+export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, modeles: THREE.Mesh[], gravats: string | null, monde: MondeDuJeu) {
   const pieces = new Map(modeles.map((m) => [m.name, defaire(m.geometry, m.scale).sort((a, b) => b.taille - a.taille)]))
   const toutes = [...pieces.values()].flat()
   const lot = new THREE.BatchedMesh(AU_SOL, toutes.reduce((s, p) => s + p.geometrie.getAttribute('position').count, 0), toutes.reduce((s, p) => s + p.geometrie.getIndex()!.count, 0), matiere)
@@ -114,7 +114,7 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
         if (l.debris) l.debris.relancer(vitesse)
         else lancer(l.piece, place.setY(place.y + 0.05), tour, l.echelle, vitesse, 7, l)
       }
-      const petites = pieces.get(gravats)?.filter((p) => p.taille < GRAVAT) ?? []
+      const petites = pieces.get(gravats ?? '')?.filter((p) => p.taille < GRAVAT) ?? []
       for (let i = 0; i < GRAVATS && petites.length; i++) {
         const angle = (2 * Math.PI * (i + Math.random())) / GRAVATS
         const force = 3 + 5 * Math.random()
@@ -122,7 +122,6 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
       }
     },
     image(dt: number) {
-      monde.avancer(dt, 'debris')
       if (derniere) derniere.age += dt
       for (const l of [...lancees]) {
         if (!l.debris) continue

@@ -9,6 +9,7 @@ import { preparerChute } from '../goules/monde.ts'
 import { creerEffets } from './effets.ts'
 import { creerArmeEnMain } from './enMain.ts'
 import { creerMobiles } from './mobiles.ts'
+import { creerMobilier } from './mobilier.ts'
 import { creerQuartier } from './quartier.ts'
 import { TEMPLE, VILLAGE } from '../style/ambiance.ts'
 
@@ -29,6 +30,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   const lieu = new Group()
   const [quartier, mobiles, main] = await Promise.all([creerQuartier(moteur, lieu), preparerChute().then(() => creerMobiles(moteur, lieu, decor, mondeDe(decor))), creerArmeEnMain(moteur, camera)])
   mobiles.coller(quartier.affiches)
+  const mobilier = creerMobilier(quartier, lieu, decor, mondeDe(decor))
   const effets = creerEffets(moteur, lieu, quartier.jour, decor)
   lieu.add(main.envol)
   const lagune = decor.lagune && (await import('./lagune.ts').then(({ creerLagune }) => creerLagune(moteur, lieu, decor.lagune!, effets.eclabousser)))
@@ -46,6 +48,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       main.voler(i.etat.cocktails, 'cocktail')
       main.etaler(i.etat.pistolets)
       mobiles.image(i.etat, i.ecoule)
+      mobilier?.image(i.etat, i.ecoule)
       effets.image(i.ecoule)
       effets.suivre(i.etat.ennemis)
       effets.bruler(i.etat.feux, [...i.etat.emplacements.filter((e) => e.solidite > 0).map((e) => e.volume), ...i.etat.bidons.filter((b) => b.etat !== 'explose').map((b) => decor.bidons![b.nom]!)], i.ecoule)
@@ -77,6 +80,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'mort') effets.mourir(e, facon(e, etat))
       else if (e.type === 'explosion') {
         mobiles.exploser(e.point, e.rayon)
+        mobilier?.exploser(e.point, e.rayon)
         effets.explosion(e.point, e.rayon, camera.position)
         if (e.bidon) effets.boucher(decor.bidons![e.bidon]!)
       } else if (e.type === 'frappe' || e.type === 'chute') {
@@ -101,6 +105,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
     nouvellePartie() {
       main.ranger()
       mobiles.remettre()
+      mobilier?.remettre()
       effets.effacer()
       quartier.rouvrir()
       lagune?.remettre()

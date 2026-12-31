@@ -250,7 +250,7 @@ test('l’ombre au soleil : refaite quand une pièce arrive, se pose, tombe ou s
   // Avec elles, les rues qui ne s'ouvrent jamais.
   montrer(module, depart, 30)
   const n = faites()[0]!
-  expect(n).toBeGreaterThanOrEqual(depart.emplacements.length)
+  expect(n).toBeGreaterThanOrEqual(depart.emplacements.filter((e) => e.cassable !== 'mobilier').length) // lui est dans le quartier
   for (const etat of [avec('intacte'), avec('abimee'), avec('vide'), depart]) montrer(module, etat, 30)
   expect(faites()).toEqual([n + 1, n + 1, n, n])
   module.nouvellePartie!()
@@ -755,4 +755,22 @@ test('une explosion jette des gravats et renvoie en l’air les planches qui tra
   expect(pieces(scene).length).toBeLessThanOrEqual(240)
   module.nouvellePartie!()
   expect(pieces(scene)).toEqual([])
+}, 60_000)
+
+test('le mobilier du marché : chacun est dessiné à la place où la partie le tient ; cassé, il s’efface et vole en pièces, et une autre partie le remet', async () => {
+  const { posesDuMobilier } = await import('./mobilier.ts')
+  const poses = posesDuMobilier(XIGUAN)
+  expect([poses.size > 20, new Set(poses.values()).size]).toEqual([true, poses.size])
+  const { scene, monter } = await monde()
+  const module = await monter()
+  const [[nom]] = [...poses]
+  const casse = { ...depart, emplacements: depart.emplacements.map((e) => ({ ...e, ...(XIGUAN.cassables![e.nom] && e.nom !== nom && { solidite: 40, etat: 'intacte' as const }), ...(e.nom === nom && { solidite: 0, etat: 'vide' as const }) })) }
+  const entier = { ...casse, emplacements: casse.emplacements.map((e) => (e.nom === nom ? { ...e, solidite: 40, etat: 'intacte' as const } : e)) }
+  const volent = () => scene.getObjectsByProperty('name', 'debris').reduce((n, lot) => n + (lot as THREE.BatchedMesh).instanceCount, 0)
+  montrer(module, entier, 1)
+  expect(volent()).toBe(0)
+  montrer(module, casse, 1)
+  expect(volent()).toBeGreaterThan(0)
+  module.nouvellePartie!()
+  expect(volent()).toBe(0)
 }, 60_000)

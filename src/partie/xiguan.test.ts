@@ -426,6 +426,11 @@ test('petits trous : accroupi, on passe les six murs dans les deux sens ; debout
 test('objets du décor : solides à la place où ils sont dessinés, et le joueur s’arrête contre le camion du quai', async () => {
   expect(OBJETS.length).toBeGreaterThan(100)
   for (const { id, min, size } of OBJETS) {
+    const meuble = XIGUAN.emplacements![id]
+    if (meuble) {
+      expect(meuble, id).toEqual({ centre: min.map((c, axe) => expect.closeTo(c + size[axe]! / 2, 6)), taille: size.map((t) => expect.closeTo(t, 6)) })
+      continue
+    }
     const volume = XIGUAN.paves.filter((p) => p.type === 'caisse' && p.centre.every((c, axe) => c - p.taille[axe]! / 2 > min[axe]! - 1e-6 && c + p.taille[axe]! / 2 < min[axe]! + size[axe]! + 1e-6)).reduce((v, p) => v + p.taille[0] * p.taille[1] * p.taille[2], 0)
     expect(volume, id).toBeCloseTo(size[0]! * size[1]! * size[2]!, 3)
   }
