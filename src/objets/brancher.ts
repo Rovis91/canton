@@ -88,7 +88,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'crabe') {
         lagune?.evenement(e)
         if (e.etape === 'sort' || e.etape === 'plonge' || e.etape === 'mort') effets.eclabousser(e.point, 5)
-        else if (e.etape === 'coup' && e.sorte) effets.eclabousser(e.point, e.sorte === 'ecume' ? 1.5 : 2.5)
+        else if (e.etape === 'coup' && e.sorte) effets.eclabousser(e.point, e.sorte === 'jet' ? 1.5 : 2.5)
         else if (e.etape === 'carapace' || e.etape === 'touche') effets.impact(e.point, camera.position)
         else if (e.etape === 'ficelle' || e.etape === 'travee') {
           effets.bois({ centre: e.point, taille: e.etape === 'travee' ? [9, 0.4, 3.6] : [1, 1, 1] }, true)

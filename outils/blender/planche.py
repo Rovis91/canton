@@ -1,13 +1,15 @@
 # La planche gravée de l'accueil : le sonneur devant un gong de laiton, le quartier, les goules, et le noir où s'écrit le menu.
-#   python outils/blender/planche.py <dossier des rendus> <sortie>.avif
+# Celle du village flottant (`village` en dernier) : le tireur au chapeau devant le soleil qui se couche dans l'eau, le bateau-restaurant, les noyées, le crabe.
+#   python outils/blender/planche.py <dossier des rendus> <sortie>.avif [village]
 # Se lance avec Python (numpy, scipy, Pillow), sans Blender. Le dossier contient les rendus de personnages.py et `grue.jpg`, la vue du jeu
-# que prend aussi tirage.py. Tout le reste est calculé ici. La même entrée redonne la même image.
+# que prend aussi tirage.py ; pour le village, `village.png`, le bateau-restaurant vu au ras de l'eau. Tout le reste est calculé ici. La même entrée redonne la même image.
 import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as N
 
-RENDUS, SORTIE = sys.argv[1:]
+RENDUS, SORTIE = sys.argv[1:3]
+VILLAGE = 'village' in sys.argv[3:]
 L, H = 2560, 1440
 g = lambda a, s: N.gaussian_filter(a, s)
 Y, X = np.mgrid[0:H, 0:L].astype(np.float32)
@@ -30,8 +32,8 @@ noms = list(CODES)
 def passe(nom, s, miroir):
     im = Image.open(f'{RENDUS}/{nom}-{s}.png').convert('RGBA')
     return im.transpose(Image.FLIP_LEFT_RIGHT) if miroir else im
-def corps(encre, couvre, nom, x, y, h, miroir=False, pas=6.4, noir=0., pale=0., contour=1.):
-    """Pose un personnage : (x, y) coin haut gauche, h hauteur de l'image. noir : à contre-jour ; pale : dans la brume."""
+def corps(encre, couvre, nom, x, y, h, miroir=False, pas=6.4, noir=0., pale=0., contour=1., eau=None):
+    """Pose un personnage : (x, y) coin haut gauche, h hauteur de l'image. noir : à contre-jour ; pale : dans la brume ; eau : la ligne où l'eau le coupe."""
     lum, plat, rel = (passe(nom, s, miroir) for s in ('lumiere','plat','relief'))
     w = round(lum.width*h/lum.height)
     A = [np.asarray(i.resize((w, h), Image.LANCZOS if k != 1 else Image.NEAREST), np.float32)/255 for k, i in enumerate((lum, plat, rel))]
@@ -39,6 +41,7 @@ def corps(encre, couvre, nom, x, y, h, miroir=False, pas=6.4, noir=0., pale=0., 
     c = np.s_[y0:y1, x0:x1]; q = np.s_[y0-y:y1-y, x0-x:x1-x]
     lum, plat, rel = (a[q] for a in A)
     alpha = np.clip(lum[...,3]*1.0, 0, 1)
+    if eau: alpha = alpha*np.clip(eau + 3*trem[c] + 5*np.sin(X[c]/17) - Y[c], 0, 1)
     piece = np.stack([((plat[...,:3]-np.array(CODES[n], np.float32))**2).sum(-1) for n in noms]).argmin(0)
     val = np.array([VAL[n] for n in noms], np.float32)[piece]
     t = np.clip((g(lum[...,0], .8)-.34)/.6, 0, 1)
@@ -83,20 +86,26 @@ nuage = bruit(420, 3, 2.4, 5)
 ciel = np.clip(.30 + .38*nuage + .25*lisse(R, R+900, r) - .5*np.exp(-((r-R)/70)**2), 0, 1)
 encre = tailles((r + 5*trem + 16*bruit(300, 5))/11., ciel*.8)
 # --- le grand gong, à l'encre rouge
-d = r/R
-ombre = .5+.5*np.cos(ang-2.4)
-plein = np.clip((R-r)+.5, 0, 1)
-rel_ = np.select([d<.2, d<.24, d<.80, d<.84, d<.94], [.55-.45*ombre, .95, .30+.42*(1-ombre)*lisse(.2,.8,d)+.18*fin*.5, .98, .45-.2*ombre], 1.)
-rg = tailles((r+2*trem)/9., np.clip(rel_ + .28, 0, 1.1), .2)
-clous = 40
-u = ((ang/(2*np.pi)*clous) % 1 - .5)*2*np.pi*R*.89/clous
-clou = np.hypot(u, r-R*.89)
-rg = np.where((d>.845)&(d<.935), np.where(clou<17, np.where(clou<12, .0, 1.), rg), rg)
+if VILLAGE:  # un soleil plein, que la brume barre de plus en plus en descendant
+    plein = np.clip((R-r)+.5, 0, 1)
+    bas_ = lisse(CY-60, CY+R*.75, Y)
+    rg = 1 - tailles((Y+4*trem)/46., bas_*.62, .06)
+    rg = np.maximum(rg*(1-.5*tailles((r+3*trem)/9., .34+.2*fin, .2)*(1-bas_)), 0)
+else:
+    d = r/R
+    ombre = .5+.5*np.cos(ang-2.4)
+    plein = np.clip((R-r)+.5, 0, 1)
+    rel_ = np.select([d<.2, d<.24, d<.80, d<.84, d<.94], [.55-.45*ombre, .95, .30+.42*(1-ombre)*lisse(.2,.8,d)+.18*fin*.5, .98, .45-.2*ombre], 1.)
+    rg = tailles((r+2*trem)/9., np.clip(rel_ + .28, 0, 1.1), .2)
+    clous = 40
+    u = ((ang/(2*np.pi)*clous) % 1 - .5)*2*np.pi*R*.89/clous
+    clou = np.hypot(u, r-R*.89)
+    rg = np.where((d>.845)&(d<.935), np.where(clou<17, np.where(clou<12, .0, 1.), rg), rg)
 rouge = np.maximum(rouge, rg*plein)
 encre *= (1-np.clip((R+7-r)/3, 0, 1))
 encre = np.maximum(encre, np.clip(1.6-np.abs(r-R-2)/2.2, 0, 1))
 # --- le quartier : une vue du jeu, retournée pour que la grue tombe à droite du gong
-im = Image.open(f'{RENDUS}/grue.jpg').convert('RGB').transpose(Image.FLIP_LEFT_RIGHT).resize((L, H), Image.LANCZOS)
+im = Image.open(f'{RENDUS}/village.png').convert('RGB').resize((L, H), Image.LANCZOS) if VILLAGE else Image.open(f'{RENDUS}/grue.jpg').convert('RGB').transpose(Image.FLIP_LEFT_RIGHT).resize((L, H), Image.LANCZOS)
 vj = np.asarray(im, np.float32)/255
 DX = 70
 vj = np.concatenate([vj[:, 1:DX+1][:, ::-1], vj[:, :L-DX]], 1)
@@ -106,16 +115,20 @@ clair = (g(vue, 1.2) > .40) & (grad < .16) & (Y < 700)
 lab, _ = N.label(clair); garde = np.unique(lab[:560][clair[:560]]); taille = np.bincount(lab.ravel())
 cielm = np.isin(lab, [k for k in garde if k and taille[k] > 60])
 cielm = N.binary_dilation(cielm, iterations=1)
+if VILLAGE:  # le ciel du soir n'a pas de bord franc : il est lisse et bleu ou rose, au-dessus de l'eau
+    plat_ = N.uniform_filter((g(vue,1.) - g(vue,9))**2, 25).clip(0)**.5 < .012
+    lab, _ = N.label(plat_ & (Y < 830)); haut_ = np.unique(lab[0]); cielm = N.binary_dilation(np.isin(lab, haut_[haut_ > 0]), iterations=13) & (grad < .10)
+    cielm = N.binary_closing(cielm, iterations=6) | (Y < 20); cielm[:, :12] = cielm[:, 12:13]; cielm[:, -12:] = cielm[:, -13:-12]
 ville = g((~cielm).astype(np.float32), .7)
 bas = Y > 660
 lo, hi = np.percentile(vue[(~cielm) & bas], [3, 97]); n = np.clip((vue-lo)/(hi-lo), 0, 1)
 n = np.clip(n + 1.0*(g(n,1.)-g(n,14)), 0, 1)
 prof = lisse(700, H, Y)
 dv = np.clip(1-n, 0, 1)**1.1*(.60+.42*prof)
-dv = np.where(bas, dv, .55+.45*dv)      # la grue, à contre-ciel
+dv = np.where(bas, dv, .22+.78*dv if VILLAGE else .55+.45*dv)      # la grue, à contre-ciel
 hor = 868
-sol = Y > 985
-ps = np.where(sol, 60*np.log(np.maximum(Y-hor,1)) + 1.2*trem, (Y + .10*X + 3*trem)/5.6)
+sol = Y > (930 if VILLAGE else 985)
+ps = np.where(sol, 60*np.log(np.maximum(Y-hor,1)) + (.55*trem + .3*np.sin(X/74+Y/31) if VILLAGE else 1.2*trem), (Y + .10*X + 3*trem)/5.6)
 ev = tailles(ps, dv*1.0)
 ev = np.maximum(ev, tailles((X*.94+Y*.34+3*trem)/6.6, lisse(.55, 1, dv)*.75))
 ev = np.maximum(ev, lisse(.25, .6, grad)*.85*(~sol))
@@ -125,19 +138,30 @@ encre = encre*(1-ville)+ev*ville; rouge = rouge*(1-ville)
 # --- ceux qui viennent
 couvre = np.zeros((H, L), np.float32); lait = np.zeros((H, L), np.float32); chif = np.zeros((H, L), np.float32)
 base = lambda y, h: int(y-h*.955)
-foule = [('goule-traine', 60, 990, 330, 0, .35), ('goule-griffe', 1210, 985, 320, 1, .35), ('brute', 330, 1000, 380, 0, .3), ('goule-bras', 1380, 1000, 350, 0, .3), ('goule-traine', 1130, 1010, 360, 1, .25), ('goule-griffe', 170, 1040, 440, 0, .15),
-         ('goule-traine', 1300, 1080, 520, 1, .08), ('goule-bras', -120, 1110, 560, 1, .05), ('brute', 1080, 1130, 640, 1, 0), ('goule-griffe', 150, 1190, 720, 0, 0)]
-for nom, x, yb, hh, m, p in foule:
-    corps(encre, couvre, nom, x, base(yb, hh), hh, bool(m), pas=5.0 if hh < 500 else 5.8, pale=p, noir=.12)
+# Des ronds dans l'eau, autour de ce qui en sort.
+def ronds(x, y, l):
+    d = np.hypot((X-x)/l, (Y-y)/(l*.2)); k = np.clip((2.1-d)/.5, 0, 1)*np.clip((d-.12)/.1, 0, 1)*(Y > y-l*.16)
+    e = tailles(d*4.6+.25*trem, .30+.12*fin, .2)
+    encre[:] = encre*(1-.92*k)+e*.92*k
+if VILLAGE:
+    corps(encre, couvre, 'crabe', 850, 585, 600, pas=5.8, noir=.05, eau=985); ronds(1400, 975, 330)
+    for nom, x, yb, hh, m, p, taille_eau in [('noyee-tend', 250, 1010, 330, 0, .35, .52), ('noyee-griffe', 960, 1040, 330, 0, .3, .5), ('noyee-griffe', 40, 985, 290, 0, .4, .5), ('noyee-tend', -60, 1230, 760, 0, 0, .56), ('noyee-tend', 960, 1340, 860, 1, 0, .55)]:
+        y0 = int(yb-hh*taille_eau); ronds(x+hh*.5, yb, hh*.24); corps(encre, couvre, nom, x, y0, hh, bool(m), pas=5.0 if hh < 500 else 5.8, pale=p, noir=.12, eau=yb)
+else:
+    foule = [('goule-traine', 60, 990, 330, 0, .35), ('goule-griffe', 1210, 985, 320, 1, .35), ('brute', 330, 1000, 380, 0, .3), ('goule-bras', 1380, 1000, 350, 0, .3), ('goule-traine', 1130, 1010, 360, 1, .25), ('goule-griffe', 170, 1040, 440, 0, .15),
+             ('goule-traine', 1300, 1080, 520, 1, .08), ('goule-bras', -120, 1110, 560, 1, .05), ('brute', 1080, 1130, 640, 1, 0), ('goule-griffe', 150, 1190, 720, 0, 0)]
+    for nom, x, yb, hh, m, p in foule:
+        corps(encre, couvre, nom, x, base(yb, hh), hh, bool(m), pas=5.0 if hh < 500 else 5.8, pale=p, noir=.12)
 rouge *= (1-couvre)
 # --- le sonneur
 cs = np.zeros((H, L), np.float32)
-corps(encre, cs, 'sonneur', 60, -95, 1720, pas=6.6)
+if VILLAGE: corps(encre, cs, 'tireur', -90, -40, 1900, pas=6.6)
+else: corps(encre, cs, 'sonneur', 60, -95, 1720, pas=6.6)
 rouge *= (1-cs)
 GX, GY, GR = 1173, 433, 146
 gd = np.hypot(X-GX, (Y-GY))/GR
 rond = np.where(gd < .24, .25, np.where(gd < .30, .95, np.where(gd < .74, .34+.3*np.clip((X-GX+Y-GY)/GR, -.6, 1), np.where(gd < .80, .95, .2))))
-encre = np.maximum(encre, tailles((gd*GR+1.2*trem)/6.2, rond)*lait*(gd < .93))
+if not VILLAGE: encre = np.maximum(encre, tailles((gd*GR+1.2*trem)/6.2, rond)*lait*(gd < .93))
 rouge = np.maximum(rouge, lait)
 # --- la planche s'assombrit vers le menu : les tailles grossissent jusqu'au noir
 f = lisse(1420, 1800, X + 60*bruit(160, 21) )
@@ -145,11 +169,11 @@ entaille = tailles((Y + .16*X + 6*trem)/8.6, f*1.5, .22)
 encre = np.maximum(encre, entaille); encre = np.where(X > 1830, 1., encre)
 rouge *= (1-entaille); rouge = np.where(X > 1830, 0, rouge)
 # --- l'encre manque par endroits, jamais sur le visage
-loin = 1-np.exp(-((X-800)**2+(Y-400)**2)/210**2)
+loin = 1-np.exp(-((X-(720 if VILLAGE else 800))**2+(Y-(690 if VILLAGE else 400))**2)/210**2)
 manque = np.clip((usure-.74)*22, 0, 1)*(1-lisse(1450, 1700, X))*(loin > .5)
 encre = encre*(1-manque); rouge = rouge*(1-.85*np.clip((bruit(14, 31, 1, 4)-.62)*12, 0, 1))
 papier = np.array([0xd8,0xcf,0xb6], np.float32)/255*(1+.035*bruit(500, 41)+.02*bruit(5, 42, 3, 2))[...,None]
-rgb = papier*(1-rouge[...,None]) + np.array([0xb8,0x80,0x2a], np.float32)/255*rouge[...,None]
+rgb = papier*(1-rouge[...,None]) + np.array([0xb8,0x4a,0x24] if VILLAGE else [0xb8,0x80,0x2a], np.float32)/255*rouge[...,None]
 rgb = rgb*(1-chif[...,None]) + np.array([0xc4,0x4a,0x18], np.float32)/255*chif[...,None]
 rgb = rgb*(1-encre[...,None]) + np.array([0x16,0x19,0x1a], np.float32)/255*encre[...,None]
 Image.fromarray((np.clip(rgb, 0, 1)*255).astype(np.uint8)).save(SORTIE, 'AVIF', quality=50, speed=4)

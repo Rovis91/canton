@@ -90,7 +90,7 @@ const COUP_DU_CRABE: Record<CoupDuCrabe, Bruit[]> = {
   pince: [['barricade-casse', { vitesse: 0.8, plus: 6 }], ['plomb-tombe', { vitesse: 0.7, plus: 4 }]],
   balayage: [['geste', { vitesse: 0.5, plus: 20 }], ['barricade-coup', { vitesse: 0.6, plus: 8, dans: 0.1 }]],
   masse: [['bidon-explosion', { vitesse: 0.6, plus: -4 }], ['barricade-casse', { vitesse: 0.6, plus: 6 }]],
-  ecume: [['filet-lance', { vitesse: 0.7, plus: 6 }]],
+  jet: [['filet-lance', { vitesse: 0.7, plus: 6 }]],
   travee: [],
 }
 const DU_BATEAU = { cloche: [['vague-debut', { vitesse: 2.1, plus: -8 }], ['vague-debut', { vitesse: 2.1, plus: -9, dans: 0.9 }]], amarre: [['barricade-coup', { vitesse: 0.6, plus: 4 }], ['panier-descend', { dans: 0.3 }]], part: [['panier-monte', {}]] } satisfies Record<string, Bruit[]>
@@ -313,6 +313,8 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'compagnon' && (e.etape === 'touche' || e.etape === 'aTerre' || e.etape === 'mort')) {
           const c = etat.lagune!.compagnon
           bruire([['joueur-touche', { vitesse: 0.9, plus: 2 }], ...(e.etape === 'touche' ? [] : [['chute-corps', { dans: 0.3 }] as const])], [c.x, c.pieds + 1, c.z])
+          // Où qu'on soit, trois coups de cloche : il est tombé.
+          if (e.etape === 'aTerre') for (const dans of [0, 0.3, 0.6]) moteur.jouer('vague-debut', { vitesse: 2.6, dans, plus: -4 })
         }
         if (e.type === 'cocktail') {
           // Le chiffon prend dans la main, le geste, puis le verre et l'essence.

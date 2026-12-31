@@ -144,7 +144,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   const rive = VILLAGE ? new THREE.Group() : TEMPLE ? pitons() : masses(37, 60, 175, (i, h) =>
     i === 0 ? [[1.8, 15.6, 6], [64, -0.8, -72.9]] : i < 4 ? [[150, 3.4, 6], [i * 110 - 160, -0.8, -80]] : [[5 + 9 * h(1), 5 + 7 * h(2) + (h(3) > 0.85 ? 7 : 0), 6], [-90 + (i - 4) * 9 + 4 * h(4), -0.8, -78 - 8 * h(5)]])
   // La ville derrière les maisons closes, sur les trois autres côtés, pour que le quartier ne flotte pas dans le vide.
-  const ville = TEMPLE ? new THREE.Group() : VILLAGE ? masses(90, 90, 330, (i, h) => [[9 + 9 * h(1), 9 + 8 * h(2) + (h(3) > 0.8 ? 9 : 0) + 0.12 * i / 3, 8 + 8 * h(5)], [-32 - 15 * (i % 3) - 5 * h(4), -0.6, -130 + Math.floor(i / 3) * 13 + 4 * h(6)]]) : masses(66, 70, 150, (i, h) => {
+  const ville = TEMPLE ? new THREE.Group() : VILLAGE ? masses(90, 30, 210, (i, h) => [[9 + 9 * h(1), 9 + 8 * h(2) + (h(3) > 0.8 ? 9 : 0) + 0.12 * i / 3, 8 + 8 * h(5)], [-32 - 15 * (i % 3) - 5 * h(4), -0.6, -130 + Math.floor(i / 3) * 13 + 4 * h(6)]]) : masses(66, 70, 150, (i, h) => {
     const [cote, k] = [i % 3, Math.floor(i / 3)]
     const [long, loin] = [(cote === 1 ? -14 : 0) + k * (cote === 1 ? 7 : 5.8) + 2 * h(3), 13 + 14 * h(4)]
     const place: Trio = cote === 0 ? [-loin, -0.3, long + 3] : cote === 1 ? [long, -0.3, 116 + loin] : [120 + loin, -0.3, long + 3]

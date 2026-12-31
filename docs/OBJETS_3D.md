@@ -181,6 +181,15 @@
 | Sampans | le village flottant | avant | vu | Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur. |
 | Outils de pêche | le village flottant | avant | vu | Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche. |
 | Lanternes et fanions | le village flottant | avant | supposé | Tendus entre deux perches, ils montrent de loin par où passent les pontons. |
+| Au bord des pontons | le village flottant | avant, pendant | supposé | Un seau, des jarres, un filet, des herbes en pot : chacun rangeait dehors ce que sa maison ne pouvait pas contenir. |
+| La ville au-dessus du quai | le village flottant | avant | vu | Les immeubles à balcons du bord de la rivière et la cheminée d'une filature : le linge y est encore, personne ne le rentre. |
+| Maisons sur pilotis | le village flottant | avant, pendant | vu | Ceux qui n'avaient pas de bateau ont bâti sur la vase, avec ce que la rivière apportait. |
+| Grands filets levants | le village flottant | avant | vu | On descend le filet, on attend, on le lève à deux : il nourrissait une famille. Il est resté levé. |
+| Jonques au mouillage | le village flottant | avant, pendant | vu | Les voiles lattées, cousues de pièces. Leurs équipages sont descendus à terre le premier jour. |
+| Le caboteur échoué | le village flottant | pendant | supposé | Il fuyait vers la mer, trop chargé. Il s'est couché sur le banc de vase. |
+| Le pont de fer | le village flottant | avant, pendant | décrit | Le pont de la ville sur la rivière ; l'armée en a fait sauter une travée pour couper la route. |
+| L'îlot de la pagode | le village flottant | avant | vu | Une tour de brique qui guidait les bateaux. Des buissons poussent sur ses toits. |
+| Plantes d'eau | le village flottant | après | vu | Plus aucune hélice ne les coupe : elles gagnent les bassins. |
 | La grande salle | le temple | avant | vu | Brique grise, colonnes rouges, tuiles vertes, pignons arrondis : ce qu'ont en commun les temples de Canton, sans en copier un. |
 | L'enceinte | le temple | avant, pendant | supposé | Un mur d'enduit rouge fané, deux fois percé à l'est. Les clochettes de chaque porte disent d'où l'on vient. |
 | Terrasses et escaliers | le temple | avant | vu | Trois niveaux de granit, du quai à la grande salle : on tire d'en haut, on s'y fait prendre d'en bas. |
@@ -221,6 +230,7 @@
 | Porte blindée | le bout du quai | pendant, après | supposé | Posée par l'armée le jour où l'on a fermé le quartier : au-delà, le tunnel mène aux bassins et aux bateaux. Personne n'en a la clef. Quelqu'un, derrière, n'en a pas besoin. |
 | Le bateau ravitailleur | le village flottant | maintenant | supposé | Ceux d'en face n'ont plus de panier à lancer jusqu'ici : ils viennent eux-mêmes, une cloche devant, et ne restent qu'une accalmie. |
 | Les travées de la ferme | le village flottant | avant | vu | Deux ponts de planches posés sur des fûts, entre les bassins : le crabe les casse sous les pieds du sonneur. |
+| Ce que lance le crabe | le village flottant | maintenant | supposé | Il prend ce qui traîne au fond : des noyés de la crue et des blocs du quai. |
 | Le crabe ficelé | le village flottant | maintenant | supposé | Un crabe poilu ficelé pour le marché, jamais vendu : il a grossi dans ses ficelles de paille. Ce sont elles qu'il faut couper. |
 | Portes à rondins | le temple | avant | vu | La porte à claire-voie des vieilles maisons de Canton, agrandie : on voit qui vient, et on tire au travers. |
 | Le palanquin | le temple | maintenant | inventé | Une chaise de cortège que quatre goules portent encore. Quelqu'un avait cloué un volet devant : il arrête les balles. |

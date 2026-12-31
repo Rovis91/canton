@@ -217,7 +217,7 @@ const ihm = creerInterface(element('interface'), {
     if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
     void recommencer()
   },
-  tenirLaSouris: (oui) => void (oui ? capturerSouris() : document.exitPointerLock()),
+  tenirLaSouris: (oui, parEchap) => void (!oui ? document.exitPointerLock() : parEchap ? reprendreApresEchap() : capturerSouris()),
   bruit: menuSonore.bruit,
   ecran(nom) {
     menuSonore.ecran(nom)
@@ -320,7 +320,7 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
   poids: 'Ce ponton en porte déjà trop : il coulerait',
-  deux: 'Deux tourelles au plus dans le village : déplace-les avec X',
+  tourelles: `${decor.tourelles} tourelles au plus ici : change-les de place avec X`,
   escale: 'Laisse la place du bateau',
   porte: 'Laisse la porte libre',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
@@ -447,9 +447,30 @@ alleger(reglages.legere)
 let lachee: number | null = null
 /** Un geste la reprend ; un second Échap ouvre le menu (porteur, 2026-12-31). */
 function lacher() {
-  if (lachee === null) setTimeout(() => { if (lachee !== null && enJeu && !ihm.ouverte) void capturerSouris() }, 1400) // le délai de Chrome après Échap
+  if (lachee === null) setTimeout(() => { if (lachee !== null && enJeu && !ihm.ouverte && !echapTenue) void capturerSouris() }, 1400) // le délai de Chrome après Échap
   lachee ??= performance.now()
   souris.tir = souris.viser = false
+}
+/** L'instant où Échap a refermé un achat. */
+let refermee = -Infinity
+/** Tenue, Échap rendrait la souris en se relevant : on attend. */
+let echapTenue = false
+const REPRISE = { apres: 120, garde: 400 } // ms
+/** Chrome rend la souris quand la touche Échap se relève : la reprendre avant ouvrait le menu de pause (porteur, 2026-12-31). */
+function reprendreApresEchap() {
+  refermee = performance.now()
+  echapTenue = true
+  lacher()
+  addEventListener('keyup', function relevee(e) {
+    if (e.code !== 'Escape') return
+    removeEventListener('keyup', relevee)
+    echapTenue = false
+    setTimeout(() => {
+      if (lachee === null || !enJeu || ihm.ouverte) return
+      refermee = -Infinity
+      void capturerSouris()
+    }, REPRISE.apres)
+  })
 }
 async function capturerSouris() {
   // Dans le clic : le navigateur n'autorise le son qu'après un geste.
@@ -491,8 +512,9 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement !== canvas) {
     if (ihm.ouverte) return
     // Échap range la pièce qu'on allait poser ; la fenêtre quittée, elle, met en pause.
-    if (!enJeu || !enPose || !document.hasFocus()) return suspendre()
+    if (!enJeu || !(enPose || performance.now() - refermee < REPRISE.garde) || !document.hasFocus()) return suspendre()
     enPose = null
+    refermee = -Infinity
     return lacher()
   }
   lachee = null
@@ -628,10 +650,10 @@ const marques = creerMarques(element('marques'))
 const montrerLesReperes = creerReperes(element('reperes'))
 const DANS_LA_CAISSE = { munitions: 'les munitions', grenades: 'la grenade', soins: 'les soins', mine: 'la mine' }
 /** Devant une caisse scellée : la touche pour l'ouvrir, puis pour prendre, ou ce qui y reste faute de place. */
-function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades }: typeof partie.etat) {
+function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades, lagune }: typeof partie.etat) {
   const caisse = caisses.find((c) => c.nom === caisseDevant)
   if (!caisse || (caisse.ouverte && !caisse.reste)) return ''
-  if (caisse.ouverte && caisse.contenu === 'soins' && vie >= vieMax) return 'Des soins y restent : ta vie est pleine'
+  if (caisse.ouverte && caisse.contenu === 'soins' && vie >= vieMax) return lagune?.compagnon.etape === 'suit' && lagune.compagnon.vie < 1 ? 'E : soigner ton compagnon' : 'Des soins y restent : ta vie est pleine'
   if (caisse.ouverte && caisse.contenu === 'grenades' && reserveDeGrenades >= GRENADES.auPlus) return 'Une grenade y reste : tu n’as plus de place'
   if (caisse.ouverte) return `E : prendre ${DANS_LA_CAISSE[caisse.contenu]}`
   return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
@@ -707,7 +729,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat))
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
 }
 
 /** Ce que l'auteur seul lit : ses coéquipiers le voient. */

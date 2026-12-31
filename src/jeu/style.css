@@ -170,7 +170,11 @@ small {
 #reperes p[hidden] { display: none; }
 #reperes i { display: grid; place-items: center; width: 4.4vh; height: 4.4vh; background: #a8391a; border: 2px solid #f0e6ca; font: 2.8vh "Canton chinois", serif; rotate: 45deg; }
 #reperes i > * { rotate: -45deg; font-style: normal; }
-#reperes .compagnon i { background: #d2691e; }
+#reperes .compagnon { color: #ffd9a0; font-size: max(16px, 2.4vh); }
+#reperes .compagnon i { width: 7vh; height: 7vh; font-size: 4.4vh; background: #c22d14; animation: appel .7s ease-in-out infinite alternate; }
+#reperes .compagnon span { margin-top: 2vh; }
+@keyframes appel { to { scale: 1.25; } }
+@media (prefers-reduced-motion: reduce) { #reperes .compagnon i { animation: none; } }
 #reperes .ennemi i { background: #16191a; }
 #reperes .equipier i { display: none; }
 #reperes span { margin-top: 1vh; }

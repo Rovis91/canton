@@ -18,14 +18,14 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 ## Le niveau 2 : le village flottant
 
-À l'accueil, la ligne « Niveau » le choisit et « Jouer » le charge : avec l'équipement de ta dernière sortie, sinon un équipement type. Tes armes te suivent, pas tout ton argent. Si tu meurs, tu reprends à son début.
+À l'accueil, la ligne « Niveau » le choisit et « Jouer » le charge : avec l'équipement de ta dernière sortie, sinon un équipement type. Tes armes te suivent, pas tout ton argent.
 
 - **Les assauts** s'enchaînent seuls, douze en tout, le premier aussi dur que la dixième vague du quartier. Ils viennent des ruelles du quai et de l'eau, par n'importe quel bord : surveille ton dos. Les trois derniers ennemis sont marqués à l'écran.
-- **Le bateau** accoste pendant l'accalmie, ailleurs à chaque fois : écoute sa cloche et suis son signe à l'écran. E devant lui ouvre la liste ; tu reçois aussitôt.
-- **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te vaut un fusil de précision, gardé pour les parties suivantes ; clic droit pour la lunette.
+- **Le bateau** accoste pendant l'accalmie, ailleurs à chaque fois : suis sa cloche et son signe. E ouvre la liste ; tu reçois aussitôt, et les munitions font le plein. Dix secondes après un achat, l'assaut part.
+- **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. Tes soins et ton armure lui servent aussi. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te vaut un fusil de précision, gardé pour les parties suivantes ; clic droit pour la lunette.
 - **L'eau** use vite ta vie et t'empêche de tirer : avance contre n'importe quel bord, tu te hisses. Des bulles annoncent une goule qui en sort.
-- **Les pontons** ne portent qu'un certain nombre de constructions ; deux tourelles au plus, qui s'usent en tirant.
-- **Le crabe**, au douzième assaut : coupe ses quatre cordes à la balle, puis tire dans son ventre. Quitte le cercle qui se dessine au sol, il va y frapper. Presque sans balles, on t'en lance quand il ressort. Lui mort, le bateau vient te chercher.
+- **Les pontons** ne portent qu'un certain nombre de constructions ; cinq tourelles au plus (trois au quartier).
+- **Le crabe**, au douzième assaut : coupe ses quatre cordes à la balle, puis tire dans son ventre. Quitte le cercle au sol, il va y frapper. Presque sans balles, on t'en lance. Lui mort, le bateau vient te chercher.
 
 ## Le niveau 3 : le temple
 
@@ -46,7 +46,7 @@ Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier 
 
 Jusqu'à quatre, avec internet. À l'accueil, « À plusieurs » :
 
-- **Tu invites** : ton nom, « Créer une partie ». Un code de cinq signes s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. Au premier lancement, Windows demande s'il laisse passer le jeu : accepte, réseaux privés. Garde ta page ouverte : la partie tourne chez toi.
+- **Tu invites** : ton nom, « Créer une partie ». Un code de cinq signes s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. La première fois, Windows demande s’il laisse passer le jeu : accepte, réseaux privés. Garde ta page ouverte : le jeu tourne chez toi.
 - **Tu rejoins** : ton nom, le code, « Rejoindre », même en cours de partie.
 - **À terre**, on a trente secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent aussi tes amis.
 - L'argent et les matériaux sont à tous. Le menu n'arrête rien.

@@ -1,4 +1,4 @@
-# Les personnages dessinés de l'interface : le sonneur, les gens de l'autre rive, les goules. Mêmes corps et mêmes vêtements que ceux du jeu
+# Les personnages dessinés de l'interface : le sonneur, les gens de l'autre rive, les goules, et pour le village flottant le tireur au chapeau, les noyées et le crabe. Mêmes corps et mêmes vêtements que ceux du jeu
 # (goules.py : générateur libre MPFB 2, corps MakeHuman en CC0), coiffés, habillés, un gong à la main, puis posés et éclairés.
 # Aucune image reprise. Écrit trois images par personnage (lumière, couleurs à plat, relief), que tirage.py change en affiche, gravure ou photo.
 #
@@ -14,6 +14,8 @@ DOSSIER = os.path.abspath(ARGS[0])
 option = lambda nom, defaut: ARGS[ARGS.index(nom) + 1] if nom in ARGS else defaut
 SEUL, HAUT = option("--seul", None), int(option("--haut", 1500))
 os.makedirs(DOSSIER, exist_ok=True)
+
+sys.path[:0] = [os.path.join(ICI, "decor"), os.path.join(ICI, "style")]  # le fusil et le crabe viennent du décor
 
 # goules.py fabrique ses goules dès qu'on l'ouvre : on n'en prend que les fonctions, jusqu'à cette ligne.
 source = open(os.path.join(ICI, "goules.py"), encoding="utf-8").read().split("\nassert SEULE is None")[0].replace('"cupsize": .5, "firmness": .5', '"cupsize": 0, "firmness": 0')
@@ -42,6 +44,9 @@ VIEUX = dict(gender=1.0, age=.92, muscle=.4, weight=.35, proportions=.4, height=
 VIF = dict(plaques=0, tablier=False, chiffon=None, plis=.8, pied=.72)
 FRAPPE_LE_GONG = dict(bassin=(0, 0, -6), ventre=(-4, 0, 6), poitrine=(-4, 0, 14), cou=(2, 0, -4), tete=(6, 0, -8), epaule_g=(0, -12, 0), bras_g=(-30, -74, 0), avantbras_g=(-20, -42, 0),
                       epaule_d=(0, 8, 0), bras_d=(-46, 24, 0), avantbras_d=(-86, -20, 0), cuisse_g=(-16, 0, 0), jambe_g=(10, 0, 0), cuisse_d=(14, 0, 0), jambe_d=(8, 0, 0))
+FUSIL_A_L_EPAULE = dict(bassin=(0, 0, 6), poitrine=(-3, 0, -8), cou=(0, 0, 4), tete=(2, 0, 6), epaule_d=(0, 6, 0), bras_d=(-22, 20, 0), avantbras_d=(-92, 6, 0), bras_g=(6, -8, 0), avantbras_g=(-26, 0, 0),
+                        cuisse_g=(-12, 0, 0), jambe_g=(8, 0, 0), cuisse_d=(8, 0, 0), jambe_d=(6, 0, 0))
+SORT_DE_L_EAU = dict(bassin=(14, 0, 0), ventre=(12, 0, -6), poitrine=(8, 0, -8), tete=(-30, -8, 0), machoire=(26, 0, 0), bras_g=(-104, 8, 0), avantbras_g=(-30, 0, 0), bras_d=(-62, 20, 0), avantbras_d=(-20, 0, 0))
 REPOS = dict(bras=(4, 9, 0), avantbras=(-14, 0, 0))
 TIRE = dict(bassin=(8, 0, 0), ventre=(8, 0, 0), poitrine=(8, 0, -8), cou=(-10, 0, 0), tete=(-22, 0, 0), bras_g=(-120, 10, 0), avantbras_g=(-20, 0, 0), bras_d=(-86, -10, 0), avantbras_d=(-42, 0, 0),
             cuisse_g=(-34, 0, 0), jambe_g=(36, 0, 0), cuisse_d=(18, 0, 0), jambe_d=(6, 0, 0))
@@ -66,6 +71,11 @@ PERSONNAGES = {
     "goule-traine": dict(corps=dict(base), pose=TRAINE, vue=(-38, 0), cadre=(1.95, .88), large=.8),
     "goule-portrait": dict(corps=dict(base), pose=dict(REPOS, tete=(-4, 6, 0), machoire=(16, 0, 0)), vue=(-16, 2), cadre=(.5, 1.47), large=.8),
     "brute": dict(corps=dict(brute), pose=dict(TRAINE, bras_d=(-40, 24, 0)), vue=(26, -10), cadre=(2.5, 1.16), large=.95),
+    # la planche du village flottant
+    "tireur": dict(corps=dict(VIF, genere=HOMME, taille=1.7, cheveux_=1, sangle=True, paille=True, fusil=True), pose=FUSIL_A_L_EPAULE, vue=(-12, -12), cadre=(2.6, 1.25), large=.86),
+    "noyee-tend": dict(corps=dict(base, noyee=True), pose=SORT_DE_L_EAU, vue=(-22, -6), cadre=(2.1, 1.02), large=1.0),
+    "noyee-griffe": dict(corps=dict(base, noyee=True), pose=GRIFFE, vue=(26, -6), cadre=(2.3, 1.08), large=.95),
+    "crabe": dict(crabe=True, vue=(-24, 2), cadre=(5.6, 2.1), large=1.9),
 }
 # Les couleurs à plat : une valeur par matière, que tirage.py reconnaît et remplace par les encres de chaque tirage.
 CODES = dict(peau=(1, 0, 0), chemise=(0, 1, 0), pantalon=(0, 0, 1), tablier=(1, 1, 0), ceinture=(1, 1, 0), oeil=(1, 1, 1), dents=(1, 1, 1), chiffon=(1, 0, 1), cheveux=(0, 0, 0), laiton=(1, .5, 0), bois=(0, .5, 1), trait=(.5, 0, 0))
@@ -182,6 +192,17 @@ def accessoires(corps, ao, c, yeux):
     oeil = (yeux["_g"] + yeux["_d"]) / 2
     if c.get("cheveux_"):
         coiffer(corps, ao, c, yeux)
+    if c.get("paille"):  # le chapeau de paille, large, un peu relevé devant
+        bm = tour([(.012, .235), (.03, .228), (.09, .165), (.16, .088), (.235, .018), (.238, .008), (.225, .012), (.15, .07), (.08, .14), (.001, .2)], 72)
+        bm.transform(Matrix.Translation(oeil + Vector((0, .085, .035)) * H) @ Matrix.Rotation(math.radians(-7), 4, "X"))
+        lier(objet("chapeau", bm, "tablier"), ao, "tete")
+    if c.get("noyee"):  # de longs cheveux trempés, en mèches collées au crâne et aux épaules
+        for i in range(46):
+            a = math.radians(-150 + 300 * i / 45)
+            d, h = Vector((math.sin(a), math.cos(a), 0)), .30 + .16 * (i * 37 % 10) / 10
+            t = oeil + Vector((0, .09, 0)) * H
+            meche = tuyau([t + Vector((d.x * .03, d.y * .04, .125)) * H, t + Vector((d.x * .07, d.y * .09, .085)) * H, t + Vector((d.x * .088, d.y * .108, 0)) * H, t + Vector((d.x * .095, d.y * .11, -.12)) * H, t + Vector((d.x * .12, d.y * .12, -h)) * H], .0095, 6)
+            lier(objet("meche", meche, "cheveux"), ao, "tete")
     if c.get("sangle"):  # une sangle de toile, de l'épaule droite à la hanche gauche, posée sur la chemise
         dep = bpy.context.evaluated_depsgraph_get()
         arbre = __import__("mathutils").bvhtree.BVHTree.FromObject(corps, dep)
@@ -202,6 +223,36 @@ def accessoires(corps, ao, c, yeux):
                 bm.faces.new((r[k], r[k + 1], s[k + 1], s[k]))
         o = objet("sangle", bm, "tablier")
         lier(o, ao, "poitrine")
+
+
+def du_decor(modeles):
+    """Des modèles du décor ou des armes, en morceaux d'une matière de tirage chacun : [(modèle, sa place)]. Leur avant, +z, regarde vers -y ici."""
+    lots = {}
+    for modele, place in modeles:
+        for _, pts, _, mat, teinte, *_ in modele.tris:
+            piece = "chiffon" if teinte == "orange" else "tablier" if teinte in ("corde", "ivoire", "papier", "porcelaine", "verre-jaune") else "bois" if mat == "bois" else "cheveux" if teinte in ("charbon", "cheveux-noirs", "herbe") else "chemise" if teinte in ("laque", "chair") else "pantalon"
+            lots.setdefault(piece, []).append([place @ Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))) @ Vector(p) for p in pts])
+    for piece, tris in lots.items():
+        bm = bmesh.new()
+        for t in tris:
+            bm.faces.new([bm.verts.new(p) for p in t])
+        bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=1e-4)
+        objet("decor-" + piece, bm, piece)
+
+
+def crabe():
+    """Le crabe du jeu, dressé, les deux pinces levées : mêmes morceaux et mêmes attaches que src/objets/crabe.ts."""
+    from objets_lagune import OBJETS as L
+    T, R = lambda *p: Matrix.Translation((p[0], -p[2], p[1])), lambda a, axe: Matrix.Rotation(a, 4, axe)
+    poses = [("crabe-corps", Matrix()), ("crabe-plastron", T(0, .62, 1.62) @ Matrix.Diagonal((1, 2, 1, 1)))]
+    for c in (-1, 1):
+        bras = T(c * 2.1, 1.72, 2.2) @ R(-c * .5, "Z") @ R(-(1.05 if c < 0 else .75), "X")
+        poses += [("crabe-pince", bras), ("crabe-doigt", bras @ T(0, .42, 1.5) @ R(-.75, "X"))]
+        for k in range(4):
+            cap = math.radians((-28 + 20 * k) * c) + (math.pi if c < 0 else 0)
+            hanche = T(c * 2.5, 1.38, .75 - .62 * k) @ R(cap, "Z") @ R(-.55, "Y")
+            poses += [("crabe-cuisse", hanche), ("crabe-tibia", hanche @ T(1.6, 0, 0) @ R(.3, "Y"))]
+    du_decor([(L[n](0), m) for n, m in poses])
 
 
 def poser(ao, pose):
@@ -234,6 +285,14 @@ def en_main(ao, c):
         bm = bmesh.new()
         bmesh.ops.create_uvsphere(bm, u_segments=24, v_segments=16, radius=.046, matrix=Matrix.Translation(m + d * .27))
         objet("mailloche", bm, "tablier")
+    if c.get("fusil"):  # le fusil de précision, tenu debout devant l'épaule, la lunette au-dehors
+        from armes import OBJETS as A
+        m, d = paume("_d"), Vector((-.30, .10, .95)).normalized()         # du poing vers la bouche du canon
+        haut = (Vector((-1, 0, 0)) - d * -d.x).normalized()
+        cote = d.cross(haut)
+        # Dans le repère de l'arme : le canon vers -z, le dessus vers +y ; `du_decor` a déjà tourné z vers -y et y vers z.
+        place = Matrix.Translation(m) @ Matrix((cote, d, haut)).transposed().to_4x4() @ Matrix.Translation((0, .10, -.02))
+        du_decor([(A["precision"](0), place)])
     if c.get("corde"):
         a, b = paume("_g"), paume("_d")
         d = (a - b).normalized()
@@ -306,6 +365,12 @@ def visage(m, yeux, H, vivant):
 
 def fabriquer(nom, p):
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    if p.get("crabe"):
+        crabe()
+        plats = {k: matiere(k, v) for k, v in CODES.items()}
+        for o in bpy.context.scene.objects:
+            o.data.materials.append(plats[o["piece"]])
+        return photographier(nom, p)
     c = {**g["DEFAUT"], **p["corps"]}
     vus = {}
     vetir = g["vetir_"] = g.get("vetir_") or g["vetir"]
@@ -330,7 +395,6 @@ def fabriquer(nom, p):
 
     scene = bpy.context.scene
     objets = [o for o in scene.objects if o.type == "MESH"]
-    blanc, relief = matiere("blanc"), matiere("relief", relief=True)
     plats = {k: matiere(k, v) for k, v in CODES.items()}
     visage(plats["peau"], yeux, H, not c["plaques"])
     if not c["plaques"]:
@@ -340,12 +404,18 @@ def fabriquer(nom, p):
     rangs = [f.material_index for f in corps.data.polygons]  # vider la liste des matières remet les rangs à zéro
     corps.data.materials.clear()
     for k in pieces:
-        corps.data.materials.append(plats[k])
+        corps.data.materials.append(plats.get(k, plats["chemise"]))  # les pièces des autres corps ne servent pas ici
     corps.data.polygons.foreach_set("material_index", rangs)
     for o in objets:
         if o != corps:
             o.data.materials.append(plats[o["piece"]])
 
+    photographier(nom, p)
+
+
+def photographier(nom, p):
+    scene = bpy.context.scene
+    blanc, relief = matiere("blanc"), matiere("relief", relief=True)
     # L'appareil : tourné autour du personnage, sans perspective.
     angle, haut = (math.radians(a) for a in p["vue"])
     cadre, centre = p["cadre"]

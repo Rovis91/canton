@@ -1038,7 +1038,7 @@ test('le village flottant : chaque moment du crabe, de l’eau, du bateau et des
   const muets = []
   for (const e of [
     ...(['bulles', 'sort', 'plonge', 'signal', 'carapace', 'touche', 'ficelle', 'travee', 'mort'] as const).map((etape) => ({ type: 'crabe' as const, etape, point })),
-    ...(['pince', 'balayage', 'masse', 'ecume'] as const).map((sorte) => ({ type: 'crabe' as const, etape: 'coup' as const, sorte, point })),
+    ...(['pince', 'balayage', 'masse', 'jet'] as const).map((sorte) => ({ type: 'crabe' as const, etape: 'coup' as const, sorte, point })),
     ...(['entre', 'sort', 'froid'] as const).map((etape) => ({ type: 'eau' as const, etape, point })),
     ...(['cloche', 'amarre', 'part'] as const).map((etape) => ({ type: 'bateau' as const, etape, escale: 'jonque' })),
     { type: 'surgit', ennemi: 1, point }, { type: 'plonge', ennemi: 1, point }, { type: 'bulles', point }, { type: 'tirAllie', auteur: 'compagnon', de: point, vers: point }, { type: 'compagnon', etape: 'aTerre' }, { type: 'parole', phrase: 'eau' },

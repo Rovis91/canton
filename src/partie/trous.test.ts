@@ -108,3 +108,17 @@ test('un kit posé devant bouche le trou, d’un côté ou de l’autre ; retir�
   expect(ouverts()).toBe(6)
   navigation.liberer()
 })
+
+test('la foule ne freine pas dans le trou : douze sprinteuses y passent à la file, aucune ne s’y traîne', async () => {
+  const trou = TROUS.reduce((a, b) => (Math.hypot(a.x - 8, a.z - 21) < Math.hypot(b.x - 8, b.z - 21) ? a : b))
+  const ennemis = Array.from({ length: 12 }, (_, i) => ({ type: 'sprinteuse' as const, ...pres(trou, -1, 3 + 0.9 * Math.floor(i / 3), ((i % 3) - 1) * 0.9), pieds: 0 }))
+  const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: pres(trou, 1, 5), ennemis })
+  const dedans = new Map<number, number>()
+  for (let n = 0; n < 12 / PAS; n++) {
+    partie.avancer(COMMANDES_NEUTRES)
+    for (const e of partie.etat.ennemis) if (e.passage === 'trou') dedans.set(e.id, (dedans.get(e.id) ?? 0) + PAS)
+  }
+  partie.liberer()
+  expect(dedans.size).toBeGreaterThan(3)
+  expect(Math.max(...dedans.values())).toBeLessThan(1.5)
+})
