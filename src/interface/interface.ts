@@ -186,10 +186,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const usure = `<div class="p papier"></div><div class="p ecaille"></div>`
   const composer = (fond: string, gauche: string, droite: string) => `${fond}<div class="p cote">${gauche}</div>${usure}<div class="p cote droite">${droite}</div>`
 
-  /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). */
+  /** « sur 15 » : celle du boss vient en plus, « 16 sur 15 » (porteur, #122). Rien au temple : le nombre dépend des bateaux, et le panneau dit ce qu'il en reste. */
   const surCombien = () => {
     const { derniere, vagues } = difficultes[reglages.difficulte] ?? {}
-    return derniere ? ` sur ${derniere - (vagues?.at(-1)?.boss ? 1 : 0)}` : ''
+    return derniere && prise.niveau.numero !== 3 ? ` sur ${derniere - (vagues?.at(-1)?.boss ? 1 : 0)}` : ''
   }
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
