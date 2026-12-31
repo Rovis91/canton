@@ -17,10 +17,10 @@ export interface GestesDePose {
 type Vu = Pick<Etat, 'apercu' | 'demontage' | 'emplacements' | (typeof KITS)[SorteDeKit]>
 
 /** Les kits portés, par sorte. */
-export const portes = (etat: Vu) => Object.fromEntries(SORTES.map((sorte) => [sorte, etat[KITS[sorte]]])) as Record<SorteDeKit, number>
+export const kitsPortes = (etat: Vu) => Object.fromEntries(SORTES.map((sorte) => [sorte, etat[KITS[sorte]]])) as Record<SorteDeKit, number>
 
 /** @param enRetard Chez un invité : l'état répond au geste quelques pas plus tard. */
-export function creerEnMain(enRetard: boolean) {
+export function creerPieceEnMain(enRetard: boolean) {
   let piece: {
     crans: number
     sorte: SorteDeKit
@@ -28,8 +28,8 @@ export function creerEnMain(enRetard: boolean) {
     deplace?: string
     /** Son aperçu est déjà venu. */
     vue?: boolean
-    /** Il a cliqué pour la poser. */
-    cliquee?: boolean
+    /** Il en portait un kit, ou il a cliqué : sans kit, elle n'a plus rien à dire. */
+    servie?: boolean
   } | null = null
   return {
     /** Il a une pièce en main : l'arme est rangée. */
@@ -42,7 +42,7 @@ export function creerEnMain(enRetard: boolean) {
     /** Avant un pas : ce que la partie doit savoir de la pièce. `rangee` : ce geste-ci vient de la ranger. */
     demander({ sortir, deplacer, ranger, clic, molette, lacet }: GestesDePose, etat: Vu): Pick<Commandes, 'apercu' | 'poser'> & { rangee: boolean } {
       if (sortir) {
-        const sorte = piece?.deplace ? null : kitSuivant(piece?.sorte ?? null, portes(etat))
+        const sorte = piece?.deplace ? null : kitSuivant(piece?.sorte ?? null, kitsPortes(etat))
         piece = sorte && { crans: piece?.crans ?? 0, sorte }
       }
       // La vraie tourelle reste à sa place jusqu'au clic.
@@ -53,19 +53,19 @@ export function creerEnMain(enRetard: boolean) {
         return { apercu: null, poser: false, rangee: true }
       }
       piece.crans += molette
-      piece.cliquee ||= clic
+      piece.servie ||= clic || etat[KITS[piece.sorte]] > 0
       return { apercu: { lacet: lacetDePose(lacet, piece.crans), sorte: piece.sorte, deplace: piece.deplace }, poser: clic, rangee: false }
     },
     /**
      * Après un pas : plus rien en main une fois le dernier kit posé, ou la tourelle à sa nouvelle place ou détruite entre-temps.
      * Chez un invité, la pièce reste en main jusqu'à la réponse de l'hôte, qui a le dernier mot.
-     * Sans aucun kit, elle y reste jusqu'au clic : c'est elle qui fait lire ce qui manque.
+     * Sortie sans aucun kit, elle y reste jusqu'au clic : c'est elle qui fait lire ce qui manque.
      */
     accorder(etat: Vu) {
       if (!piece) return
       const { deplace, sorte } = piece
       if (deplace === undefined) {
-        if (piece.cliquee && etat[KITS[sorte]] === 0) piece = null
+        if (piece.servie && etat[KITS[sorte]] === 0) piece = null
         return
       }
       if (etat.apercu?.deplace === deplace) piece.vue = true

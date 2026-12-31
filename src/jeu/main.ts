@@ -19,7 +19,7 @@ import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
 import { PAS_D_ANNONCE, PIECES, annonceDuPas, type Annonce } from './annonces.ts'
-import { creerEnMain, portes } from './enMain.ts'
+import { creerPieceEnMain, kitsPortes } from './enMain.ts'
 import { creerMarques } from './marques.ts'
 import { CHUTE, aTerre, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
@@ -300,7 +300,7 @@ const souris = { tir: false, viser: false }
 let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
-const enMain = creerEnMain(inviteIci)
+const pieceEnMain = creerPieceEnMain(inviteIci)
 const VUE_DU_DEPART: Vue = niveau.vueDuDepart
 let vue: Vue = VUE_DU_DEPART
 let enJeu = false
@@ -308,8 +308,8 @@ let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis, equipier
 /** Secondes depuis la mort du joueur ; null tant qu'il vit, ou s'il a gagné. */
 let mort: number | null = null
 let reste = 0
-/** Le dernier message (vague qui commence, prime reçue, achat fait ou refusé), montré jusqu'à ce pas de la partie. */
-let message: Annonce = { texte: '', fin: 0 }
+/** La dernière annonce (vague qui commence, prime reçue, achat fait ou refusé), montrée jusqu'à ce pas de la partie. */
+let annonce: Annonce = { texte: '', fin: 0 }
 
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
@@ -377,7 +377,6 @@ const marquerLeRecord = () => (robot || nomRobot || equipee ? null : rangerRecor
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
   prete = false
-  enMain.ranger()
   ihm.pret(false)
   partie.liberer()
   ;[premiereOuSuivante] = await Promise.all([creerLaPartie(), capture])
@@ -392,6 +391,7 @@ async function recommencer() {
 }
 /** L'écran oublie la partie d'avant. */
 function remettre() {
+  pieceEnMain.ranger()
   images = []
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis, equipiers: partie.etat.equipiers }
   vue = VUE_DU_DEPART
@@ -399,7 +399,7 @@ function remettre() {
   affichage.nettoyer()
   chaque((module) => module.nouvellePartie?.())
   reste = 0
-  message = { texte: '', fin: 0 }
+  annonce = { texte: '', fin: 0 }
   finMontree = false
   couche = 0
   regarde = null
@@ -508,8 +508,8 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement !== canvas) {
     if (ihm.ouverte) return
     // Échap range la pièce qu'on allait poser ; la fenêtre quittée, elle, met en pause.
-    if (!enJeu || !(enMain.tenue || performance.now() - refermee < REPRISE.garde) || !document.hasFocus()) return suspendre()
-    enMain.ranger()
+    if (!enJeu || !(pieceEnMain.tenue || performance.now() - refermee < REPRISE.garde) || !document.hasFocus()) return suspendre()
+    pieceEnMain.ranger()
     refermee = -Infinity
     return lacher()
   }
@@ -705,7 +705,7 @@ function afficherEtat(etat = partie.etat) {
   if (decor.lagune || decor.sanctuaire || equipee) montrerLesReperes([...(decor.lagune ? reperes(etat, decor.lagune) : decor.sanctuaire ? reperesDuTemple(etat, decor.sanctuaire) : []), ...reperesDeLEquipe(etat, regarde, !!decor.lagune || !!decor.sanctuaire)], affichage.camera, etat.joueur)
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
-  const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes(etat))
+  const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, kitsPortes(etat))
   const tas = etat.materiaux.find((t) => t.nom === etat.tasDevant)
   const phrase = equipeDevant(etat) || (apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
@@ -714,7 +714,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat))
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
+  ihm.image(etat, { message: pas < annonce.fin ? annonce.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
 }
 
 /** De 0, debout, à 1, à terre : la vue y va en une demi-seconde. */
@@ -750,9 +750,9 @@ function jouerUnPas(cache: boolean) {
   const lancer = frappees.has('KeyG')
   const cocktail = frappees.has('KeyH')
   // B la sort et la range, un clic droit aussi ; la commande la range. X prend en main la tourelle qu'on regarde.
-  const { rangee, ...pose } = enMain.demander({ sortir: frappees.has('KeyB'), deplacer: frappees.has('KeyX'), ranger: souris.viser || ihm.ouverte, clic: clicEnAttente, molette, lacet: vue.lacet }, partie.etat)
+  const { rangee, ...pose } = pieceEnMain.demander({ sortir: frappees.has('KeyB'), deplacer: frappees.has('KeyX'), ranger: souris.viser || ihm.ouverte, clic: clicEnAttente, molette, lacet: vue.lacet }, partie.etat)
   if (rangee) souris.viser = false
-  if (enMain.tenue) {
+  if (pieceEnMain.tenue) {
     molette = 0
     // Le clic qui pose ne tire pas une fois l'arme revenue.
     souris.tir = clicEnAttente = false
@@ -781,7 +781,7 @@ function jouerUnPas(cache: boolean) {
   const enJeuAvant = partie.etat.ennemis
   partie.avancer(commandes, tetes, salonDHote?.hote.gestes())
   salonDHote?.hote.diffuser()
-  enMain.accorder(partie.etat)
+  pieceEnMain.accorder(partie.etat)
   if (!cache) chaque((module) => module.pas?.(partie.etat, vue))
   marques.pas(partie.etat, enJeuAvant)
   for (const evenement of partie.etat.evenements) {
@@ -795,7 +795,7 @@ function jouerUnPas(cache: boolean) {
     if (evenement.type === 'corpsACorps') affichage.cogner()
     if (evenement.type === 'explosion') affichage.souffler(evenement.point, evenement.rayon)
   }
-  message = annonceDuPas(partie.etat, decor, niveau.numero) ?? message
+  annonce = annonceDuPas(partie.etat, decor, niveau.numero) ?? annonce
 }
 
 const horloge = new Timer()
@@ -807,7 +807,7 @@ function image(instant: number) {
   // L'image grossie à moitié, l'œil est collé à la lunette : on ne voit plus l'arme, mais dedans.
   const oeilleton = enJeu && !mesure && mort === null && dansLaLunette() && affichage.camera.fov < 40
   element('lunette').hidden = !oeilleton
-  affichage.montrerArme(mesure !== null || (!oeilleton && mort === null && !partie.etat.chute && ouverture === null && !enMain.tenue && !affichage.coupEnCours()))
+  affichage.montrerArme(mesure !== null || (!oeilleton && mort === null && !partie.etat.chute && ouverture === null && !pieceEnMain.tenue && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
   if (mesure) {
     // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
@@ -862,7 +862,7 @@ function image(instant: number) {
       if (saccade(instant - imagePrecedente) && !choisie && !nomRobot && !robot) {
         choisie = allegeeSeule = true
         alleger(true)
-        message = { texte: 'Image allégée : le jeu saccadait (à changer dans les réglages)', fin: partie.etat.pas + PAS_D_ANNONCE }
+        annonce = { texte: 'Image allégée : le jeu saccadait (à changer dans les réglages)', fin: partie.etat.pas + PAS_D_ANNONCE }
       }
     }
     imagePrecedente = instant
@@ -903,7 +903,7 @@ function image(instant: number) {
   const [la, laAvant] = regarde === null ? [] : [etat.equipiers[regarde], avant.equipiers[regarde]]
   const regard = chute?.vue ?? (la ? { lacet: la.lacet, tangage: la.tangage } : couche ? aTerre(couche, vue, etat.joueur.yeux) : vue)
   const [vu, vuAvant] = la ? [{ ...etat, joueur: la.joueur }, { ...avant, joueur: (laAvant ?? la).joueur }] : [etat, avant]
-  affichage.dessiner(vuAvant, vu, part, regard, () => chaque((module) => module.image?.({ avant: vuAvant, etat: vu, part, vue: regard, ecoule, mains: !oeilleton && mort === null && !enMain.tenue && !etat.chute && !affichage.coupEnCours(), regarde })))
+  affichage.dessiner(vuAvant, vu, part, regard, () => chaque((module) => module.image?.({ avant: vuAvant, etat: vu, part, vue: regard, ecoule, mains: !oeilleton && mort === null && !pieceEnMain.tenue && !etat.chute && !affichage.coupEnCours(), regarde })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(

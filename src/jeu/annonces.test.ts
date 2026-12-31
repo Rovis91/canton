@@ -2,11 +2,12 @@ import { expect, test } from 'vitest'
 import { DECORS } from '../partie/decors.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import { PAS_D_ANNONCE, annonceDuPas } from './annonces.ts'
+import type { Niveau } from './niveaux.ts'
 
 const { xiguan, village, temple } = DECORS
 /** Un pas de la partie, où il s'est passé cela. */
 const etat = (evenements: unknown[], plus: object = {}) => ({ pas: 100, rang: 0, equipiers: [{ nom: 'Mei' }, { nom: 'Lin' }], emplacements: [], grappin: null, victoire: false, multiplicateur: 1.5, evenements: evenements as Evenement[], ...plus }) as unknown as Etat
-const dit = (evenements: unknown[], plus: object = {}, decor = xiguan.decor, niveau = 1) => annonceDuPas(etat(evenements, plus), decor, niveau)?.texte ?? null
+const dit = (evenements: unknown[], plus: object = {}, decor = xiguan.decor, niveau: Niveau['numero'] = 1) => annonceDuPas(etat(evenements, plus), decor, niveau)?.texte ?? null
 
 const [prime, bidon] = [{ type: 'prime', montant: 200 }, { type: 'explosion', bidon: 'b', degats: 0 }]
 const grappin = { etape: 'tient', reste: 0.42 }

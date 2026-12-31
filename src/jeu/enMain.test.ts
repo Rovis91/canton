@@ -4,7 +4,7 @@ import { COMMANDES_NEUTRES, creerPartie, emporter, type Commandes, type Etat, ty
 import { creerHote } from '../reseau/hote.ts'
 import { creerInvite, creerSolides } from '../reseau/invite.ts'
 import type { Lien } from '../reseau/messages.ts'
-import { creerEnMain, type GestesDePose } from './enMain.ts'
+import { creerPieceEnMain, type GestesDePose } from './enMain.ts'
 
 const PLACE: Decor = { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }], depart: { x: 0, z: 0 } }
 const RIEN: GestesDePose = { sortir: false, deplacer: false, ranger: false, clic: false, molette: 0, lacet: 0 }
@@ -17,7 +17,7 @@ afterEach(() => { for (const f of fin.splice(0)) f() })
 
 /** Ses gestes, un par pas, puis ce que la partie en fait : comme la boucle du jeu. */
 function mains(lire: () => Etat, avancer: (c: Commandes) => void, enRetard: boolean) {
-  const enMain = creerEnMain(enRetard)
+  const enMain = creerPieceEnMain(enRetard)
   const faire = (geste: Partial<GestesDePose> = {}, pas = 1) => {
     for (let n = 0; n < pas; n++) {
       const { rangee: _, ...pose } = enMain.demander({ ...RIEN, ...(n === 0 && geste), lacet: geste.lacet ?? 0 }, lire())
@@ -34,7 +34,7 @@ async function seul(options: Options) {
 }
 /** Un invité, dont chaque message met `retard` pas à arriver, dans les deux sens. */
 async function chezUnInvite(options: Options, retard = 6) {
-  const partie = await creerPartie({ decor: PLACE, ennemis: [], ...options })
+  let partie = await creerPartie({ decor: PLACE, ennemis: [], ...options })
   const invite = creerInvite(await creerSolides(PLACE), structuredClone(partie.etat))
   fin.push(() => partie.liberer(), () => invite.liberer())
   const hote = creerHote({ version: 'v', niveau: 1, difficulte: 'B', nom: 'Mei', equipement: () => emporter(partie.etat) })
@@ -60,7 +60,15 @@ async function chezUnInvite(options: Options, retard = 6) {
   for (let n = 0; n < 3 * retard; n++) avancer(COMMANDES_NEUTRES)
   invite.entrer()
   for (let n = 0; n < 5 * retard; n++) avancer(COMMANDES_NEUTRES)
-  return { partie, lire: () => invite.etat, ...mains(() => invite.etat, avancer, true) }
+  /** L'hôte rejoue ; l'invité n'y entre pas encore. */
+  const relancer = async (suivantes: Options) => {
+    partie.liberer()
+    partie = await creerPartie({ decor: PLACE, ennemis: [], ...suivantes })
+    hote.suivre(partie)
+    hote.commencer()
+    for (let n = 0; n < 3 * retard; n++) avancer(COMMANDES_NEUTRES)
+  }
+  return { partie, invite, relancer, lire: () => invite.etat, ...mains(() => invite.etat, avancer, true) }
 }
 /** Les tourelles debout, dans la vraie partie. */
 const tourelles = ({ etat }: { etat: Etat }) => etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0)
@@ -118,6 +126,27 @@ test('chez un invité, elle se vide au dernier kit dès que l’hôte l’a pos�
   expect([lire().kitsTourelle, enMain.tenue]).toEqual([0, false])
 })
 
+test('chez un invité, rangée puis ressortie avant la réponse de l’hôte, elle se vide quand même', async () => {
+  const { lire, enMain, faire } = await chezUnInvite({ kits: 1 })
+  faire(B, 30)
+  faire(CLIC)
+  faire(B)
+  faire(B)
+  expect([lire().kits, enMain.tenue]).toEqual([1, true])
+  faire({}, 60)
+  expect([lire().kits, enMain.tenue]).toEqual([0, false])
+})
+
+test('chez un invité, elle ne le suit pas dans la partie que l’hôte relance, où il n’a plus de kit', async () => {
+  const { invite, relancer, lire, enMain, faire } = await chezUnInvite({ kits: 2 })
+  faire(B, 30)
+  await relancer({})
+  expect(enMain.tenue).toBe(true)
+  invite.entrer()
+  faire({}, 60)
+  expect([invite.entree, lire().kits, enMain.tenue]).toEqual([true, 0, false])
+})
+
 test('X prend la tourelle qu’on regarde et un clic la change de place, chez l’hôte comme chez un invité', async () => {
   for (const { partie, lire, enMain, faire } of [await seul({ kitsTourelle: 1 }), await chezUnInvite({ kitsTourelle: 1 })]) {
     faire(B, 30)
@@ -160,7 +189,7 @@ test('B laisse la tourelle prise où elle est ; détruite entre-temps, la main s
 test('l’aperçu d’une tourelle prise s’en va alors qu’elle est debout (à terre, à la nage) : la main se vide', async () => {
   const etat = { demontage: { sorte: 'tourelle', emplacement: 't' }, emplacements: [{ nom: 't', solidite: 5 }], apercu: null } as unknown as Etat
   for (const enRetard of [false, true]) {
-    const enMain = creerEnMain(enRetard)
+    const enMain = creerPieceEnMain(enRetard)
     enMain.demander({ ...RIEN, ...X }, etat)
     enMain.accorder({ ...etat, apercu: { deplace: 't' } } as Etat)
     expect(enMain.tenue).toBe(true)

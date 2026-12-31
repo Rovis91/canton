@@ -6,6 +6,7 @@ import type { Decor } from '../partie/decor.ts'
 import type { Etat, Evenement } from '../partie/partie.ts'
 import type { SorteDeKit } from '../partie/pose.ts'
 import { ACCES } from '../partie/scelles.ts'
+import type { Niveau } from './niveaux.ts'
 
 /** La phrase, montrée jusqu'à ce pas de la partie. */
 export interface Annonce {
@@ -40,7 +41,7 @@ function dansLEquipe({ rang, geste }: Extract<Evenement, { type: 'equipier' }>, 
 }
 
 /** Ce que dit un événement ; vide : rien. */
-function dire(e: Evenement, etat: Etat, decor: Decor, niveau: number): string {
+function dire(e: Evenement, etat: Etat, decor: Decor, niveau: Niveau['numero']): string {
   if (e.par !== undefined && DE_L_AUTEUR.has(e.type)) return ''
   if (e.type === 'equipier') return dansLEquipe(e, etat)
   if (e.type === 'prime') return `${niveau > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${e.montant}`
@@ -73,7 +74,7 @@ function dire(e: Evenement, etat: Etat, decor: Decor, niveau: number): string {
  * Ce que ce pas de la partie annonce ; null : rien de neuf, l'annonce d'avant reste. Le dernier événement qui a quelque chose à dire
  * l'emporte ; le grappin qui tient le joueur passe devant, et la victoire au quartier devant tout.
  */
-export function annonceDuPas(etat: Etat, decor: Decor, niveau: number): Annonce | null {
+export function annonceDuPas(etat: Etat, decor: Decor, niveau: Niveau['numero']): Annonce | null {
   // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
   if (etat.victoire && niveau === 1) return { texte: 'Tu as tenu', fin: etat.pas + PAS_D_ANNONCE }
   if (etat.grappin?.etape === 'tient') return { texte: `Le boss te tire à lui : fais-lui lâcher prise (${Math.ceil(etat.grappin.reste * 100)} %)`, fin: etat.pas + 1 }
