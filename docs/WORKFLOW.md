@@ -141,8 +141,8 @@ La règle est dans le GDD § 7, règle 5. La procédure : noter dans `IDEES.md`,
 
 ## Outils de la machine
 
-- **Blender 5.3** : `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`, absent du PATH. Sans interface : `--background --factory-startup --python <script> -- <arguments>`.
+- **Blender 5.3** : `C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`. Sans interface : `--background --factory-startup --python <script> -- <arguments>`.
 - **Node 24**, npm.
-- **Photo du décor** : `npm run photo -- x,z[,hauteur,cap,pente]` ; devant, `NIVEAU=2` pour le village, `INTERFACE=1` pour l'écran de jeu. Du niveau 1 au 2 : `npm run essai:passage`.
+- **Photo du décor** : `npm run photo -- x,z[,hauteur,cap,pente]` ; devant, `NIVEAU=2` (village), `INTERFACE=1` (écran de jeu). Passage : `npm run essai:passage`.
 - **Chrome piloté** (essais dans la page, mesures) : toujours `--headless=new`, jamais de fenêtre, fermé dès qu'il a servi. **Jamais de vrai verrouillage de souris** : sous Windows, même sans fenêtre, il enferme la souris du porteur dans un coin de son écran. Avant de charger la page, injecter `outils/sans-souris.mjs` par `Page.addScriptToEvaluateOnNewDocument`.
 - **Mémoire comptée** (16 Go pour tout) : toute tâche lourde (suite complète hors du hook, construction, navigateur, série de parties) passe par `npm run tour -- <commande>` : une seule à la fois, toutes sessions comprises, et 3 Go libres ; deux ou trois processus au plus (`--fils 2` pour la simulation), et on arrête ses serveurs, et eux seuls, dès qu'ils ont servi.
