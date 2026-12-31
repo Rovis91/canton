@@ -6,6 +6,7 @@ import { TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achat
 import { ARMES } from '../partie/arme.ts'
 import { COMPAGNON, CRABE } from '../partie/lagune.ts'
 import { PAROLES, REPLIQUES, dureeDe, traduire, type Replique } from '../jeu/paroles.ts'
+import { aRelever } from '../partie/equipe.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
@@ -486,8 +487,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (quoi || fermer || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
       return
     }
-    // Un tas à portée passe avant : l'appui le ramasse.
-    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || !etat?.liste || !['panier', 'atelier', 'ravitailleur'].includes(etat.liste.point)) return
+    // Un tas à portée passe avant : l'appui le ramasse ; un ami à terre aussi, on le relève.
+    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || !etat?.liste || aRelever(etat) || !['panier', 'atelier', 'ravitailleur'].includes(etat.liste.point)) return
     e.stopImmediatePropagation()
     e.preventDefault()
     if (etat.liste.point === 'atelier') ouvrirAtelier()

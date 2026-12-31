@@ -38,7 +38,7 @@ const entrer = async (page) => {
 }
 const etape = (quoi) => console.log(`${Math.round(performance.now() / 1000)} s : ${quoi}`)
 try {
-  const hote = await arriver(`${process.env.ADRESSE}${niveau > 1 ? `?niveau=${niveau}` : ''}`)
+  const hote = await arriver(process.env.ADRESSE)
   const adresse = await hote.dire('location.origin + location.pathname')
   await hote.photo('plusieurs')
   await hote.ligne('Créer une partie')
