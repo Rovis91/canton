@@ -25,7 +25,7 @@ Il ne code pas et n'est pas du métier du jeu vidéo. Lui écrire en français c
 
 - **Un chiffre ou une règle du jeu vit dans le code.** Un document dit l'intention et nomme le fichier.
 - **Aucun nouveau document.** Plan, proposition, relevé, compte rendu, verdict : en commentaire de l'issue. `npm test` refuse un document absent de cette table ou trop gros, et un renvoi vers un document qui n'existe pas.
-- **On remplace, on n'empile pas.** Ce qu'un changement rend faux sort dans le même commit ; git garde l'ancien.
+- **On remplace, on n'empile pas.** Ce qu'un changement rend faux sort dans le même commit ; git garde l'ancien. À court de place, ôter des lignes entières, en commençant par ce que le code montre déjà ; ne jamais raccourcir les mots du porteur.
 - Ajouter une ligne à cette table, ou relever une taille : seulement avec l'accord du porteur.
 
 | Document | La seule chose qu'il contient | Taille max |
@@ -54,6 +54,5 @@ Il ne code pas et n'est pas du métier du jeu vidéo. Lui écrire en français c
 | `docs/carte/Xiguan.glb` | Le même plan, en 3D | |
 | `docs/recherche/bibliotheques.md` | Les pièges des bibliothèques que le code ne montre pas | 20 Ko |
 | `docs/recherche/mesures-objets.md` | Le dernier relevé de poids et de fluidité | 6 Ko |
-| `docs/recherche/simulation-v1.md` | Le dernier relevé des parties de robots | 4 Ko |
 | `docs/recherche/objets-epoque-canton.md` | Les sources des objets et des armes | 12 Ko |
 | `outils/blender/decor/affiches/PROMPTS.md` | Les textes qui servent à générer les affiches | |
