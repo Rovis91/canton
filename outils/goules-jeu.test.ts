@@ -1524,6 +1524,25 @@ test('le bras touché part en arrière ; pendant un signal, ni lui ni le bassin 
   expect(ecarts(true).bassin).toBeLessThan(1e-6)
 })
 
+test('repoussée, elle recule face à qui la frappe et bascule en arrière ; poussée sans être sonnée, elle se retournerait', () => {
+  const reculer = (sonne: object) =>
+    rejouer(() => {
+      const e = { ...goule(1, 0, 3), ...sonne }
+      images(40, [e])
+      const corps = vu()
+      /** De combien son bassin est en arrière de ses pieds : c'est tout le corps qui penche, pas son buste seul. */
+      const enArriere = () => (images(1, [e]), os('bassin', 0, e.z).z)
+      const avant = Math.min(...Array.from({ length: 20 }, enArriere))
+      e.vitesse = -9
+      const pendant = Math.min(...Array.from({ length: 18 }, enArriere))
+      return { cap: Math.abs(Math.atan2(Math.sin(corps.rotation.y), Math.cos(corps.rotation.y))), bascule: avant - pendant }
+    })
+  const [sonnee, seule] = [reculer({ sonne: true }), reculer({})]
+  expect(sonnee.cap).toBeLessThan(0.01)
+  expect(seule.cap).toBeGreaterThan(1)
+  expect(sonnee.bascule).toBeGreaterThan(0.1)
+})
+
 test('la tête se tourne vers celui qui passe de côté et vers une grenade à ses pieds, et le corps ne bouge pas ; armant son coup, elle regarde droit devant', () => {
   /** De combien sa tête a tourné vers sa gauche, par rapport au même instant sans rien à regarder de ce côté. */
   const film = (cote: number, plus: object = {}, la: object[] = []) =>

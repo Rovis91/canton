@@ -73,6 +73,21 @@ test.each(MUTILABLES)('%s : ses blessures s’ajoutent jusqu’au membre, touch�
   }
 })
 
+test('repoussée à la hallebarde, elle recule sans se retourner : touchée du côté de l’est, c’est toujours son bras gauche ; puis elle se reprend', async () => {
+  const { ennemis, lui, vivre, tirer } = await seul('goule', 1000)
+  vivre(30)
+  const avant = lui()
+  expect(avant.sonne).toBeUndefined()
+  ennemis.faucher({ x: avant.x, z: avant.z + 1.5, pieds: 0, lacet: 0 })
+  vivre(15)
+  expect(avant.z - lui().z).toBeGreaterThan(1.5)
+  expect(lui().sonne).toBe(true)
+  for (let k = 0; k < 2; k++) tirer(auBuste('goule'), auBras('goule'), (PART_ARRACHE * 1000) / 2)
+  expect(lui().perdus).toEqual(['bras_g'])
+  vivre(enPas(SONNE) + 1)
+  expect(lui().sonne).toBeUndefined()
+})
+
 test.each(MUTILABLES)('%s à terre : il s’effondre, puis rampe à la part dite de son allure, jamais sous le minimum', async (type) => {
   const { lui, vivre, tirer } = await seul(type, 100)
   vivre(20)

@@ -1087,7 +1087,8 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         if (corps.type === 'sprinteuse' && !corps.rampe) baisser(corps, ennemi.passage === 'trou')
         // Ce qu'elle fait, tiré de ce qu'elle parcourt : la partie ne dit ni son cap ni son allure.
         const [dx, dz] = [ennemi.x - a.x, ennemi.z - a.z]
-        let geste = allure(corps.allure, { dx, dz, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null }, ecoule, corps.vitesses, corps.type === 'brute' && !corps.rampe)
+        const subi = !ennemi.sonne ? 0 : dx * Math.sin(corps.cap) + dz * Math.cos(corps.cap) < 0 ? -1 : 1
+        let geste = allure(corps.allure, { dx, dz, signal: ennemi.signal, touche: ennemi.touche && corps.sePlie, casse: ennemi.vise !== null, subi }, ecoule, corps.vitesses, corps.type === 'brute' && !corps.rampe)
         if (ennemi.plaques) {
           for (const peau of [corps.pres, corps.loin]) peau.geometry = neGarder(peau.geometry, ennemi.plaques)
           // La partie dit vers où il est tourné : le côté qu'un tir touche en dépend.
@@ -1159,7 +1160,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         // Rien de plus que son geste quand elle arme ou donne un coup : il doit se lire.
         const frappe = ennemi.signal || corps.geste.nom !== null || haut.nom === 'signal' || ((haut.nom === 'frappe' || haut.nom === 'casse') && !haut.actions.get(haut.clip)!.paused)
         const libre = !frappe && VIFS.has(corps.type) && !corps.rampe && !corps.relevee && !corps.leve && !ennemi.passage
-        vivre(corps.vif, { dx, dz, cap: corps.cap, subi: false, libre }, ecoule)
+        vivre(corps.vif, { dx, dz, cap: corps.cap, subi: subi !== 0, libre }, ecoule)
         const tete = { x, y: y + corps.forme.repos.place.get('tete')!.y * corps.individu.taille, z }
         regarder(corps.vif, tete, corps.cap, libre && !ennemi.touche && haut.nom !== 'touche' ? cibler(corps.vif, tete, y, joueurs, etat.grenades, ecoule) : null, ecoule)
         corps.retard += ecoule

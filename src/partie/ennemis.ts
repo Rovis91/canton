@@ -167,6 +167,8 @@ export interface EtatEnnemi extends Corps {
   vise: string | null
   /** Il vient d'être touché par une balle. */
   touche: boolean
+  /** Il ne se tient plus : repoussé, une jambe arrachée, ou pas encore relevé. S'il se déplace, ce n'est pas de lui-même. Absent : il va où il veut. */
+  sonne?: true
   /** Il saute d'un étage, grimpe (et tombe, s'il y est touché) ou se glisse dans un petit trou : pour son mouvement. null : au sol. */
   passage: 'saut' | 'grimpe' | 'trou' | null
   /** Un pêcheur seulement : il balance son filet avant de le lancer, puis le reprend ; null : il l'a sur l'épaule. Le boss, lui, balance son `grappin`. */
@@ -865,7 +867,7 @@ export function creerEnnemis(
     },
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.hisse ? 'grimpe' : p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.type === 'dragon' && { cap: p.cap }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }), ...(suivis.size > 1 && p.proie !== null && { proie: p.proie }) }))
+      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.hisse ? 'grimpe' : p.agent.passage(), ...(p.sonne > 0 && { sonne: true as const }), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.type === 'dragon' && { cap: p.cap }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }), ...(suivis.size > 1 && p.proie !== null && { proie: p.proie }) }))
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
@@ -1080,7 +1082,8 @@ export function creerEnnemis(
         }
         // Comme le corps à l'écran (src/goules/brancher.ts) : il se tourne en un dixième de seconde vers où il avance.
         const [dx, dz] = [p.corps.x - avant.x, p.corps.z - avant.z]
-        const vers = p.signal === 0 && Math.hypot(dx, dz) > 0.2 * PAS ? Math.atan2(dx, dz) : p.signalSur !== null ? p.cap : Math.atan2(joueur.x - p.corps.x, joueur.z - p.corps.z)
+        // Repoussé, il garde son cap.
+        const vers = p.signal === 0 && Math.hypot(dx, dz) > 0.2 * PAS ? (p.sonne > 0 ? p.cap : Math.atan2(dx, dz)) : p.signalSur !== null ? p.cap : Math.atan2(joueur.x - p.corps.x, joueur.z - p.corps.z)
         p.cap += Math.atan2(Math.sin(vers - p.cap), Math.cos(vers - p.cap)) * (1 - Math.exp(-10 * PAS))
         if (p.marque > 0) p.marque--
         if (change || --p.decision <= 0) {
