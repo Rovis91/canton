@@ -22,14 +22,14 @@ Puis la descente au câble, qui part du milieu du canal et arrive contre le mur 
 
 Presque pas de texte, aucune cinématique : l'histoire se lit dans le décor et s'entend.
 
-1. **Juste assez.** L'auteur sait tout, le jeu n'en montre que la pointe.
-2. **Rien d'inutile.** Chaque élément sert une règle du jeu ou un objet du décor, sinon on l'enlève.
-3. **Le joueur reconstitue.** Des indices qu'il relie lui-même, jamais un texte qui explique.
-4. **Où suis-je, et qu'est-ce que je fais ici ?** Il le sait en quinze secondes.
-5. **Les règles du monde ne se brisent pas.** Une règle posée vaut partout.
-6. **L'histoire justifie ce que le joueur fait vraiment** et ce que le jeu récompense.
-7. **Le décor sert le jeu.** Un indice qui touche au jeu est clair ; le reste peut rester ouvert.
-8. **Le joueur laisse ses propres traces**, et elles durent.
+- **Juste assez.** L'auteur sait tout, le jeu n'en montre que la pointe.
+- **Rien d'inutile.** Chaque élément sert une règle du jeu ou un objet du décor, sinon on l'enlève.
+- **Le joueur reconstitue.** Des indices qu'il relie lui-même, jamais un texte qui explique.
+- **Où suis-je, et qu'est-ce que je fais ici ?** Il le sait en quinze secondes.
+- **Les règles du monde ne se brisent pas.** Une règle posée vaut partout.
+- **L'histoire justifie ce que le joueur fait vraiment** et ce que le jeu récompense.
+- **Le décor sert le jeu.** Un indice qui touche au jeu est clair ; le reste peut rester ouvert.
+- **Le joueur laisse ses propres traces**, et elles durent.
 
 D'après Don Carson, [« Environmental Storytelling »](https://www.gamedeveloper.com/design/environmental-storytelling-creating-immersive-3d-worlds-using-lessons-learned-from-the-theme-park-industry) (2000), et Harvey Smith et Matthias Worch, [« What Happened Here? »](https://www.worch.com/2010/03/11/gdc-2010/) (GDC 2010).
 
