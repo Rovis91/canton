@@ -265,7 +265,7 @@ _Éviter_ : loot, drop, butin
 
 ## Déroulé
 
-**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire.
+**Partie** : le jeu en cours, avancé pas à pas, à l'identique avec ou sans affichage. Elle va du premier intermède à la mort du joueur ou à la victoire ; à plusieurs, jusqu'à ce que plus personne ne soit debout.
 _Éviter_ : session, monde, simulation
 
 **Victoire** : la fin d'une partie dont la dernière vague est tenue. Mourir au même instant compte comme une mort.
@@ -279,7 +279,7 @@ _Éviter_ : répit
 **Intermède** : le calme du quartier, avant la première vague puis entre deux vagues, le seul moment où l'on commande. Il dure jusqu'à ce que le joueur frappe la **cloche** du quai, ou le **gong** de la place.
 _Éviter_ : pause (c'est autre chose), entracte, phase d'achat
 
-**Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche.
+**Pause** : l'état du jeu quand il n'a plus la souris : le temps s'arrête et le panneau s'affiche. À plusieurs, le panneau s'affiche mais rien ne s'arrête.
 
 **Relance** : une nouvelle partie commencée depuis l'écran de fin, en un clic : même difficulté, nouvelle graine.
 _Éviter_ : restart, retry
@@ -300,7 +300,7 @@ _Éviter_ : monde, zone (c'est une partie du quartier)
 
 **Ponton** : une plate-forme sur l'eau, qui ne porte qu'une **charge** limitée de constructions.
 
-**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève.
+**Compagnon** : l'homme secouru à l'arrivée, qui suit et tire. **À terre** : tombé, il attend qu'on le relève, comme un coéquipier.
 
 **Veilleur** : un tireur sur un bateau, au loin, du côté du joueur. Au temple, un survivant tient ce rôle.
 
@@ -357,3 +357,14 @@ _Éviter_ : benchmark, test de performance
 
 **Image en retard** : une image arrivée plus de 20 ms après la précédente.
 _Éviter_ : frame drop, saccade, lag
+
+## À plusieurs
+
+**Coéquipier** : un autre joueur de la même partie. Dans le code, `equipier`, à son `rang` ; l'hôte a le rang 0.
+_Éviter_ : allié (le compagnon du village en est un)
+
+**Hôte** : celui qui a créé la partie ; son ordinateur la fait tourner, et elle s'arrête s'il s'en va.
+
+**Invité** : celui qui a rejoint l'hôte par son code. Son ordinateur montre la partie de l'hôte et ne calcule que sa marche et ses tirs.
+
+**Hors de combat** : à terre (« Compagnon »), personne ne l'a relevé à temps, il revient au calme.

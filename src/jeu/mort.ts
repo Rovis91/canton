@@ -16,6 +16,9 @@ export const figer = (etat: Etat): Etat => ({
   emplacements: etat.emplacements.map((e) => ({ ...e, touche: false })),
 })
 
+/** À plusieurs, à terre (#124) : la vue tombe presque au sol et se penche, `p` de 0 à 1 ; elle se relève de même. */
+export const aTerre = (p: number, { lacet, tangage }: Vue, yeux: number): Vue => ({ lacet, tangage, roulis: 0.28 * p, baisse: Math.max(0, yeux - 0.45) * p })
+
 const part = (t: number, de: number, a: number) => Math.max(0, Math.min(1, (t - de) / (a - de)))
 
 /** Ce que voit le joueur `depuis` secondes après sa mort, lui qui regardait `vue`, les yeux à cette hauteur : la caméra baissée de `baisse` mètres, et le noir de 0 à 1. */

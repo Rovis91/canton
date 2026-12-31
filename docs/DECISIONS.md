@@ -6,10 +6,11 @@ Les choix encore valables, par sujet, avec leur raison. Une décision remplacée
 
 | Date | Décision | Raison, ses mots |
 |---|---|---|
-| 2026-12-23 | FPS 3D, solo, ordinateur, site statique, mode vagues et achats sur la carte de Xiguan, style réalisme rétro | Choix du porteur ; la mission d'extraction et le tramage monochrome ne sont pas retenus |
+| 2026-12-23 | FPS 3D, ordinateur, site statique, mode vagues et achats sur la carte de Xiguan, style réalisme rétro | Choix du porteur ; la mission d'extraction et le tramage monochrome ne sont pas retenus |
 | 2026-12-23 | Construction et destruction entrent dans le jeu, payées avec le même argent ; la barricade laisse passer les balles, pas les corps ; un mur arrête balles, corps et vue ; les bâtiments restent debout ; constructions entre 10 et 50 % de l'argent dépensé | Son idée, ses huit réponses ; le projet s'allonge d'autant |
 | 2026-12-31 | Des niveaux qui se suivent ; le deuxième est un village flottant, ouvert d'emblée. Le plaisir de jeu passe avant l'histoire. Tous ses choix sont dans #121 | « on va faire un niveau beaucoup plus ouvert » ; « c'est un jeu arcade » |
 | 2026-12-31 | Le troisième est un temple habité, à garder mur après mur contre un seul front ; il désigne ceux que le bateau emmène ; tourelles sans limite, hallebarde, porteurs, dragon. Tous ses choix sont dans #123 | « garder le plus de défense le plus longtemps possible » |
+| 2026-12-31 | À plusieurs, jusqu'à quatre, chez soi ou par internet, par un code court : à terre et relevé, bourse commune, ennemis plus nombreux, tout blesse, sur les trois niveaux (#124) | Ses réponses |
 | 2026-12-31 | Un document de conception remplace le cahier des charges ; ni nombre d'objets ni plan de niveau dans les documents : le code et les tickets les portent | « On s'en fout qu'il y ait 5 ou 6 lumières » |
 | 2026-12-24 | Déplacement : préréglage B, « vif », sprint à 11 m/s | Choisi en jouant ; à 8,5 m/s, « beaucoup trop lent » |
 | 2026-12-24 | Les ennemis sont lents et arrivent en nombre ; la goule de base va moins vite que la marche du joueur : 4 m/s en clément, un peu plus en normal et en rude | « il faut qu'ils soient assez lents ». Le danger vient du nombre |
@@ -182,6 +183,7 @@ Versions installées : `package.json`. Pièges : `recherche/bibliotheques.md`.
 | 2026-12-24 | Un joueur qui se déplace au sol n'est pas poussé vers le bas, sauf sans sol à moins de 5 cm ; la position visée est vérifiée à chaque pas | Rapier perdait un pas de déplacement sur soixante, et laissait parfois entrer dans un mur en biais |
 | 2026-12-24 | Un ennemi qui recoupe un ennemi plus proche du joueur s'arrête ; il n'entre pas dans le corps du joueur | Sans cela, trente ennemis se fondent en un |
 | 2026-12-25 | L'étalonnage des couleurs est calculé par chaque matériau, sans passe d'écran | La passe d'écran faisait tomber à 38 images par seconde |
+| 2026-12-31 | PeerJS relie les joueurs (`src/reseau/liaison.ts`) : son service public ne fait que les présenter, un STUN de Google et ses relais servent au besoin ; ils voient les adresses internet | Ni serveur à tenir ni compte à ouvrir. Écartés : Trystero (relais tiers changeants), WebRTC seul (un code trop long à dicter), un serveur à nous |
 
 ## Décidé sans le porteur, à lui montrer
 
@@ -220,3 +222,4 @@ Seulement ce qu'il peut accepter ou refuser en jouant ; les valeurs et le détai
 | Caisses, petits trous | Leurs places ; ce que chaque caisse donne ; la sprinteuse ralentit dans un trou | `src/partie/caisses.ts`, `src/partie/xiguan.ts`, `src/partie/navigation.ts` |
 | Niveau 2 | Longueur et force des assauts ; argent emporté, tourelles sans usure ; prix et escales du bateau ; force du compagnon et des veilleurs ; munitions lancées au joueur presque à sec face au crabe ; équipement type quand on y entre sans avoir fini le premier | `src/partie/lagune.ts`, `src/partie/village.ts`, `src/partie/decors.ts`, `src/jeu/niveaux.ts` |
 | Niveau 3 | La carte ; nombre et force des assauts ; calme ; les groupes et leur apport ; argent emporté ; secondes pour libérer quelqu'un ; portes ; gardes ; dragon ; hallebarde | `src/partie/sanctuaire.ts`, `src/partie/temple.ts`, `src/partie/decors.ts`, `src/partie/corpsACorps.ts` |
+| À plusieurs | Pas de pause ; à terre, on ne prend plus rien et les ennemis se détournent ; une balle amie ne retire qu'une part ; armes, kits, vie et pistolets à chacun ; qui part retrouve sa place, l'hôte parti la partie s'arrête ; deux versions du jeu ne se mélangent pas ; on sort ensemble ; pas d'ouverture au câble | `src/partie/equipe.ts`, `src/reseau/` |

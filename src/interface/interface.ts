@@ -6,6 +6,7 @@ import { TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achat
 import { ARMES } from '../partie/arme.ts'
 import { COMPAGNON, CRABE } from '../partie/lagune.ts'
 import { PAROLES, REPLIQUES, dureeDe, traduire, type Replique } from '../jeu/paroles.ts'
+import { aRelever } from '../partie/equipe.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
@@ -45,6 +46,18 @@ export interface Prise {
   bruit?(geste: Bruit): void
   /** L'écran montré, ou null en jeu : pour l'ambiance. */
   ecran?(nom: Ecran | null): void
+  /** Jouer à plusieurs (#124) : de quoi s'y mettre, et ce qu'on y est dans cette page. */
+  equipe: {
+    /** null : on joue seul. */
+    role: 'hote' | 'invite' | null
+    /** Ce qu'on a tapé la dernière fois. */
+    nom: string
+    code: string
+    creer(nom: string, niveau: 1 | 2 | 3): void
+    /** Rend ce qui empêche d'entrer ; vide : on y va. */
+    rejoindre(nom: string, code: string): Promise<string>
+    quitter(): void
+  }
   /** Mesures, journal, version et licences : montrés seulement sur l'écran des réglages. */
   outils: HTMLElement
 }
@@ -62,7 +75,13 @@ export interface Bilan {
 }
 /** `chargement` : le niveau choisi se prépare ; prêt, un clic le commence. */
 export type Racine = 'accueil' | 'chargement' | 'pause' | 'fin'
-export type Ecran = Racine | 'reglages' | 'touches'
+export type Ecran = Racine | 'reglages' | 'touches' | 'plusieurs'
+/** Ce que le salon montre dans les menus : le code à donner, qui est là, où en est la liaison. */
+export interface Salon {
+  code: string
+  noms: readonly string[]
+  texte: string
+}
 export type Bruit = 'survol' | 'choix' | 'cran' | 'retour' | 'refus'
 
 export interface Interface {
@@ -70,6 +89,8 @@ export interface Interface {
   menu(racine: Racine | null, bilan?: Bilan): void
   /** Faux tant que « Jouer » ne peut rien lancer ; `texte` dit alors pourquoi. */
   pret(oui: boolean, texte?: string): void
+  /** À plusieurs, ce que les menus en disent. */
+  salon(salon: Salon): void
   /** L'ouverture : sa phrase, sur l'encre puis sur la descente ; null hors de l'ouverture. */
   ouverture(phrase: string | null, descente: boolean): void
   /** À chaque image : l'état, et les phrases du jeu. `visible` : on joue. */
@@ -104,6 +125,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         <div class="p avoirs" style="left:30px;bottom:200px"></div><div class="p avoirs poches" style="left:30px;bottom:274px"></div></div>
       <div class="coin droit"><div class="use"><div class="miroir">${brosse(548, 184, 47)}</div><span class="p balles" style="left:98px;top:20px"></span><b class="p" role="img" data-c="chargeur" style="right:32px;top:36px;font-size:88px;line-height:112px"></b></div></div>
       <p class="points" role="img"></p>
+      <ul class="equipe"></ul>
       <div class="annonce" aria-live="assertive"></div>
       <div class="crabe" role="img" hidden><b></b><div class="jauge"><i></i></div><p></p></div>
       <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div><div class="jauge armure"><u></u></div></div></div>
@@ -113,7 +135,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
     </div>
     <div class="ouverture" role="status" hidden><p></p><small>Clic ou Espace : passer</small></div>
-    <main class="scene" hidden></main>`
+    <main class="scene" hidden></main>
+    <aside class="salon" role="status" hidden><p class="code"></p><ul></ul><p class="texte"></p></aside>`
   const $ = <T extends Element = HTMLElement>(s: string) => racineDOM.querySelector<T>(s)!
   const scene = $('.scene')
   // Déjà en mémoire quand un écran s'ouvre : une feuille qui arrive en retard se voit.
@@ -170,6 +193,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     pause: () => composer(`${lieu('lieu-grue', 'height:100%;opacity:.8')}`, img('gravure-sonneur-dos', 80, 110, 1180), enseigne('暫停', 'PAUSE') + panneau(1062, 260, 640, 560, 0.7, menuVide(66, 76, 508))),
     fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, bilan.victoire ? `${tombee('gravure-brute', 1060, 640, 640)}${tombee('gravure-goule-traine', 420, 700, 520)}${img('gravure-sonneur', -60, 60, 1330)}` : `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
       enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${fins[prise.niveau.numero][bilan.victoire ? 0 : 1]}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>${prise.niveau.vague} ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span>${bilan.emporte ? `<span class="main">${bilan.emporte}</span>` : ''}</p>${menuVide(66, bilan.emporte ? 392 : 372, 508)}`)),
+    plusieurs: () => `<img class="p planche" alt="" src="${url(FONDS[choisi])}"><div class="p cote milieu"><div class="p encre use titre">${zh('四人')}<b>À QUATRE</b></div>
+      <h1 class="p use" style="${boite(1300, 272, 560, 110)}">Jusqu’à quatre, chacun sur son ordinateur.</h1>
+      <div class="p champs" style="${boite(1300, 400, 540, 190)}"><label>Ton nom<input class="nom" maxlength="16" autocomplete="off" spellcheck="false"></label><label>Code de l’ami<input class="code" maxlength="7" autocomplete="off" spellcheck="false" placeholder="pour rejoindre"></label></div>
+      <p class="p avis" role="status" style="${boite(1300, 596, 560, 76)}"></p>${menuVide(1290, 676, 560)}</div>`,
     reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
@@ -186,6 +213,23 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   const reglagesEtTouches: Choix[] = [{ texte: 'Réglages', chinois: '設置', va: () => entrer('reglages') }, { texte: 'Les touches', chinois: '按鍵', va: () => entrer('touches') }]
   const retour: Choix = { texte: 'Retour', chinois: '返回', va: revenir }
+  const equipe = prise.equipe
+  const quitter: Choix = { texte: 'Quitter la partie', chinois: '走', va: () => equipe.quitter() }
+  const champ = (nom: string) => scene.querySelector<HTMLInputElement>(`.champs .${nom}`)!
+  const avertir = (texte: string) => (scene.querySelector('.avis')!.textContent = texte)
+  let appelle = false
+  async function rejoindre() {
+    if (appelle) return
+    appelle = true
+    prise.bruit?.('choix')
+    avertir('Je cherche ton ami…')
+    const souci = await equipe.rejoindre(champ('nom').value, champ('code').value)
+    appelle = false
+    if (souci && ecran === 'plusieurs') {
+      prise.bruit?.('refus')
+      avertir(souci)
+    }
+  }
   const quandPret = (agir: () => void) => () => {
     prise.bruit?.(pret.oui ? 'choix' : 'refus')
     if (pret.oui) agir()
@@ -201,7 +245,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
   const CHOIX: Record<Ecran, () => Choix[]> = {
-    chargement: () => [jouer('Commencer', '開始')],
+    chargement: () => [jouer('Commencer', '開始'), ...(equipe.role ? [quitter] : [])],
     accueil: () => [
       { texte: 'Jouer', chinois: '開始', va: () => (ailleurs() || pret.dort ? partir() : quandPret(prise.jouer)()) },
       {
@@ -222,10 +266,25 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
           if (pret.oui || pret.dort) prise.regler('difficulte', nom)
         }, true),
       },
+      { texte: 'À plusieurs', chinois: '四人', va: () => entrer('plusieurs') },
       ...reglagesEtTouches,
     ],
-    pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
-    fin: () => [...(bilan.victoire && prise.niveau.numero < 3 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(prise.niveau.numero === 1 ? 2 : 3)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), reglagesEtTouches[0]!]), { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
+    plusieurs: () => [
+      {
+        texte: 'Créer une partie',
+        chinois: '開始',
+        va: () => {
+          prise.bruit?.('choix')
+          equipe.creer(champ('nom').value, choisi)
+        },
+      },
+      { texte: 'Rejoindre', chinois: '入', va: () => void rejoindre() },
+      retour,
+    ],
+    // À plusieurs, la partie continue derrière ce menu : on ne la recommence pas, on la quitte.
+    pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, equipe.role ? quitter : { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
+    // L'hôte mène : ses invités attendent la partie qu'il prépare.
+    fin: () => equipe.role === 'invite' ? [jouer('Rejouer', '再來'), quitter] : [...(bilan.victoire && prise.niveau.numero < 3 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(prise.niveau.numero === 1 ? 2 : 3)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), reglagesEtTouches[0]!]), equipe.role ? quitter : { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
     reglages: () => [
       { texte: 'Volume', chinois: '音量', regle: regle(() => jauge(Math.round(reglages.volume * 10)), (sens) => prise.regler('volume', cran(Math.round(reglages.volume * 10), sens) / 10)) },
       { texte: 'Souris', chinois: '鼠標', regle: regle(() => jauge(plusProche(reglages.sensibilite)), (sens) => prise.regler('sensibilite', VITESSES[cran(plusProche(reglages.sensibilite), sens)]!)) },
@@ -269,6 +328,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     scene.className = `scene ${nom ?? ''}`
     prise.outils.hidden = nom !== 'reglages'
     prise.ecran?.(nom)
+    $('.salon').hidden = !equipe.role || nom === null || nom !== racine
     if (nom === null) return scene.replaceChildren()
     scene.innerHTML = DESSINS[nom]()
     choix = CHOIX[nom]()
@@ -288,9 +348,10 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       return bouton
     })
     menu.replaceChildren(...boutons)
+    if (nom === 'plusieurs') Object.assign(champ('nom'), { value: equipe.nom }) && Object.assign(champ('code'), { value: equipe.code })
     rafraichir()
     // Au retour d'un sous-écran, la ligne par laquelle on y est entré.
-    const dou = choix.findIndex((c) => avant && avant !== racine && c.chinois === { reglages: '設置', touches: '按鍵' }[avant as 'reglages'])
+    const dou = choix.findIndex((c) => avant && avant !== racine && c.chinois === { reglages: '設置', touches: '按鍵', plusieurs: '四人' }[avant as 'reglages'])
     ici = Math.max(0, dou)
     aller(ici)
   }
@@ -403,6 +464,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) return e.preventDefault()
       const sens = { ArrowUp: -1, ArrowDown: 1 }[e.code]
       const cote = { ArrowLeft: -1, ArrowRight: 1 }[e.code]
+      // Dans un champ, les lettres et les flèches de côté sont au texte.
+      if (document.activeElement instanceof HTMLInputElement && racineDOM.contains(document.activeElement)) {
+        if (e.code === 'Enter' && document.activeElement.classList.contains('code')) void rejoindre()
+        if (!sens && e.code !== 'Escape') return
+      }
       const horsMenu = !boutons.includes(document.activeElement as HTMLButtonElement)
       if (sens) aller(ici + sens)
       else if (cote && choix[ici]!.regle) {
@@ -421,8 +487,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (quoi || fermer || e.ctrlKey) e.preventDefault() // Ctrl, qui accroupit, ferait un raccourci du navigateur
       return
     }
-    // Un tas à portée passe avant : l'appui le ramasse.
-    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || !etat?.liste || !['panier', 'atelier', 'ravitailleur'].includes(etat.liste.point)) return
+    // Un tas à portée passe avant : l'appui le ramasse ; un ami à terre aussi, on le relève.
+    if (e.code !== 'KeyE' || e.repeat || !visible || etat?.tasDevant || etat?.pistoletDevant || !etat?.liste || aRelever(etat) || !['panier', 'atelier', 'ravitailleur'].includes(etat.liste.point)) return
     e.stopImmediatePropagation()
     e.preventDefault()
     if (etat.liste.point === 'atelier') ouvrirAtelier()
@@ -515,6 +581,23 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     })
     siChange('poches', JSON.stringify(poches), () => {
       $('.poches').innerHTML = MATERIAUX.some((sorte) => poches[sorte]) ? MATERIAUX.map((sorte) => compte(NOMS_DES_MATERIAUX[sorte], SIGNES[sorte], poches[sorte])).join('') : ''
+    })
+  }
+
+  // ---- À plusieurs ----
+  function dessinerEquipe({ equipiers, rang }: Etat) {
+    const autres = equipiers.filter((e) => e.rang !== rang && e.present)
+    const dits = autres.map(({ nom, vie, vieMax, chute }) => ({ nom, etape: chute?.etape ?? 'debout', dit: chute?.etape === 'aTerre' ? (chute.releve > 0 ? 'on le relève…' : `à terre : ${Math.ceil(chute.reste / 60)} s`) : chute ? 'revient au calme' : '', part: chute?.etape === 'aTerre' && chute.releve > 0 ? chute.releve : chute ? 0 : vie / vieMax }))
+    siChange('equipe', JSON.stringify(dits.map((d) => ({ ...d, part: jauge10(d.part) }))), () => {
+      const liste = $('.equipe')
+      liste.replaceChildren(...dits.map(({ nom, etape, dit, part }) => {
+        const li = Object.assign(document.createElement('li'), { className: etape, innerHTML: '<b></b><small></small><div class="jauge"><i></i></div>' })
+        // Un nom vient d'un autre ordinateur : jamais lu comme de la page.
+        li.querySelector('b')!.textContent = nom
+        li.querySelector('small')!.textContent = dit
+        li.querySelector<HTMLElement>('i')!.style.width = jauge10(part)
+        return li
+      }))
     })
   }
 
@@ -615,6 +698,14 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       pret = { oui, texte, dort: false }
       if (ecran !== null) rafraichir()
     },
+    salon({ code, noms, texte }) {
+      siChange('salon', JSON.stringify([code, noms, texte]), () => {
+        $('.salon .code').innerHTML = code ? 'Code à donner&nbsp;: <b></b>' : ''
+        if (code) $('.salon .code b').textContent = code
+        $('.salon ul').replaceChildren(...noms.map((nom) => Object.assign(document.createElement('li'), { textContent: nom })))
+        $('.salon .texte').textContent = texte
+      })
+    },
     ouverture(texte, descente) {
       siChange('ouverture', `${texte} ${descente}`, () => {
         const bloc = $('.ouverture')
@@ -637,6 +728,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       const { moment, vague, panier, liste } = etat
       dessinerLagune(etat)
       dessinerTemple(etat)
+      dessinerEquipe(etat)
       const { lagune, sanctuaire } = etat
       const repos = lagune ? auVillage(etat) : sanctuaire ? auTemple(etat) : moment !== 'intermede' ? '' : !vague ? 'Frappe la cloche, à l’est du quai' : panier.arrivee.length ? 'Ta commande t’attend au pied de la grue' : ''
       phrase('message', message || repos)

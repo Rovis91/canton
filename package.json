@@ -19,6 +19,7 @@
     "carte": "node outils/carte.ts",
     "essai": "node outils/tour.mjs node outils/essais/interface.mjs",
     "essai:passage": "node outils/tour.mjs node outils/essais/passage.mjs",
+    "essai:equipe": "node outils/tour.mjs node outils/essais/equipe.mjs",
     "photo": "node outils/tour.mjs node outils/essais/photo.mjs",
     "journal": "node outils/journal.ts",
     "libre": "node outils/libre.mjs",
@@ -37,6 +38,7 @@
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
+    "peerjs": "1.5.5",
     "recast-navigation": "0.44.0",
     "three": "0.188.0"
   }
