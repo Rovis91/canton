@@ -74,8 +74,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       else if (e.type === 'touche') effets.saigner(e)
       else if (e.type === 'mort') effets.mourir(e, facon(e, etat))
       else if (e.type === 'explosion') {
-        mobiles.exploser(e.point, camera.position)
-        effets.explosion(e.point, e.rayon)
+        effets.explosion(e.point, e.rayon, camera.position)
         if (e.bidon) effets.boucher(decor.bidons![e.bidon]!)
       } else if (e.type === 'frappe' || e.type === 'chute') {
         const { volume } = etat.emplacements.find((x) => x.nom === e.emplacement)!

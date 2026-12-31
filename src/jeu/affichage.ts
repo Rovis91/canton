@@ -13,6 +13,7 @@ import { TAILLES, type SorteDeKit } from '../partie/pose.ts'
 import { AXE } from '../partie/tourelle.ts'
 import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
+import { creerSecousse } from './secousse.ts'
 import type { Vue } from './touches.ts'
 
 /** À partir d'où l'on voit le décor, puis ce qu'on tient, en mètres. */
@@ -271,6 +272,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   let finDuGong = 0
   const DUREE_GONG = 2500
   let finDuSeisme = 0
+  const secousse = creerSecousse()
+  let partDesSecousses = 1
   const disque = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.06, 28), new THREE.MeshBasicMaterial({ color: 0x9c7434 }))
   if (decor.gong) {
     const { centre: [x, y, z], taille: [l, h] } = decor.gong
@@ -432,11 +435,19 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     },
     /** Le geste du corps à corps dure encore : les deux mains sont à la mailloche, l'arme à feu ne se voit pas. */
     coupEnCours: () => performance.now() < finDuCoup,
-    /** Le gong vient d'être frappé : son disque se balance. */
     /** La terre tremble (#122) : l'image avec, de moins en moins. */
     trembler() {
       finDuSeisme = performance.now() + 1000 * SEISME
     },
+    /** Une explosion en ce point, de ce rayon (m), secoue l'image selon sa distance à l'œil. */
+    secouer(point: [number, number, number], rayon: number) {
+      secousse.frapper(camera.position.distanceTo(new THREE.Vector3(...point)), rayon)
+    },
+    /** Le réglage du joueur : 0, l'image ne tremble jamais ; 1, en entier. */
+    doserLesSecousses(part: number) {
+      partDesSecousses = part
+    },
+    /** Le gong vient d'être frappé : son disque se balance. */
     sonner() {
       finDuGong = performance.now() + DUREE_GONG
     },
@@ -459,6 +470,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       // Viser et recharger s'animent au même rythme quel que soit celui des images (30 % du chemin par soixantième de seconde).
       const maintenant = performance.now()
       const lissage = 1 - 0.7 ** Math.min(6, (maintenant - derniereImage) * 0.06)
+      const secoue = secousse.passer((maintenant - derniereImage) / 1000)
       derniereImage = maintenant
       for (let i = 0; i < Math.max(ennemis.length, etat.ennemis.length); i++) {
         let bloc = ennemis[i]
@@ -653,7 +665,8 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       camera.position.set(x, pieds + avant.joueur.yeux + (etat.joueur.yeux - avant.joueur.yeux) * part - (vue.baisse ?? 0), z)
       // Le recul relève la vue ; viser resserre le champ ; recharger fait sortir l'arme du cadre.
       camera.rotation.set(Math.min(Math.PI / 2, vue.tangage + (etat.arme.recul * Math.PI) / 180), vue.lacet, vue.roulis ?? 0)
-      const seisme = Math.max(0, (finDuSeisme - maintenant) / (1000 * SEISME)) ** 0.7
+      // Ni lacet ni tangage : le centre de l'image reste où l'on vise.
+      const seisme = partDesSecousses * Math.max(secoue, Math.max(0, (finDuSeisme - maintenant) / (1000 * SEISME)) ** 0.7)
       if (seisme) {
         const t = maintenant / 1000
         camera.position.y += 0.07 * seisme * Math.sin(t * 47)

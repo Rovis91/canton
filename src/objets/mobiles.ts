@@ -17,7 +17,7 @@ import { chargerCommun, pasUv, QUARTIER, trouver, type creerQuartier } from './q
 import { APRES_LES_TACHES } from './sang.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerOmbresAuSoleil } from './soleil.ts'
-import { creerFantome, creerLisere, creerMatiere, creerOmbre, reglages } from '../style/matiere.ts'
+import { creerFantome, creerLisere, creerMatiere, creerOmbre } from '../style/matiere.ts'
 
 export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { triangles: number; volumes: VolumeSimple[] }>; fiches: Fiche[]; vigie: { pieces: Record<string, Trio>; bouche: Trio; penche: Trio } }
 /** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. */
@@ -224,14 +224,11 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   }
 
   let temps = 0
-  let souffle = 9
-  let force = 0
   return {
     /** L'état d'avant s'oublie : la prochaine image pose tout à sa place, sans chute ni voyage. */
     remettre() {
       heure = 0
       voyage = 0
-      souffle = 9
       sonne = DUREE_BALANCE
       sonneLaCloche = DUREE_BALANCE
       fermetures.remettre()
@@ -260,14 +257,8 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     tirer(nom: string) {
       for (const v of emplacements.find((e) => e.nom === nom)?.vigies ?? []) v.tir = 0
     },
-    /** Une explosion éclaire ce qui est autour, d'autant plus qu'elle est proche de l'œil. */
-    exploser(point: Trio, oeil: THREE.Vector3) {
-      souffle = 0
-      force = 2.4 / (1 + oeil.distanceTo(new THREE.Vector3(...point)) / 6)
-    },
     image(etat: EtatDesObjets, dt: number) {
       temps += dt
-      souffle += dt
       sonne = Math.min(DUREE_BALANCE, sonne + dt)
       heure = (heure + dt) % TOUR_DE_L_HEURE
       const secondes = DEPART_DE_L_HEURE + Math.floor(heure) // d'un trait à la fois
@@ -445,7 +436,6 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
       voyage = Math.min(1, Math.max(0, voyage + (etat.moment === 'vague' || etat.panier.enRoute.length ? dt : -dt) / DUREE_VOYAGE))
       placerPanier(temps)
       livraison.visible = etat.panier.arrivee.length > 0
-      if (souffle < 0.35) reglages.lampe.value = Math.max(reglages.lampe.value, force * (1 - souffle / 0.35))
     },
   }
 }

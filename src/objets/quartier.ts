@@ -197,8 +197,8 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     }
     photographe.updateMatrixWorld()
     const caches = scene.children.filter((o) => o.visible && !fixes.has(o))
-    const [teinte, lampe, ouvert, traits, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.oeil.value, reglages.gravure.value, moteur.getRenderTarget()]
-    reglages.lampe.value = 0
+    const [teinte, lampe, lueur, ouvert, traits, sortie] = [reglages.vert.value, reglages.lampe.value, reglages.lueur.value.w, reglages.oeil.value, reglages.gravure.value, moteur.getRenderTarget()]
+    reglages.lampe.value = reglages.lueur.value.w = 0
     reglages.oeil.value = 1 // comme la teinte : l'œil ne s'ouvre qu'une fois, à l'affichage
     reglages.gravure.value = 0 // un reflet n'est pas gravé
     reglages.vert.value = 0 // la teinte s'applique une seule fois, à l'affichage
@@ -210,6 +210,7 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     for (const o of caches) o.visible = true
     reglages.vert.value = teinte
     reglages.lampe.value = lampe
+    reglages.lueur.value.w = lueur
     reglages.oeil.value = ouvert
     reglages.gravure.value = traits
     if (++face < 6) return

@@ -4,7 +4,7 @@ import { FEU, GRENADE } from '../grenade/grenade.ts'
 import { ARMES, PISTOLET } from './arme.ts'
 import { STAND_DE_TIR } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
-import { PAS_SIGNAL, TYPES, creerEnnemis, hauteurDe, type TypeEnnemi } from './ennemis.ts'
+import { PAS_SIGNAL, TITUBE, TYPES, creerEnnemis, hauteurDe, type TypeEnnemi } from './ennemis.ts'
 import { PART_ARRACHE, RAMPER, SONNE, UN_SEUL_BRAS, partDuCoup, perd, rampe } from './membres.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Evenement } from './partie.ts'
@@ -214,6 +214,46 @@ test('une explosion emporte une jambe à qui y survit de justesse ; un éclat lo
     ennemis.souffler(() => degats, [1, 0, 0], arrache)
     vivre(1)
     expect(rampe(lui()), `${degats} ${arrache}`).toBe(tombe)
+  }
+})
+
+test('ce qui survit au souffle recule selon ce qu’il reçoit, son coup perdu ; un feu ne pousse pas ; ni la brute, ni le boss, ni le dragon ne reculent', async () => {
+  /** De combien il s'éloigne d'une explosion au nord de lui, contre la marche qui le mène au sud vers le joueur. */
+  const recul = async (type: TypeEnnemi, degats: number, arrache = true) => {
+    const { ennemis, lui, vivre } = await seul(type, 10_000, { ...LOIN, z: -12 })
+    vivre(20)
+    const avant = lui().z
+    ennemis.souffler(() => degats, [lui().x, 1, avant - 3], arrache)
+    vivre(12)
+    return lui().z - avant
+  }
+  const [faible, plein, enorme] = [await recul('goule', TITUBE.degats / 4), await recul('goule', TITUBE.degats), await recul('goule', 100 * TITUBE.degats)]
+  expect(plein).toBeGreaterThan(faible + 0.5)
+  expect(plein).toBeGreaterThan(TITUBE.recul * 0.8)
+  expect(Math.abs(enorme - plein)).toBeLessThan(0.1)
+  expect(await recul('goule', TITUBE.degats, false)).toBeLessThan(0)
+  for (const type of ['brute', 'boss', 'dragon'] as const) expect(await recul(type, TITUBE.degats), type).toBeLessThan(0.05)
+  // Au contact, le signal en cours s'arrête, et il ne refrappe qu'une fois remis.
+  const { ennemis, lui, vivre } = await seul('goule', 10_000, { ...LOIN, z: 0.9 })
+  for (let n = 0; n < 60 && !lui().signal; n++) vivre(1)
+  expect(lui().signal).toBe(true)
+  ennemis.souffler(() => TITUBE.degats, [lui().x, 1, lui().z + 0.5], true)
+  expect(vivre(enPas(SONNE) - 1).flatMap((v) => v.coups)).toEqual([])
+  expect(lui().signal).toBe(false)
+})
+
+test('contre un mur, le souffle ne le fait passer ni à travers ni hors du sol', async () => {
+  // Le mur du stand va de z = 1,75 à 2,25 ; il est poussé vers lui.
+  const { ennemis, lui, vivre } = await seul('goule', 10_000)
+  ennemis.oter(lui().id)
+  ennemis.ajouter('goule', { x: -6, z: 1 }, 10_000)
+  vivre(1)
+  for (let n = 0; n < 5; n++) {
+    ennemis.souffler(() => 1000, [-6, 1, -1], true)
+    for (let k = 0; k < enPas(SONNE); k++) {
+      vivre(1)
+      expect(lui().z).toBeLessThan(1.75)
+    }
   }
 })
 

@@ -57,12 +57,13 @@ const equipee: Equipee | null = parametreRobot === null && parametres.has(ENTRER
 const [hoteIci, inviteIci] = [equipee?.role === 'hote', equipee?.role === 'invite']
 
 // Réglages retenus d'une fois sur l'autre dans le navigateur ; au premier lancement, la difficulté B.
-const reglages: Reglages & { difficulte: NomDifficulte } = { sensibilite: 1, volume: 0.8, difficulte: 'B', legere: false }
+const reglages: Reglages & { difficulte: NomDifficulte } = { sensibilite: 1, volume: 0.8, difficulte: 'B', legere: false, secousses: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1 }
 try {
   // Seules les valeurs attendues sont reprises : une valeur abîmée dans le navigateur ne doit pas bloquer le jeu.
   const retenus = JSON.parse(localStorage.getItem('canton') ?? '{}') ?? {}
   if (Number.isFinite(retenus.sensibilite)) reglages.sensibilite = retenus.sensibilite
   if (Number.isFinite(retenus.volume)) reglages.volume = Math.min(1, Math.max(0, retenus.volume))
+  if (Number.isFinite(retenus.secousses)) reglages.secousses = Math.min(1, Math.max(0, retenus.secousses))
   reglages.legere = retenus.legere === true
   if (Object.hasOwn(DIFFICULTES, String(retenus.difficulte))) reglages.difficulte = retenus.difficulte
 } catch {
@@ -427,11 +428,13 @@ function regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]) {
     chaque((module) => module.volume?.(reglages.volume))
     volumeDesMenus()
   }
+  if (nom === 'secousses') affichage.doserLesSecousses(reglages.secousses)
   retenir()
   if (nom === 'difficulte' && !equipee) void recommencer()
 }
 reglages.sensibilite = Math.min(3, Math.max(0.2, reglages.sensibilite))
 chaque((module) => module.volume?.(reglages.volume))
+affichage.doserLesSecousses(reglages.secousses)
 
 // Image allégée : moins de points, ni pluie, ni lointain, ni gravure. Elle se met seule si le jeu saccade, tant que le joueur n'a pas choisi lui-même.
 const saccade = creerVeille()
@@ -912,6 +915,7 @@ function image(instant: number) {
         if (evenement.type === 'brulure') message = { texte: `Le feu te brûle : −${evenement.degats}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'explosion') {
           affichage.souffler(evenement.point, evenement.rayon)
+          affichage.secouer(evenement.point, evenement.rayon)
           const quoi = evenement.bidon ? 'Bidon explosé' : evenement.mine ? 'Mine' : 'Grenade'
           if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
         }
