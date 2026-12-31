@@ -15,6 +15,8 @@ import { nomCarte } from './mesure.ts'
 import type { Part } from './modules.ts'
 import type { Vue } from './touches.ts'
 
+/** À partir d'où l'on voit le décor, puis ce qu'on tient, en mètres. */
+const [PRES, TOUT_PRES] = [0.15, 0.03]
 const CHAMP = 75 // champ de vision vertical, en degrés
 const CHAMP_VISEE = 55
 /** À la lunette. */
@@ -155,7 +157,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const scene = new THREE.Scene()
   const fond = new THREE.Color(0xcdd3cf)
   scene.background = fond
-  const camera = new THREE.PerspectiveCamera(CHAMP, 1, 0.05, 420)
+  const camera = new THREE.PerspectiveCamera(CHAMP, 1, PRES, 420)
   camera.rotation.order = 'YXZ'
   scene.add(camera)
 
@@ -663,7 +665,21 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
       camera.updateProjectionMatrix()
       camera.updateMatrixWorld()
       habiller?.()
+      // Ce qu'on tient se dessine à part, au plus près de l'œil. Le décor commence alors plus loin : au bout de la ville, un crépi à trois centimètres de sa brique s'y mêlait (porteur, 2026-12-31).
+      const tenus = camera.children.filter((o) => o.visible)
+      for (const o of tenus) o.visible = false
+      camera.near = PRES
+      camera.updateProjectionMatrix()
+      moteur.autoClear = true
       moteur.render(scene, camera)
+      if (!tenus.length) return
+      for (const o of tenus) o.visible = true
+      camera.near = TOUT_PRES
+      camera.updateProjectionMatrix()
+      moteur.autoClear = false
+      moteur.clearDepth()
+      moteur.render(camera, camera)
+      moteur.autoClear = true
     },
   }
 }

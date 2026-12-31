@@ -6,8 +6,8 @@ import { CRABE, type CoupDuCrabe, type EtatCrabe } from '../partie/lagune.ts'
 /** Une pince : son tour vers le dehors, sa levée, l'ouverture de son doigt (radians), et de combien elle s'avance (m). */
 type Pince = [cap: number, levee: number, doigt: number, avance: number]
 const REPOS: Pince = [-0.62, 0.02, 0.22, 0]
-const LEVEE: Record<CoupDuCrabe, Pince> = { pince: [0.25, 0.75, 0.95, -0.5], masse: [0.05, 1.25, 0.15, -0.2], balayage: [1.35, 0.25, 0.1, 0], ecume: [0.55, 0.35, 0.7, -0.3], travee: [0.05, 1.45, 0.1, -0.2] }
-const TOMBEE: Record<CoupDuCrabe, Pince> = { pince: [-0.12, -0.3, 0, 1.5], masse: [-0.1, -0.5, 0, 0.7], balayage: [-1.25, -0.2, 0, 0.9], ecume: [-0.2, 0.1, 0.2, 0], travee: [-0.05, -0.6, 0, 1.2] }
+const LEVEE: Record<CoupDuCrabe, Pince> = { pince: [0.25, 0.75, 0.95, -0.5], masse: [0.05, 1.25, 0.15, -0.2], balayage: [1.35, 0.25, 0.1, 0], jet: [0.55, 0.35, 0.7, -0.3], travee: [0.05, 1.45, 0.1, -0.2] }
+const TOMBEE: Record<CoupDuCrabe, Pince> = { pince: [-0.12, -0.3, 0, 1.5], masse: [-0.1, -0.5, 0, 0.7], balayage: [-1.25, -0.2, 0, 0.9], jet: [-0.2, 0.1, 0.2, 0], travee: [-0.05, -0.6, 0, 1.2] }
 /** Secondes que dure ce qui suit un coup, et que dure la chute de son plastron. */
 const [SUITE, BASCULE] = [0.55, 0.7]
 
@@ -93,7 +93,7 @@ export function creerCrabe(exemplaire: (nom: string) => THREE.Mesh, racine: THRE
       corps.position.set(0, 0.1 * Math.sin(1.7 * t) + 0.35 * arme - 0.3 * frappe, 0.8 * frappe)
       for (const { cote, bras, doigt, pose } of pinces) {
         const sorte = coup?.sorte ?? suite?.sorte
-        const sien = sorte && (sorte === 'masse' || sorte === 'ecume' || sorte === 'travee' || cote === (coup?.cote ?? suite!.cote))
+        const sien = sorte && (sorte === 'masse' || sorte === 'jet' || sorte === 'travee' || cote === (coup?.cote ?? suite!.cote))
         const but = mort ? [0.15, 1.35 + 0.08 * Math.sin(9 * t + cote), 0.9, 0] : sonne > 0.4 ? [0.3, -0.5, 0.5, 0] : sien ? (coup ? LEVEE : TOMBEE)[sorte] : REPOS
         for (let k = 0; k < 4; k++) pose[k]! += (but[k]! - pose[k]!) * (1 - Math.exp(-(suite && sien ? 22 : 6) * dt))
         const [cap, levee, pli, avance] = pose

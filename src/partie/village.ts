@@ -366,6 +366,7 @@ export const VILLAGE: Decor = {
   endroits,
   depart: { x: -6, z: 21.2 },
   lagune: LAGUNE,
+  tourelles: 5,
   bidons: Object.fromEntries(Object.entries(BIDONS).map(([nom, [x, z]]) => [nom, { centre: [x, 0.45, z], taille: [0.6, 0.9, 0.6] }])),
   caisses: {
     caisse_jonque_1: { poste: 'jonque', volume: caisse(148.2, 26.3, PONT_JONQUE, Math.PI) },
@@ -388,5 +389,5 @@ export const VILLAGE: Decor = {
   circuit: () => [{ x: 40, z: 21, sprint: true }, { x: 56, z: 20.5, sprint: true }, { x: 66, z: 31, sprint: true }, { x: 56, z: 20.5, sprint: true }, { x: 22, z: 21, sprint: true }],
 }
 
-/** Ce que Blender lit pour habiller la carte (`npm run village`). */
-export const PLAN_DU_VILLAGE = { blocs, pontons, objets: OBJETS, travees: TRAVEES, eau: EAU, barques: BARQUES, facades: FACADES, porte: PORTE.z, quai: [QUAI_X, QUAI_Z], vigies: LAGUNE.vigies }
+/** Ce que Blender lit pour habiller la carte (`npm run village`). `routes` : là où passe le bateau, rien ne flotte. */
+export const PLAN_DU_VILLAGE = { routes: ESCALES.flatMap((e) => [e.route, e.retour]), blocs, pontons, objets: OBJETS, travees: TRAVEES, eau: EAU, barques: BARQUES, facades: FACADES, porte: PORTE.z, quai: [QUAI_X, QUAI_Z], vigies: LAGUNE.vigies }

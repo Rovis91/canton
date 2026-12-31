@@ -110,6 +110,8 @@ const TOURS_BARRAGE = 8
  * les uns dans les autres (essais du ticket #13, trente ennemis : centres à 0,4 fois la somme des rayons sans cette règle, 0,8 avec).
  */
 const RECOUPEMENT = 0.95
+/** Au-delà, il ne le gêne plus ; entre les deux, il ralentit à mesure : s'arrêter net puis repartir à fond faisait avancer les foules par à-coups (porteur, 2026-12-31). Au plus lent, cette part de son allure. */
+const [LIBRE, AU_PLUS_LENT] = [1.15, 0.08]
 /** Sortir de l'eau (s) : il s'accroche au bord, se hisse la moitié du temps et plus, puis passe par-dessus. `bas` : d'où il part, sous les planches (m). */
 export const SORTIE_DE_L_EAU = { duree: 1.35, hisse: 0.68, bas: -1.75, recul: 0.42 }
 export const PAS_SIGNAL = enPas(0.4)
@@ -321,6 +323,8 @@ interface Ennemi {
   presse: boolean
   /** Il est pris dans des barbelés. */
   gene: boolean
+  /** De 1 à presque 0 : ce que celui de devant lui laisse de son allure. */
+  frein: number
   corps: Corps
   vie: number
   /** Sa vie en arrivant, ce que ses bras et ses jambes ont pris depuis, les membres qu'il a perdus, et les pas qu'il lui reste à s'en remettre. */
@@ -489,6 +493,16 @@ export function creerEnnemis(
     const l = Math.hypot(a - x, c - z)
     return l < 1e-6 || lancerRayon([x, haut, z], [(a - x) / l, 0, (c - z) / l], l) === null
   }
+  /** À un autre niveau que cette pièce (un escalier, un pont), rien, ni plancher ni mur, entre ses épaules et elle : on ne frappe pas à travers un étage (porteur, 2026-12-31). */
+  const sansPlancher = (volume: Volume, { x, z, pieds }: Corps) => {
+    const pied = volume.centre[1] - volume.taille[1] / 2
+    if (Math.abs(pieds - pied) < 0.4) return true
+    const de: Triplet = [x, pieds + 1.3, z]
+    const [a, b, c] = pointDuVolume([x, Math.max(pied + 0.4, pieds + 1.3), z], volume)
+    const v: Triplet = [a - x, b - de[1], c - z]
+    const l = Math.hypot(...v)
+    return l < 0.06 || lancerRayon(de, [v[0] / l, v[1] / l, v[2] / l], l - 0.05) === null
+  }
   /**
    * D'où une goule peut frapper cette tourelle, sans mur entre elles, au niveau de son pied.
    */
@@ -616,7 +630,7 @@ export function creerEnnemis(
   const debout = (type: TypeEnnemi) => forces?.[type].vitesse ?? TYPES[type].vitesse
   /** Son allure, hors de toute gêne : debout, ou à terre. */
   const vitesseDe = (p: Ennemi) => (rampe(p) ? Math.max(RAMPER.auMoins, debout(p.type) * RAMPER.part) : debout(p.type))
-  const allureDe = (p: Ennemi) => (p.impose !== null ? p.impose : vitesseDe(p) * (p.presse ? HATE : 1) + (p.plomb ? (PLAQUES.length - p.plomb.size) * BOSS.parPlaque : 0)) * (p.gene ? BARBELE.frein : 1)
+  const allureDe = (p: Ennemi) => (p.impose !== null ? p.impose : vitesseDe(p) * (p.presse ? HATE : 1) + (p.plomb ? (PLAQUES.length - p.plomb.size) * BOSS.parPlaque : 0)) * (p.gene ? BARBELE.frein : 1) * p.frein
 
   /**
    * Cet ennemi reçoit ces dégâts sur cette zone, qui les double si c'est la tête ; à zéro point de vie il meurt et sort du jeu.
@@ -754,7 +768,7 @@ export function creerEnnemis(
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, debout(type), hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, hisse: null, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, tenu: null, impose: null, garde: false, recul: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, frein: 1, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, hisse: null, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, tenu: null, impose: null, garde: false, recul: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -1017,7 +1031,7 @@ export function creerEnnemis(
         // La barricade qu'il a choisi de casser, tant qu'elle est debout, et s'il est à portée de coup d'elle.
         const mur = p.cible && debout.has(p.cible.barricade) ? p.cible : null
         const aLaTourelle = mur !== null && debout.get(mur.barricade)!.sorte === 'tourelle'
-        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee) && (!aLaTourelle || decouverte(emplacements[mur.barricade]!, p.corps))
+        const auMur = mur !== null && aPorteeDuVolume(p.corps, rayon, emplacements[mur.barricade]!, portee) && sansPlancher(emplacements[mur.barricade]!, p.corps) && (!aLaTourelle || decouverte(emplacements[mur.barricade]!, p.corps))
         // Il attaque : le joueur s'il est à portée de coup, sans pavé ni barricade debout entre eux ; sinon la barricade qu'il casse.
         // Hors d'atteinte : arrivé au plus près, il frappe quand même, à l'allonge, si sa tête voit le joueur.
         const tendu = (jusqua: number) => auPlusPres !== null && duJoueur(p.corps) <= rayon + jusqua + ALLONGE && teteLibre(point(p.corps), joueur)
@@ -1059,7 +1073,7 @@ export function creerEnnemis(
             const vise = attire?.nom === p.signalSur ? attire : p.signalSur === COMPAGNON_VISE ? leurre : null
             if (vise && aPortee(p.corps, rayon, vise, frappe, vue)) coupsAllie.push({ ennemi: p.id, type: p.type, part: partDuCoup(p.perdus), sur: p.signalSur! })
             if (p.signalSur === null && (porte || (p.allonge && tendu(frappe)))) coups.push({ ennemi: p.id, type: p.type, allonge: !porte, part: partDuCoup(p.perdus) })
-            if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur, part: partDuCoup(p.perdus) })
+            if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe) && sansPlancher(volume, p.corps)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur, part: partDuCoup(p.perdus) })
             p.repos = PAS_REPOS
           }
         } else if (p.repos > 0) p.repos--
@@ -1074,7 +1088,17 @@ export function creerEnnemis(
         // Le dragon non plus ne s'arrête pas : ceux qui portent son corps sont dans ses pas.
         const fend = (p.type === 'boss' && mur !== null) || p.type === 'dragon'
         p.agent.fendre(fend)
-        const pousse = !fend && horde.some((q) => !q.enPlace && !q.tenu && reste(q.corps) < reste(p.corps) && entreCentres(p, q) < (rayon + TYPES[q.type].rayon) * RECOUPEMENT)
+        let laisse = 1
+        if (!fend) for (const q of horde) {
+          if (q === p || q.enPlace || q.tenu) continue
+          const ecart = entreCentres(p, q) / (rayon + TYPES[q.type].rayon)
+          if (ecart < LIBRE && reste(q.corps) < reste(p.corps)) laisse = Math.min(laisse, (ecart - RECOUPEMENT) / (LIBRE - RECOUPEMENT))
+        }
+        laisse = Math.max(AU_PLUS_LENT, laisse)
+        // Il freine vite, et ne reprend son allure que peu à peu.
+        const frein = p.frein + (laisse - p.frein) * (laisse < p.frein ? 0.3 : 0.12)
+        p.frein = frein > 0.99 ? 1 : frein
+        p.agent.presser(allureDe(p))
         const [via] = p.vias
         if (via && Math.hypot(via.x - p.corps.x, via.y - p.corps.pieds, via.z - p.corps.z) < 3) p.vias = p.vias.slice(1)
         const but = mur ? mur.attaque : (p.vias[0] ?? auPlusPres ?? point(joueur))
@@ -1083,7 +1107,7 @@ export function creerEnnemis(
           const [x, z] = [p.corps.x, p.corps.z].map((c, axe) => c + ((c - [joueur.x, joueur.z][axe]!) / d) * 2) as [number, number]
           const derriere = p.type === 'pecheur' && p.balance === 0 && d < FILET.recul && navigation.sol({ x, y: p.corps.pieds, z }, { x: 0.5, y: 0.5, z: 0.5 })
           if (!derriere || !p.agent.viser(derriere.x, derriere.y, derriere.z)) p.agent.arreter()
-        } else if (p.sonne > 0 || pousse || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET + (p.type === 'chien' ? FREINE_TOT : 0))) p.agent.arreter()
+        } else if (p.sonne > 0 || (mur ? auMur : auNiveau && duJoueur(p.corps) < rayon + DISTANCE_ARRET + (p.type === 'chien' ? FREINE_TOT : 0))) p.agent.arreter()
         else if (p.agent.viser(but.x, but.y, but.z)) p.but = but
       }
 
@@ -1113,6 +1137,8 @@ export function creerEnnemis(
         // Celui qui va à une tourelle attend aussi derrière ceux qui frappent le joueur, en travers de son chemin.
         const derniere = Math.max(attaqueDe(mur ? mur.barricade : null), mur && debout.get(mur.barricade)!.sorte === 'tourelle' ? attaqueDe(null) : -Infinity)
         if (pas - derniere < PAS_REPLACEMENT && cibles.some((c) => c && navigation.chemin(point(p.corps), c, false, TYPES[p.type].allure) !== null)) continue
+        // Juste derrière un autre qui frappe, il attend aussi son tour, même s'il vise autre chose.
+        if (horde.some((q) => q !== p && q.attaque !== undefined && entreCentres(p, q) < TYPES[p.type].rayon + TYPES[q.type].rayon + 0.7)) continue
         // Une barricade le retient peut-être : il la casse. Déjà buté et toujours bloqué, il repart.
         if (!p.bute && buter(p, leJoueur, debout)) continue
         p.bute = null

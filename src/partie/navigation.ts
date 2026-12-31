@@ -783,6 +783,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           agent.resetMoveTarget()
         },
         presser(nouvelle) {
+          if (nouvelle === reglages.maxSpeed) return
           Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
           if (passage) return
           agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })

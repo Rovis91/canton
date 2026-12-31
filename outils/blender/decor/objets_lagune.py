@@ -238,11 +238,52 @@ def crabe_ventre(d):
     return o
 
 
-OBJETS = {'bateau': bateau, 'travee-11': travee('travee-11', 11.0), 'travee-10': travee('travee-10', 10.0), 'planche': planche,
+def mort_lance(d):
+    """Une goule morte, molle, que le crabe lance : l'origine en son milieu, bras et jambes à la traîne. 1,7 m."""
+    o = Objet('mort-lance', d)
+    p = Rep(o, mat='peau', teinte='peau-plombee', usure=0.35, mousse=0.3, ton=0.5)
+    t = Rep(o, mat='toile', teinte='indigo', usure=0.5, mousse=0.3, ton=0.42)
+    t.avec(teinte='drap').tube([(0, -0.02, -0.1), (0.02, 0.05, 0.12), (0.02, 0.06, 0.34), (0.0, 0.02, 0.52)], [0.15, 0.17, 0.2, 0.12], 9, bouts=True)
+    p.tube([(0, 0.02, 0.5), (0.03, -0.02, 0.62)], [0.065, 0.06], 7)
+    p.place(0.05, -0.05, 0.73).nappe(lambda s, q: (0.095 * math.sin(PI * q) * math.cos(2 * PI * s), -0.125 * math.cos(PI * q), -0.115 * math.sin(PI * q) * math.sin(2 * PI * s)), 10, 7, 0.6, 0.35)
+    Rep(o, mat='toile', teinte='charbon', usure=0, ton=0.05).place(0.05, -0.1, 0.84).tour([(0, 0), (0.035, 0.01), (0, 0.03)], 6)      # la bouche ouverte
+    for s in (-1, 1):
+        t.tube([(0.09 * s, 0, -0.1), (0.15 * s, -0.08 - 0.05 * s, -0.42), (0.13 * s, -0.02 + 0.16 * s, -0.62)], [0.1, 0.085, 0.075], 8, bouts=True)
+        p.tube([(0.13 * s, -0.02 + 0.16 * s, -0.6), (0.17 * s, -0.12 + 0.2 * s, -0.86), (0.17 * s, -0.05 + 0.22 * s, -0.97)], [0.055, 0.04, 0.035], 7, bouts=True)
+        t.avec(teinte='drap').tube([(0.17 * s, 0.05, 0.42), (0.34 * s, -0.1 + 0.08 * s, 0.4)], [0.075, 0.06], 7)
+        p.tube([(0.33 * s, -0.1 + 0.08 * s, 0.4), (0.52 * s, -0.2 + 0.2 * s, 0.52), (0.62 * s, -0.24 + 0.22 * s, 0.62)], [0.045, 0.036, 0.03], 7, bouts=True)
+    a = Rep(o, mat='feuille', teinte='vert', souple=0.6)
+    for k in range(9):                                       # les algues du fond
+        a.feuille((0.12 * math.cos(k), 0.15, -0.3 + 0.11 * k), (math.cos(2 * k), -0.6, math.sin(2 * k)), 0.08, 0.5)
+    return o
+
+
+def rocher_lance(d):
+    """Un bloc arraché au fond, couvert de moules et d'algues : l'origine en son milieu, 1,1 m."""
+    o = Objet('rocher-lance', d)
+    r = Rep(o, mat='dalle', teinte='brut', usure=0.5, mousse=0.6, ton=0.42)
+    def f(s, t):
+        a, b = 2 * PI * s, PI * t
+        n = V((math.sin(b) * math.cos(a), math.cos(b), math.sin(b) * math.sin(a)))
+        k = 0.52 + 0.1 * math.sin(3 * n.x + 2) * math.cos(4 * n.z) + 0.07 * math.sin(7 * n.y + 5 * n.x)
+        return n * k * 1.0
+    r.nappe(f, 14, 9, 3.2, 1.6)
+    for k in range(26):
+        n = f(bruit('ro', k), 0.1 + 0.8 * bruit('ro', k, 't'))
+        r.avec(teinte='charbon' if k % 3 else 'porcelaine', mousse=0.1, ton=0.35).place(*(n * 0.97), rx=90 * bruit(k), ry=360 * bruit(k, 'y')).tour([(0.07, 0), (0.05, 0.08), (0, 0.13)], 5)
+    a = r.avec(mat='feuille', teinte='vert', souple=0.6)
+    for k in range(12):
+        n = f(k / 12, 0.3 + 0.4 * bruit('al', k))
+        a.feuille(n * 0.98, V((n.x, -0.7, n.z)), 0.1, 0.55)
+    return o
+
+
+OBJETS = {'mort-lance': mort_lance, 'rocher-lance': rocher_lance, 'bateau': bateau, 'travee-11': travee('travee-11', 11.0), 'travee-10': travee('travee-10', 10.0), 'planche': planche,
           'crabe-corps': crabe_corps, 'crabe-pince': crabe_pince, 'crabe-doigt': crabe_doigt, 'crabe-cuisse': crabe_cuisse, 'crabe-tibia': crabe_tibia,
           'crabe-ficelle': crabe_ficelle, 'crabe-plastron': crabe_plastron, 'crabe-ventre': crabe_ventre}
 FICHES = [
     fiche('Le bateau ravitailleur', ['bateau'], 'le village flottant', 'maintenant', 'supposé', "Ceux d'en face n'ont plus de panier à lancer jusqu'ici : ils viennent eux-mêmes, une cloche devant, et ne restent qu'une accalmie."),
     fiche('Les travées de la ferme', ['travee-11', 'travee-10', 'planche'], 'le village flottant', 'avant', 'vu', "Deux ponts de planches posés sur des fûts, entre les bassins : le crabe les casse sous les pieds du sonneur."),
+    fiche('Ce que lance le crabe', ['mort-lance', 'rocher-lance'], 'le village flottant', 'maintenant', 'supposé', "Il prend ce qui traîne au fond : des noyés de la crue et des blocs du quai."),
     fiche('Le crabe ficelé', [n for n in OBJETS if n.startswith('crabe')], 'le village flottant', 'maintenant', 'supposé', "Un crabe poilu ficelé pour le marché, jamais vendu : il a grossi dans ses ficelles de paille. Ce sont elles qu'il faut couper."),
 ]

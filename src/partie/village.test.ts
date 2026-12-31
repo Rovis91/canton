@@ -143,24 +143,21 @@ test('les ennemis grimpent de partout, dans le dos surtout, ou viennent de la vi
   partie.liberer()
 }, 60_000)
 
-test('la tourelle s’use à tirer, et il n’en tient que deux ; l’argent du quartier ne suit pas', async () => {
+test('cinq tourelles au village, pas une de plus ; l’argent du quartier ne suit pas', async () => {
   const modele = await seul({ seconde: 'assaut', ennemis: [] })
-  const sac = { ...emporter(modele.etat), argent: 9000, kitsTourelle: 3 }
+  const sac = { ...emporter(modele.etat), argent: 9000, kitsTourelle: 8 }
   modele.liberer()
-  const partie = await seul({ equipement: sac, ennemis: [] })
+  const partie = await creerPartie({ decor: { ...VILLAGE, depart: { x: 30, z: 21 } }, difficulte, graine: 7, equipement: sac, ennemis: [] })
   expect(partie.etat.argent).toBe(RATION.argent)
-  const poses = new Set<string>()
-  let refus: string | null = null
-  jouer(partie, (e) => {
-    const lacet = (e.pas / 300) * Math.PI
-    return { lacet, tangage: -0.5, apercu: { sorte: 'tourelle' }, poser: e.pas % 30 === 0 }
-  }, (e) => {
-    for (const p of e.emplacements) if (p.sorte === 'tourelle' && p.solidite > 0) poses.add(p.nom)
-    if (e.apercu?.refus === 'deux') refus = 'deux'
-    return refus !== null
-  }, 12)
-  expect(poses.size).toBe(2)
-  expect(refus).toBe('deux')
+  // D'est en ouest depuis le premier ponton : chacun n'en porte que quelques-unes.
+  const refus = new Set<string | null>()
+  for (let n = 0; n < 200 && !refus.has('tourelles'); n++) {
+    const ou = { x: 46 - 2.1 * Math.floor(n / 5), z: 17.5 + 2 * (n % 5) }
+    partie.avancer({ ...COMMANDES_NEUTRES, apercu: { sorte: 'tourelle', lacet: 0, ou }, poser: true })
+    refus.add(partie.etat.apercu?.refus ?? null)
+  }
+  expect(partie.etat.emplacements.filter((p) => p.sorte === 'tourelle' && p.solidite > 0), [...refus].join()).toHaveLength(5)
+  expect(refus).toContain('tourelles')
   partie.liberer()
 })
 

@@ -140,7 +140,7 @@ const ihm = creerInterface(element('interface'), {
     if (ouverture) ouverture = { etape: 'phrase', depuis: 0 }
     void recommencer()
   },
-  tenirLaSouris: (oui) => void (oui ? capturerSouris() : document.exitPointerLock()),
+  tenirLaSouris: (oui, parEchap) => void (!oui ? document.exitPointerLock() : parEchap ? reprendreApresEchap() : capturerSouris()),
   bruit: menuSonore.bruit,
   ecran(nom) {
     menuSonore.ecran(nom)
@@ -236,7 +236,7 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
   poids: 'Ce ponton en porte déjà trop : il coulerait',
-  deux: 'Deux tourelles au plus dans le village : déplace-les avec X',
+  tourelles: `${decor.tourelles} tourelles au plus ici : change-les de place avec X`,
   escale: 'Laisse la place du bateau',
   porte: 'Laisse la porte libre',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
@@ -348,6 +348,23 @@ function lacher() {
   lachee ??= performance.now()
   souris.tir = souris.viser = false
 }
+/** L'instant où Échap a refermé un achat, puis où la souris est reprise. */
+let refermee = -Infinity
+const REPRISE = { apres: 120, garde: 400 } // ms
+/** Chrome rend la souris quand la touche Échap se relève : la reprendre avant ouvrait le menu de pause (porteur, 2026-12-31). */
+function reprendreApresEchap() {
+  refermee = performance.now()
+  lacher()
+  addEventListener('keyup', function relevee(e) {
+    if (e.code !== 'Escape') return
+    removeEventListener('keyup', relevee)
+    setTimeout(() => {
+      if (lachee === null || !enJeu || ihm.ouverte) return
+      refermee = performance.now()
+      void capturerSouris()
+    }, REPRISE.apres)
+  })
+}
 async function capturerSouris() {
   // Dans le clic : le navigateur n'autorise le son qu'après un geste.
   chaque((module) => module.demarrer?.())
@@ -388,8 +405,9 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement !== canvas) {
     if (ihm.ouverte) return
     // Échap range la pièce qu'on allait poser ; la fenêtre quittée, elle, met en pause.
-    if (!enJeu || !enPose || !document.hasFocus()) return suspendre()
+    if (!enJeu || !(enPose || performance.now() - refermee < REPRISE.garde) || !document.hasFocus()) return suspendre()
     enPose = null
+    refermee = -Infinity
     return lacher()
   }
   lachee = null
@@ -597,7 +615,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat)
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
 }
 
 /** Secondes. */

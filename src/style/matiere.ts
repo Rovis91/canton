@@ -568,7 +568,8 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
       ${ETALONNAGE}
       ${LOINTAIN}
       ${VILLAGE ? `// Une ligne de crête, de 0 à 1 : de larges épaules, et par endroits un piton qui se dresse.
-      float hache(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      // En entiers : avec un sinus, le même point tiré depuis deux cases voisines s'arrondissait autrement, et une montagne était coupée net.
+      float hache(vec2 p) { uvec2 q = uvec2(ivec2(p) + 4096) * uvec2(1597334677u, 3812015801u); return float(((q.x ^ q.y) * 1597334677u) >> 8) / 16777216.0; }
       float doux(vec2 p) {
         vec2 i = floor(p), f = fract(p);
         f = f * f * (3.0 - 2.0 * f);
