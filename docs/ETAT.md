@@ -4,7 +4,7 @@ Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Le temple, refusé le 31, est refait en entier sur le plan qu'il a validé (#123). Rien n'est publié : il a dit de publier une fois la partie à plusieurs testée ; il reste à lui seul l'étape 1 de `MISE_EN_LIGNE.md`, puis l'agent lance.
+Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Le temple, refusé le 31, est refait en entier sur le plan qu'il a validé (#123). En ligne depuis le 31, à sa demande et sans l'album : <https://rovis91.github.io/canton/> ; publier de nouveau attend chaque fois son mot (`MISE_EN_LIGNE.md`). `?vitesse=8` et `window.canton` y permettent de tricher : à fermer avant une ouverture plus large.
 
 **À juger par le porteur, en jouant.** Aucun bruit récent n'a été écouté par personne.
 
