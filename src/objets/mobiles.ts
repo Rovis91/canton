@@ -30,13 +30,14 @@ export const ETATS = {
   cloison: ['cloison', 'cloison-abimee', 'debris'],
   palissade: ['palissade', 'palissade-abimee', 'debris'],
   tas: ['tas-caisses', 'tas-caisses-abime', 'debris-caisses'],
+  mobilier: [], // dessiné avec le quartier (mobilier.ts)
   mine: ['mine'],
   barbele: ['barbeles', 'barbeles-abimes', 'barbeles-detruits'],
 } as const
 /** Ceux dont les pièces tombent une à une. */
 const FRAGILES = ['barricade-abimee', 'mur-abime', 'tourelle-pied-abime', 'tourelle-fourche-abimee', 'cloison-abimee', 'palissade-abimee', 'tas-caisses-abime', 'porte-fendue', 'briques-fendue', 'briques-tombee', 'bambous-fendue', 'rue-fendue', 'ligne-fendue', 'bouchon-fendue']
 /** La largeur d'un modèle, que l'on étire à celle du passage. */
-const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]]!.volumes[0]!.taille[0]
+const largeur = (sorte: keyof typeof ETATS) => MOBILES.objets[ETATS[sorte][0]!]!.volumes[0]!.taille[0]
 const [CHUTE, POULIE, CORDE, ANSE] = [0.45, 12.9, 10.8, 1.3] // secondes ; mètres : la poulie, la corde entière (mobiles.py), l'anse du panier
 const SUSPENSION_CLOCHE = 1.98 // mètres : où pend la cloche (objets_zones.py, CLOCHE)
 const [SUSPENSION, DUREE_BALANCE] = [2.92, 4] // mètres : où pend le disque du gong (mobiles.py, GONG) ; secondes
@@ -98,7 +99,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     racine.add(groupe)
     return { nom, sorte, groupe, etats, vigies, montre: -1, chute: null as { quoi: THREE.Object3D; t: number } | null }
   }
-  const emplacements = Object.entries(decor.emplacements ?? {}).filter(([nom]) => !decor.sanctuaire?.portes[nom]).map(([nom, volume], rang) => emplacer(nom, volume, rang)) // les portes du temple : temple.ts
+  const emplacements = Object.entries(decor.emplacements ?? {}).filter(([nom]) => !decor.sanctuaire?.portes[nom] && decor.cassables?.[nom] !== 'mobilier').map(([nom, volume], rang) => emplacer(nom, volume, rang)) // les portes du temple : temple.ts ; le mobilier : mobilier.ts
   /** Au-delà : les barricades que le joueur a posées pendant cette partie. */
   const DU_DECOR = emplacements.length
   const ombrer = creerOmbresAuSoleil(moteur)
@@ -276,6 +277,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     },
     image(etat: EtatDesObjets, dt: number) {
       temps += dt
+      monde?.avancer(dt, 'debris')
       debris?.image(dt)
       souffle += dt
       sonne = Math.min(DUREE_BALANCE, sonne + dt)

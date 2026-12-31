@@ -1494,7 +1494,8 @@ test('tout mort reste où il est tombé, figé sans bouger d’un cheveu, chair 
       const neufs = figes().slice() // l'ordre des lots n'est pas celui des morts : on cherche par la place
       expect(neufs.length - n).toBeLessThanOrEqual(1)
       if (neufs.length > n && corps().length < avant.length) {
-        const lui = avant.find(({ lieu }) => !corps().some((c) => (c.getObjectsByProperty('isSkinnedMesh', true)[1] as THREE.Object3D).getWorldPosition(new THREE.Vector3()).distanceTo(lieu) < 1e-3))!
+        // D'autres tombent encore : le sien est celui dont un figé a pris la place, au millimètre près.
+        const lui = avant.find(({ lieu }) => neufs.some((f) => f.lieu.distanceTo(lieu) < 1e-3))!
         const sien = neufs.find((f) => f.lieu.distanceTo(lui.lieu) < 1e-3)!
         const boite = new THREE.Box3().setFromPoints(sien.sommets())
         expect(boite.min.distanceTo(lui.boite.min) + boite.max.distanceTo(lui.boite.max)).toBeLessThan(0.03) // il s'allège d'un rien

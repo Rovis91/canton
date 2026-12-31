@@ -102,7 +102,7 @@ _Éviter_ : enceinte, sono, mégaphone
 **Raison d'être** : ce qui explique la présence d'un objet du décor : d'où il vient, pourquoi il est là, de quel temps (`docs/EPOQUE.md`).
 _Éviter_ : raison diégétique, lore
 
-**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Dans le quartier : les tas de caisses.
+**Cassable** : un objet du décor que les balles, les explosions et les coups détruisent : intact, abîmé, détruit. Debout il arrête joueur, balles et ennemis ; il ne se pose pas, ne se répare pas, ne revient pas. Dans le quartier : les tas de caisses, et le mobilier du marché (jarres, corbeilles, cages, valises, malles), qui vole en pièces.
 _Éviter_ : destructible, obstacle (trop large), barricade (elle, le joueur la pose)
 
 **Tas de caisses** : un cassable en terrain ouvert, dont les ennemis font le tour.

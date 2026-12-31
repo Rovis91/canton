@@ -48,7 +48,7 @@ const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
 // Les cassables : une forme et une teinte par sorte, aucune orange (le joueur ne les pose pas). Le bidon est rouge sombre.
-const TEINTES_CASSABLES: Record<SorteDeCassable, number> = { cloison: 0xe6dcc0, palissade: 0x5b4630, tas: 0xb08d57 }
+const TEINTES_CASSABLES: Record<SorteDeCassable, number> = { cloison: 0xe6dcc0, palissade: 0x5b4630, tas: 0xb08d57, mobilier: 0x8a7350 }
 const TEINTE_BIDON = 0x8f1d1d
 
 /** Un carreau clair bordé de sombre, répété tous les mètres. */

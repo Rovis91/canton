@@ -143,7 +143,7 @@ test('tué au passage d’une fenêtre, il gît au sol dessous, et c’est de l�
   let point: readonly number[] | undefined
   for (let n = 0; n < 1200 && !point; n++) {
     const lui = partie.etat.ennemis.find((e) => e.type === 'echafaudeur')
-    if (lui?.passage === 'grimpe' && lui.pieds > 4.8 && lui.z > 19) tirer(partie, 0.4)
+    if (lui?.passage === 'grimpe' && lui.pieds > 4.8 && lui.z > 19.3) tirer(partie, 0.4)
     else avancer(partie)
     point = partie.etat.evenements.flatMap((e) => (e.type === 'mort' && e.sorte === 'echafaudeur' ? [e.point] : []))[0]
   }

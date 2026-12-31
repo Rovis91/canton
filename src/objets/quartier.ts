@@ -246,13 +246,15 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
   const vuDe = new THREE.Vector3(1e6, 0, 0)
   let portee = 0
   let ou = -1
+  /** Les poses de ce qui a été détruit pendant la partie. */
+  const cachees = new Set<number>()
   function trier(oeil: THREE.Vector3) {
     const voulue = qualite.reduite ? PORTEE.reduite : PORTEE.entiere
     const ici = caseDe(oeil.x, oeil.y, oeil.z)
     if (portee === voulue && ici === ou && vuDe.distanceToSquared(oeil) < 4) return
     ;[portee, ou] = [voulue, ici]
     vuDe.copy(oeil)
-    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, vuDe.distanceTo(s.center) < portee * s.radius + 4 && (i >= QUARTIER.papiers || !voit || voit(ou, i)))
+    for (const [i, s] of spheres.entries()) (i < QUARTIER.papiers ? lot : affiches).setVisibleAt(i < QUARTIER.papiers ? i : i - QUARTIER.papiers, !cachees.has(i) && vuDe.distanceTo(s.center) < portee * s.radius + 4 && (i >= QUARTIER.papiers || !voit || voit(ou, i)))
   }
 
   const jour = mesurerJour(sondes)
@@ -263,6 +265,30 @@ export async function creerQuartier(moteur: THREE.WebGLRenderer, scene: THREE.Ob
     jour,
     /** Pour vuesCalcul.ts. */
     lot,
+    /** Ce qu'il faut pour qu'un objet du décor vole en pièces (mobilier.ts) : son modèle, l'objet tel qu'il est posé, de quoi l'effacer, et la matière de ses pièces, sans la lumière cuite de sa place. */
+    modele: (nom: string) => trouver(decor, nom),
+    objet(rang: number) {
+      const { geometry, scale, name } = modeles[QUARTIER.poses[rang]![0]!]!
+      const seul = new THREE.Mesh(geometry)
+      seul.name = name
+      seul.scale.copy(scale)
+      const [, x, y, z, cap, ex, ey, ez] = QUARTIER.poses[rang] as Pose
+      const groupe = new THREE.Group().add(seul)
+      groupe.position.set(x, y, z)
+      groupe.rotation.y = THREE.MathUtils.degToRad(cap)
+      groupe.scale.set(ex, ey, ez)
+      return groupe
+    },
+    cacher(rang: number, cachee: boolean) {
+      if (cachee) cachees.add(rang)
+      else cachees.delete(rang)
+      portee = 0 // `trier` recommence
+    },
+    matiereDesPieces() {
+      const unie = new THREE.DataTexture(new Uint8Array([204, 204, 204, 255]), 1, 1)
+      unie.needsUpdate = true
+      return creerMatiere(couches, moyennes, { lumiere: unie, pasUv: pasUv(decor), sondes })
+    },
     /** Les affiches du porteur, à coller aussi sur les portes (fermetures.ts). */
     affiches: { image: papiers, pasUv: pasUv(decor), modele: (nom: string) => trouver(decor, nom) },
     photographier,

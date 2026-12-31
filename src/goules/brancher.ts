@@ -1178,6 +1178,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         // Il ne reviendra plus : un mort comme les autres.
         if (!la) (gisants.delete(numero), (corps.ennemi = null), morts.push(corps))
       }
+      figer() // avant que le monde avance : celui qui s'est arrêté à l'image d'avant, montré là où il est
       if (images % ACCORD === 0) monde.accorder(etat)
       monde.avancer(ecoule, 'goules')
       for (const corps of [...morts, ...gisants.values()]) {
@@ -1188,7 +1189,6 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
       dessinerFilets(etat, part, ecoule)
       dessinerGrappin(avant, etat, part, ecoule)
       if (ecoule > 0) for (const tombee of [...tombees, ...auSolSeuls]) if (tombee.avancer && !tombee.avancer(ecoule)) tombee.avancer = null
-      figer()
       detailler()
     },
 

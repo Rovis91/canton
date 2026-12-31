@@ -101,10 +101,10 @@ export function distanceAuRayon(origine: readonly number[], direction: readonly 
 
 /**
  * Les sortes de cassable (spec E4, « Objets cassables ») : une cloison fine et une palissade ferment une ouverture, un tas de
- * caisses encombre un terrain ouvert. Un cassable est debout au début de la partie ; les balles, les explosions et les ennemis
+ * caisses et le mobilier du marché (jarres, corbeilles, cages…) encombrent un terrain ouvert. Un cassable est debout au début de la partie ; les balles, les explosions et les ennemis
  * le cassent, il ne se répare pas.
  */
-export type SorteDeCassable = 'cloison' | 'palissade' | 'tas'
+export type SorteDeCassable = 'cloison' | 'palissade' | 'tas' | 'mobilier'
 
 /** Un rectangle au sol : ses bornes en x et en z, et la hauteur de son sol. */
 export interface Surface {
