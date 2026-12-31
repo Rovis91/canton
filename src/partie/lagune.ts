@@ -404,7 +404,7 @@ export function creerLagune(jeu: Jeu) {
       if (e.type !== 'aquatique' || e.passage) continue
       const depuis = (aTerre.get(e.id) ?? 0) + 1
       aTerre.set(e.id, depuis)
-      if (depuis < enPas(AQUATIQUE.aTerre) || e.signal || Math.abs(e.pieds) > 0.5 || debouts.some((j) => plan(e, j.joueur) < AQUATIQUE.loin)) continue
+      if (depuis < enPas(AQUATIQUE.aTerre) || e.signal || e.renverse || Math.abs(e.pieds) > 0.5 || debouts.some((j) => plan(e, j.joueur) < AQUATIQUE.loin)) continue
       const bord = bords().find(({ dedans }) => plan(dedans, e) < 1.6)
       const vie = bord && ennemis.oter(e.id)
       if (!bord || !vie) continue

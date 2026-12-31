@@ -459,6 +459,28 @@ test('à terre, ni une bousculade ni la hallebarde ne la relèvent plus tôt, et
   expect(rampe(lui())).toBe(true)
 })
 
+test('repoussée, une balle dans les jambes ne la renvoie pas vers le joueur', async () => {
+  const { ennemis, lui, vivre, tirer } = await seul('sprinteuse', 10000)
+  vivre(30)
+  ennemis.faucher({ x: lui().x, z: lui().z + 1.5, pieds: 0, lacet: 0 })
+  vivre(3)
+  const { z } = lui()
+  expect(tirer(0.3, 0, 5)).toMatchObject({ zone: 'jambes' })
+  expect(lui()).not.toHaveProperty('renverse')
+  vivre(10)
+  expect(lui().z).toBeLessThan(z)
+})
+
+test('elle se relève : tant que sa tête est basse, on la touche couchée, de tout son long', async () => {
+  const { ennemis, lui, vivre } = await seul('goule', 10000)
+  ennemis.souffler(() => TITUBE.degats, [lui().x, 0, lui().z - 1], true)
+  vivre(enPas(RENVERSE.terre) + 1)
+  expect(lui().renverse).toBe('leve')
+  const aux = (cote: number, haut: number) => ennemis.tirer([lui().x + cote, lui().pieds + 0.12, lui().z + 3], [0, 0, -1], 20, 0, new Map([[lui().id, { ecart: [0.5, haut, 0] as [number, number, number], rayon: 0.13 }]]))
+  expect(aux(-0.9, 0.3)?.zone).toBe('jambes')
+  expect(aux(-0.9, 1.4)).toBeNull()
+})
+
 test('un grimpeur tué au mur tombe sur ceux d’en dessous et les renverse, le temps d’arriver à eux', async () => {
   const physique = await creerPhysique(XIGUAN.paves, XIGUAN.depart)
   const ennemis = creerEnnemis(await creerNavigation(XIGUAN), physique.lancerRayon, () => 0)

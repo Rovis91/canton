@@ -21,6 +21,8 @@ export const vie = (): Vie => ({ vx: 0, vz: 0, penche: [0, 0], regard: [0, 0], g
 const SAUT = 15
 /** Sur combien de secondes se lit son élan, et de combien elle penche par m/s². */
 const [ELAN, PENTE] = [0.1, 0.015]
+/** En deçà (m/s²), rien ne se lit : les places d'un ami en ligne arrivent au centimètre, et cet arrondi ferait trembler toutes les têtes. */
+const ARRONDI = 5
 /** Elle penche au plus d'autant (radians) : davantage, son tronc sortirait de ce que les balles touchent (`MESURES`). Bousculée, un instant, elle perd l'équilibre. */
 const [PENCHE, BOUSCULEE] = [0.1, 0.25]
 /** La tête tourne au plus d'autant de côté, vers le haut et vers le bas (radians), et à cette vitesse (rad/s) ; dans son dos, elle ne le suit plus. */
@@ -35,10 +37,11 @@ export function vivre(v: Vie, { dx, dz, cap, subi, libre }: { dx: number; dz: nu
   const saute = Math.hypot(dx, dz) / PAS > SAUT
   const [ax, az] = saute ? [0, 0] : [(dx / PAS - v.vx) / ELAN, (dz / PAS - v.vz) / ELAN]
   const part = 1 - Math.exp(-ecoule / ELAN)
+  const pente = subi ? PENTE : PENTE * Math.max(0, 1 - ARRONDI / (Math.hypot(ax, az) || 1))
   v.vx += ax * ELAN * part
   v.vz += az * ELAN * part
   // Vers le dedans du virage, en arrière quand elle freine : du côté où sa vitesse change.
-  const vers = [PENTE * (ax * Math.sin(cap) + az * Math.cos(cap)), -PENTE * (ax * Math.cos(cap) - az * Math.sin(cap))]
+  const vers = [pente * (ax * Math.sin(cap) + az * Math.cos(cap)), -pente * (ax * Math.cos(cap) - az * Math.sin(cap))]
   const trop = Math.max(1, Math.hypot(vers[0]!, vers[1]!) / (subi ? BOUSCULEE : PENCHE))
   for (const i of [0, 1] as const) v.penche[i] += (vers[i]! / trop - v.penche[i]) * (1 - Math.exp(-10 * ecoule))
 }

@@ -468,7 +468,7 @@ export function creerEnnemis(
   }
   suivre()
   /** Où étaient les ennemis à la fin des derniers pas, en coop seulement. */
-  const passe: Map<number, Pick<Ennemi, 'corps' | 'cap' | 'dresse'>>[] = []
+  const passe: Map<number, Pick<Ennemi, 'corps' | 'cap' | 'dresse' | 'renverse'>>[] = []
   /**
    * Ceux qui se partagent les accès du joueur : pas la brute ni le boss, qui vont droit (GDD), ni les derniers de la vague, qui se pressent.
    * L'échafaudeur, même dernier, cherche le dos du joueur (#102).
@@ -692,7 +692,7 @@ export function creerEnnemis(
       p.agent.tomber()
       p.subis[zone] += degats
       arracher(p, zone, p.subis[zone], de)
-      if (zone === 'jambes' && !p.fauche && !p.perdra.length && p.va >= RENVERSE.allure && renversable(p)) {
+      if (zone === 'jambes' && !p.fauche && !p.perdra.length && p.va >= RENVERSE.allure && !p.recul && renversable(p)) {
         renverser(p, 'fauche', Math.sin(p.cap), Math.cos(p.cap), p.va * RENVERSE.glisse)
         p.fauche = true
       }
@@ -767,7 +767,8 @@ export function creerEnnemis(
   const pieds = ({ corps }: Ennemi): Triplet => [corps.x, corps.pieds, corps.z]
   /** Où ce rayon entre dans le corps vu de cet ennemi, et la zone ; null s'il passe à côté. Le corps s'arrête à la tête, montrée ou supposée. */
   function croiser(p: Ennemi, origine: Triplet, direction: Triplet, tetes?: Tetes): { distance: number; zone: Zone } | null {
-    const [montree, bas] = [tetes?.get(p.id), couche(p) && !p.dresse]
+    const montree = tetes?.get(p.id)
+    const bas = (couche(p) || (p.renverse === 'leve' && !!montree)) && !p.dresse
     const tete = montree ?? teteSupposee(p.type, p.cap, bas)
     // Renversé, il tombe où il veut : sa tête dit de quel côté il est couché, et s'il l'est déjà.
     if (bas && (rampe(p) || tete.ecart[1] < A_PLAT)) return croiserCouche(origine, direction, pieds(p), p.type, p.renverse && montree ? Math.atan2(tete.ecart[0], tete.ecart[2]) : p.cap, tete)
@@ -1000,7 +1001,7 @@ export function creerEnnemis(
     aRebours<T>(recul: number, geste: () => T): T {
       const alors = recul > 0 ? passe.at(-1 - Math.min(recul, passe.length - 1)) : undefined
       if (!alors) return geste()
-      const presents = horde.flatMap((p) => (alors.has(p.id) ? [{ p, ici: { corps: p.corps, cap: p.cap, dresse: p.dresse } }] : []))
+      const presents = horde.flatMap((p) => (alors.has(p.id) ? [{ p, ici: { corps: p.corps, cap: p.cap, dresse: p.dresse, renverse: p.renverse } }] : []))
       for (const { p } of presents) Object.assign(p, alors.get(p.id))
       try {
         return geste()
@@ -1294,7 +1295,7 @@ export function creerEnnemis(
         replacements++
       }
       if (joueurs.length > 1 || passe.length) {
-        passe.push(new Map(horde.map(({ id, corps, cap, dresse }) => [id, { corps, cap, dresse }])))
+        passe.push(new Map(horde.map(({ id, corps, cap, dresse, renverse }) => [id, { corps, cap, dresse, renverse }])))
         if (passe.length > MEMOIRE) passe.shift()
       }
       return { coups, coupsAllie, frappes, lancers, grappins, balances, replacements }

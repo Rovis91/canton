@@ -82,3 +82,16 @@ test('elle regarde le plus proche des joueurs ; une grenade posée près d’ell
   expect(voir(deux)).toBe(pres)
   expect(cibler(v, TETE, 0, [], [], IMAGE)).toBeNull()
 })
+
+test('chez un ami en ligne, où les places arrivent au centimètre un pas sur deux, une goule qui marche ne tremble pas', () => {
+  const v = vie()
+  const place = (pas: number, vitesse: number) => Math.round(vitesse * pas * IMAGE * 100) / 100
+  let pire = 0
+  for (let pas = 0; pas < 300; pas++) {
+    const [de, vers] = [2 * Math.floor(pas / 2), 2 * Math.floor(pas / 2) + 2]
+    const avant = v.penche.slice()
+    vivre(v, { dx: (place(vers, 1.13) - place(de, 1.13)) / 2, dz: (place(vers, 0.87) - place(de, 0.87)) / 2, cap: 0.9, subi: false, libre: true }, IMAGE)
+    if (pas > 60) pire = Math.max(pire, Math.hypot(v.penche[0] - avant[0]!, v.penche[1] - avant[1]!))
+  }
+  expect(pire).toBeLessThan(0.001)
+})

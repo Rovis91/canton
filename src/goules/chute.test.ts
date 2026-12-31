@@ -208,6 +208,19 @@ test('un corps ôté du dessous, une barricade abattue : ce qui s’y appuyait t
   monde.liberer()
 })
 
+test('fauchée au bord d’un étage, la vivante ne tombe pas dans la rue sans la partie : elle revient à sa place', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL, { centre: [0, 3.9, -4.7], demi: [5, 0.1, 5], rotation: [0, 0, 0, 1] }])
+  for (const lacet of [-0.4, 0, 0.4]) {
+    const corps = monde.tomber(description, en([0, 4, 0], lacet), [0, 0, 5], pousser('jambes', [0, 0, -1], 1))
+    for (let t = 0; t < 1.1; t += PAS_CHUTE) (corps.attirer({ x: 0, z: 0, pieds: 4 }, PAS_CHUTE), monde.avancer(PAS_CHUTE))
+    expect(bassin(corps).y).toBeGreaterThan(3.7)
+    expect(Math.hypot(bassin(corps).x, bassin(corps).z)).toBeLessThan(0.9)
+    corps.liberer()
+  }
+  monde.liberer()
+})
+
 test('une explosion renvoie un mort en l’air, il retombe et se fige ; un mort cuit porte encore les autres', async () => {
   await preparerChute()
   const monde = creerMonde([SOL])

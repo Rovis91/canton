@@ -25,7 +25,7 @@ describe('les écarts', () => {
     expect(JSON.stringify(ecart(aplatir(suite[0]), aplatir({ ...(suite[0] as object), a: 2 })))).toBe('{"a":[2]}')
   })
   it('disent qu’un ennemi est sonné, et qu’il ne l’est plus', () => {
-    const [debout, sonne] = [[{ id: 1, x: 0, z: 0 }], [{ id: 1, x: 0.1, z: 0, sonne: true }]].map(aplatir) as [Arbre, Arbre]
+    const [debout, sonne] = [[{ id: 1, x: 0, z: 0 }], [{ id: 1, x: 0.1, z: 0, sonne: true }]].map((v) => aplatir(v)) as [Arbre, Arbre]
     const recu = appliquer(debout, ecart(debout, sonne)!)
     expect(entre(recu, debout, 0.5)).toEqual([{ id: 1, x: 0.05, z: 0, sonne: true }])
     expect(appliquer(recu, ecart(sonne, debout)!)).toEqual(debout)

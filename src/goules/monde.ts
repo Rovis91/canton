@@ -36,6 +36,8 @@ const SOCLES = 200
 const VOISINS = 1.7
 /** Ce qui ramène vers sa place un vivant renversé (m/s² par mètre d'écart) : le frottement du sol le retient à une vingtaine de centimètres. Valeur de goût. */
 const RAPPEL = 22
+/** La pente des escaliers : de combien un renversé peut être plus bas que sa place, par mètre d'écart. */
+const PENTE_MAX = 0.5
 const Y = new Vector3(0, 1, 0)
 
 // Qui touche qui, 16 bits : le décor, ce qui est figé, les débris, puis un rang par corps qui tombe. Un corps touche tout sauf son
@@ -71,8 +73,11 @@ export interface Chute {
   formes(): (Forme & { os: string })[]
   /** Il bouge de nouveau, avec ces vitesses en plus, par os meneur (m/s). */
   reveiller(poussees?: Record<string, Triplet>): void
-  /** Tire tout le corps, sans le tordre, pour que son ventre reste près de ce point du sol, pendant dt secondes. */
-  attirer(x: number, z: number, dt: number): void
+  /**
+   * Tire tout le corps, sans le tordre, pour que son ventre reste près de ce point du sol, pendant dt secondes. Au bord d'un étage,
+   * il ne tombe pas sans lui : plus il s'en éloigne, plus il peut descendre, comme sur un escalier.
+   */
+  attirer(la: { x: number; z: number; pieds: number }, dt: number): void
   /** Son image ne bougera plus : il porte encore les autres, et c'est tout. */
   abandonner(): void
   /** Il quitte le monde ; ceux qu'il portait tombent. */
@@ -279,15 +284,16 @@ export function creerMonde(solides: Solide[]) {
         }
         partir()
       },
-      attirer(x, z, dt) {
+      attirer({ x, z, pieds }, dt) {
         if (!enChute.has(chute)) return
         const la = (corps.get('ventre') ?? milieu).translation()
         const [dx, dz] = [x - la.x, z - la.z]
         // Au-delà d'un mètre, pas plus fort : il glisse vers sa place, il n'y vole pas.
         const force = (RAPPEL * dt) / Math.max(1, Math.hypot(dx, dz))
         for (const c of tous) {
-          const v = c.linvel()
-          c.setLinvel({ x: v.x + dx * force, y: v.y, z: v.z + dz * force }, true)
+          const [v, ici] = [c.linvel(), c.translation()]
+          const manque = pieds - PENTE_MAX * Math.hypot(ici.x - x, ici.z - z) - ici.y
+          c.setLinvel({ x: v.x + dx * force, y: manque > 0 ? Math.max(v.y, Math.min(4, 10 * manque)) : v.y, z: v.z + dz * force }, true)
         }
       },
       abandonner() {

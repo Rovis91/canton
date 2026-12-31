@@ -202,6 +202,11 @@ _Éviter_ : sprinter, coureuse
 
 **Rampante** : ennemi vivant qui a perdu une jambe et avance à terre.
 
+**Sonné** : ennemi vivant qui titube après un choc : il recule et ne peut pas frapper.
+
+**Renversé** : ennemi vivant jeté à terre, qui se relèvera ; les balles le touchent là où il gît.
+_Éviter_ : gisant (lui est mort)
+
 **Gisant** : mort qui se relèvera.
 
 **Revenant** : ennemi mort qui s'est relevé.

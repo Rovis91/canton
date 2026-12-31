@@ -46,7 +46,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 - **Caisses scellées.** Dans d'anciens postes de l'armée. Chacune s'ouvre une fois, touche tenue ; un coup reçu fait recommencer. Leur sorte se reconnaît de loin, leur contenu change à chaque partie.
 - **Construire.** À tout moment, avec un kit, sur un sol plat, jamais sur un ennemi. L'objet se montre d'abord là où il irait, en blanc, ou en rouge avec sa raison. Rien ne se répare. Une barricade laisse passer les balles, pas les corps ; un mur arrête tout, vue comprise. Une tourelle tire seule jusqu'à ce qu'on la détruise. Une mine prévient avant de sauter. Les barbelés freinent sans blesser.
 - **Tir.** Une balle touche le corps que l'on voit ; la tête compte double. Un ennemi peut perdre un membre avant de mourir. La mort dépend de l'arme. Les corps restent ; quelques-uns se relèvent plus tard, après avoir remué et râlé.
-- **Feu et explosions.** Ils blessent tout le monde, le joueur aussi ; un mur les arrête.
+- **Feu et explosions.** Ils blessent tout le monde, le joueur aussi ; un mur les arrête. Ce qui survit à une explosion titube ou tombe, puis se relève.
 - **Signal.** Tout ennemi annonce son coup, par le geste et par le son. En l'air ou sur un mur, aucun ne frappe.
 - **Apparition.** Un ennemi vient de là où le joueur ne peut pas le voir paraître, jamais tout près sans l'annoncer.
 - **Chemins.** Les ennemis se partagent les accès du joueur au lieu de venir en colonne. Devant une construction, ils comparent le détour et la destruction ; la brute et le boss vont tout droit. Là où ils ne peuvent pas aller, le joueur n'est pas à l'abri.
@@ -96,7 +96,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 - **Préréglages** : trois par sujet à régler, que le porteur compare en jeu. Pas de curseurs pour régler le jeu.
 - **Journal de partie** exportable en un clic, et **bouton de mesure** des images en retard, c'est-à-dire arrivées plus de 20 ms après la précédente.
 - **Assets** : fabriqués par scripts Blender, d'après des références qui inspirent sans être copiées. Rien n'est acheté, aucun modèle tout fait. Bibliothèques libres (CC0 d'abord) pour les matières, les mouvements et les sons ; chaque licence est lue et inscrite avant l'intégration (`ASSETS.md`, `SONS.md`).
-- **Lumière** : calculée d'avance, sauf l'éclair des tirs. Ce qui bouge reçoit la lumière de l'endroit où il est. Un intérieur est sombre vu de dehors, lisible dedans.
+- **Lumière** : calculée d'avance, sauf l'éclair des tirs et des explosions. Ce qui bouge reçoit la lumière de l'endroit où il est. Un intérieur est sombre vu de dehors, lisible dedans.
 - **Son** : le silence, un bruit du monde, de rares bruits inquiétants ; des pas selon le sol ; la voix des goules ; un écho selon l'endroit. Enregistrements libres, pas de synthèse. Des haut-parleurs publics jouent tous la même musique, sans que le joueur y puisse rien ; elle peut couvrir un râle, jamais le cri d'une goule qui va frapper. L'album du porteur n'entre en ligne qu'une fois sa licence relue (`SONS.md`) ; d'ici là, ils soufflent.
 
 ## 6. Critères de succès

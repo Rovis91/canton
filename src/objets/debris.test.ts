@@ -28,10 +28,13 @@ async function preparer() {
   const vivre = (secondes: number) => {
     for (let t = 0; t < secondes; t += 1 / 60) (monde.avancer(1 / 60, 'debris'), debris.image(1 / 60))
   }
-  /** Où est chaque pièce encore là. */
-  const places = () => Array.from({ length: 240 }, (_, i) => i).filter((i) => { try { return lot.getVisibleAt(i) } catch { return false } }).map((i) => new THREE.Vector3().setFromMatrixPosition(lot.getMatrixAt(i, new THREE.Matrix4())))
+  /** Où est chaque pièce encore là, et comment. */
+  const gardees = () => Array.from({ length: 240 }, (_, i) => i).filter((i) => { try { return lot.getVisibleAt(i) } catch { return false } }).map((i) => lot.getMatrixAt(i, new THREE.Matrix4()))
+  const places = () => gardees().map((m) => new THREE.Vector3().setFromMatrixPosition(m))
+  /** Positif : la forme est à l'endroit, pas en miroir. */
+  const tournees = () => gardees().map((m) => m.determinant())
   const hauteurs = () => places().map(({ y }) => y)
-  return { monde, debris, objet, etat, vivre, places, hauteurs }
+  return { monde, debris, objet, etat, vivre, places, hauteurs, tournees }
 }
 
 test('arrêtées, les pièces retombent quand leur appui s’en va', async () => {
@@ -72,11 +75,12 @@ test('douze objets cèdent à la même image : chacun laisse des pièces', async
 })
 
 test('un morceau retourné donne des pièces à l’endroit', async () => {
-  const { debris, objet, etat, hauteurs, monde } = await preparer()
+  const { debris, objet, etat, tournees, monde } = await preparer()
   objet.scale.x = -1
   debris.briser(new THREE.Group().add(objet), etat(false))
   monde.avancer(0, 'debris')
-  expect(hauteurs().length).toBeGreaterThan(15)
+  expect(tournees().length).toBeGreaterThan(15)
+  expect(tournees().every((d) => d > 0)).toBe(true)
 })
 
 test('avant la première image, on peut faire tomber d’avance, même si les débris mènent le monde', async () => {
@@ -87,4 +91,7 @@ test('avant la première image, on peut faire tomber d’avance, même si les d�
   expect(caillou.corps.translation().y).toBeCloseTo(3)
   for (let t = 0; t < 2; t += 1 / 30) monde.avancer(1 / 30, 'avance')
   expect(caillou.corps.translation().y).toBeLessThan(0.3)
+  expect(caillou.age).toBeGreaterThan(1)
+  caillou.relancer([0, 3, 0])
+  expect(caillou.age, 'il repart pour tout son temps').toBe(0)
 })

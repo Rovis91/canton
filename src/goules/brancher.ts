@@ -662,7 +662,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
         Object.assign(corps, { leve: null, effondre: 0, retard: 0, allure: { vitesse: 0, immobile: 0 }, secousses: ressorts(), vif: vie(), geste: { nom: null, depuis: 0, cadence: 1 } })
         tomber(corps, vitesse, poussees, etat, [])
       } else if (coup) corps.chute.reveiller(dansLeMonde(corps, pousser(coup.zone, coup.sens, coup.cote), 0.4))
-      corps.chute!.attirer(ennemi.x, ennemi.z, ecoule)
+      corps.chute!.attirer(ennemi, ecoule)
       corps.pose = false // la partie déplace encore sa racine
       return true
     }
