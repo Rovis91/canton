@@ -250,9 +250,14 @@ _Éviter_ : abri, planque
 **Accès** : une des façons d'arriver à l'endroit où est le joueur (un escalier, un pont, une rue, un mur à grimper). Les ennemis se les partagent.
 _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
-**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le temps du détour au temps de la casser, et prend le plus court. La brute fait exception : elle va tout droit. Un mur ne cède vraiment qu'à elle et au soldat aux braises.
+**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le **coût** du détour au temps de la casser, et prend le moins cher. Casser ne coûte presque rien à la brute. Un mur ne cède vraiment qu'à elle et au soldat aux braises.
 
-**Percée** : le plus court trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
+**Coût** : ce que vaut un chemin pour un ennemi, compté en temps de marche ; un objet, un mur, une foule arrêtée ou des morts l'alourdissent.
+
+**Dune** : le tas que font les morts, sur lequel les ennemis marchent.
+_Éviter_ : rampe (celle d'un escalier)
+
+**Percée** : le moins cher trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.
 
 **Replacement** : le retour à une place, comme une apparition, d'un ennemi bloqué, resté presque immobile sans attaquer ni attendre son tour.
 

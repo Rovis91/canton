@@ -1,0 +1,63 @@
+// Les goules montent sur leurs morts (#125) : le tas au pied d'une construction finit par leur servir de rampe.
+import { expect, test } from 'vitest'
+import type { Decor, Pave } from './decor.ts'
+import { DIFFICULTES } from './difficulte.ts'
+import { creerEnnemis, type Barricade, type TypeEnnemi } from './ennemis.ts'
+import { creerNavigation } from './navigation.ts'
+import { creerPhysique } from './physique.ts'
+
+const { B } = DIFFICULTES
+const PORTE = { centre: [0, 1.5, 0] as [number, number, number], taille: [3, 3, 0.4] as [number, number, number] }
+/** Un couloir de 3 m, une barricade en travers, le joueur derrière. */
+const COULOIR: Decor = {
+  paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [4, 1, 40] }, ...[-1.75, 1.75].map((x): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [0.5, 10, 40] }))],
+  depart: { x: 0, z: 8 },
+  emplacements: { porte: PORTE },
+  surfaces: { porte: { min: [-1.5, -0.5, -0.9], max: [1.5, 2, 0.9] } },
+}
+const JOUEUR = { x: 0, z: 8, pieds: 0, lacet: 0 }
+
+async function assaut(tues: number, explosions = 0) {
+  const physique = await creerPhysique(COULOIR.paves, COULOIR.depart)
+  const navigation = await creerNavigation(COULOIR)
+  navigation.fermer('porte', true)
+  const forces = Object.fromEntries(Object.entries(B.ennemis).map(([type, { degats }]) => [type, { degats }])) as Record<TypeEnnemi, { degats: number }>
+  const ennemis = creerEnnemis(navigation, physique.lancerRayon, () => 0, COULOIR.emplacements, forces)
+  const porte = { nom: 'porte', solidite: B.barricade.solidite, etat: 'intacte', touche: false } as Barricade
+  const tuer = (combien: number) => {
+    for (let n = 0; n < combien; n++) {
+      ennemis.ajouter('goule', { x: (n % 5) * 0.5 - 1, z: -1 - 0.3 * (n % 3) }, 1)
+      ennemis.souffler(() => 100, [0, 0, 0], false)
+    }
+  }
+  ennemis.avancer(JOUEUR, [porte])
+  tuer(tues)
+  for (let n = 0; n < explosions; n++) ennemis.souffler(() => 0, [0, 1.5, -1.3], true)
+  ennemis.ajouter('goule', { x: 0, z: -8 }, 1000)
+  const vu = { haut: 0, frappes: 0, passe: false, saut: 0, bord: 9 }
+  let avant = ennemis.etat()[0]!
+  for (let n = 0; n < 900 && !vu.passe; n++) {
+    vu.frappes += ennemis.avancer(JOUEUR, [porte]).frappes.length
+    const e = ennemis.etat()[0]!
+    vu.haut = Math.max(vu.haut, e.pieds)
+    vu.saut = Math.max(vu.saut, Math.abs(e.pieds - avant.pieds))
+    if (Math.abs(e.z) < 0.08) vu.bord = Math.min(vu.bord, e.pieds)
+    vu.passe = e.z > 2 && e.pieds < 1
+    avant = e
+  }
+  navigation.liberer()
+  return { ...vu, ennemis, tuer, porte }
+}
+
+test('au pied nu de la barricade, elle tape dedans ; devant une dune de morts, elle monte dessus, passe par-dessus et retombe de l’autre côté', async () => {
+  expect(await assaut(0)).toMatchObject({ passe: false, haut: 0 })
+  const par = await assaut(40)
+  expect(par).toMatchObject({ passe: true, frappes: 0 })
+  expect(par.haut).toBeGreaterThan(2)
+  // Par-dessus, pas à travers : au milieu de la barricade, ses pieds sont près du bord.
+  expect(par.bord).toBeGreaterThan(2.4)
+  // Ni escalier ni téléportation : au plus ce qu'elle grimpe ou tombe en un pas.
+  expect(par.saut).toBeLessThan(0.2)
+  // Deux grenades au sommet : la dune ne monte plus assez haut.
+  expect(await assaut(40, 2)).toMatchObject({ passe: false })
+})

@@ -12,6 +12,7 @@ import {
   type CrowdAgent, type Vector3Tuple,
 } from 'recast-navigation'
 import { coins, distanceAuVolume, seRecouvrent, type Boite, type Decor, type Pave, type Volume } from './decor.ts'
+import { DUNE } from './dunes.ts'
 import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, type Lien } from './liens.ts'
 import { PAS } from './pas.ts'
 
@@ -34,8 +35,13 @@ const PRATICABLE = 1
 const FERME = 2
 // Les passages hors du sol portent le leur, et rien d'autre : seul un filtre qui le demande les emprunte.
 const DRAPEAUX = { saut: 4, grimpe: 8, trou: 16 }
-/** L'aire de ce qui se grimpe, hors de celles des surfaces marquées, et ce qu'un mètre y coûte : autant de fois le temps d'un mètre couru. */
-const [AIRE_GRIMPE, COUT_GRIMPE] = [63, 2.5]
+/**
+ * Ce que coûte un mètre, en mètres de terrain ordinaire (#125) : un mur à qui le grimpe, un objet, un bord ou un trou à franchir, puis un sol de
+ * plus en plus encombré de goules arrêtées. Sous 2, qui grimpe tourne en rond entre deux murs (essayé). Chacun a son numéro d'aire, hors de ceux des surfaces marquées.
+ */
+const COUTS = { grimpe: { aire: 63, cout: 2 }, objet: { aire: 62, cout: 2 }, foule: [{ aire: 0, cout: 1 }, { aire: 59, cout: 2 }, { aire: 60, cout: 4 }, { aire: 61, cout: 8 }] } as const
+/** Ce que coûterait un sol entièrement couvert de goules, en plus d'un ; la place qu'une goule y tient (m²) ; la part du seuil sous laquelle il se dégage ; et celle qu'un tas de morts doit en couvrir pour compter. */
+const FOULE = { plein: 10, place: 0.8, degage: 0.7, tas: 0.3 }
 /** À quelle distance du départ d'un passage un ennemi s'y engage : 2,25 fois ce rayon (DetourCrowd.cpp). */
 const RAYON_LIEN = 0.35
 /** En m/s : l'échafaudeur sur un mur, « moins rapide en grimpant » (#87). En m/s² : ce qui ramène au sol celui qui saute. */
@@ -58,9 +64,7 @@ const ETAPE = 20
 const LOIN = 30
 const PAS_DE_ROUTE = 30
 /** Les numéros d'aire que Detour distingue. Au-delà, deux pièces posées éloignées partagent le leur (`numeroter`). */
-const MAX_SURFACES = 62
-/** Ce que coûte un mètre dans un mur à qui l'évite : plus que tout détour du quartier. */
-const COUT_D_UN_MUR = 1000
+const MAX_SURFACES = 58
 
 /** D'une place d'apparition à la suivante (m), et les huit points à vérifier autour. */
 const ECART_DES_PLACES = 1.5
@@ -81,11 +85,13 @@ export interface Agent {
   passage(): Lien['sorte'] | null
   /** Il lâche le mur qu'il grimpe et tombe du côté où il est. */
   tomber(): void
-  /** Va vers ce point, par le plus court chemin praticable. Faux si le point est hors du maillage : il garde sa cible précédente. */
+  /** Va vers ce point, par le chemin praticable qui lui coûte le moins. Faux si le point est hors du maillage : il garde sa cible précédente. */
   viser(x: number, y: number, z: number): boolean
   arreter(): void
   /** Change sa vitesse, en m/s. `franche` : celle d'un trou, d'un saut ou d'une façade, fixée à l'entrée ; la foule ne l'y freine pas. */
   presser(vitesse: number, franche?: number): void
+  /** Il se hisse, à ce pas : il n'avance presque plus, tout de suite, sans perdre son trajet ni son allure. Faux : il repart. */
+  hisser(oui: boolean): void
   /** Vrai : il fend la foule, sans éviter les autres ni s'arrêter contre eux ; ils s'écartent comme ils peuvent. */
   fendre(oui: boolean): void
   /** Pose l'agent au point du maillage le plus proche de cet endroit, sans trajet. Sans sol praticable autour, c'est une erreur. */
@@ -107,7 +113,7 @@ export interface Navigation {
   /**
    * Refait le maillage avec les barricades posées par le joueur, en plus des surfaces du décor : environ 0,15 s dans le quartier.
    * Les ennemis en jeu passent au nouveau plan, là où ils sont, ou au point ouvert le plus proche. Elles sont fermées aussitôt ; `fermer` les rouvre ensuite par leur nom.
-   * `murs` : les noms de celles qu'une percée peut éviter.
+   * `murs` : les noms des murs, dont le prix n'est jamais celui d'une barricade.
    */
   refaire(posees: Record<string, Volume>, murs?: string[]): void
   /**
@@ -120,16 +126,21 @@ export interface Navigation {
    * Le détour évite les surfaces fermées ; à travers, elles comptent comme ouvertes. Sans allure dite, au sol seulement.
    */
   chemin(de: Point, vers: Point, aTravers?: boolean, allure?: Allure): number | null
+  /** Ce que coûte le détour, en mètres de terrain ordinaire : la foule et ce qu'il franchit l'alourdissent. null : pas de chemin. */
+  cout(de: Point, vers: Point, allure?: Allure): number | null
+  /** Où sont les ennemis arrêtés, et les cases (`DUNE.maille` de côté) où l'on marche sur des morts : ce sol coûte plus cher à tous. */
+  encombrer(arretes: Point[], tas?: Point[]): void
+  /** Cette surface est fermée. */
+  estFermee(surface: string): boolean
   /** Les points du plus court chemin praticable entre deux points, surfaces fermées exclues, ou null s'il n'y en a pas de complet : le trajet d'un robot. */
   trajet(de: Point, vers: Point, allure?: Allure, aTravers?: boolean): Point[] | null
   /**
-   * La percée : le plus court chemin à travers les surfaces fermées. Sa longueur, les surfaces fermées qu'il traverse, dans
+   * La percée : le chemin le moins cher à travers les surfaces fermées, chacune à son `prix` (m). Sa longueur, son coût hors ces prix, les surfaces fermées qu'il traverse, dans
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
    * `arrivee` : le but lui-même est dans une surface fermée, et voici le point ouvert le plus proche, où finit le détour (null
    * s'il n'y en a pas). Il peut être de l'autre côté d'un mur ou de la barricade : à l'appelant de voir s'il lui convient.
-   * `eviteLesMurs` : elle ne traverse un mur que si aucun autre chemin n'existe, à travers les barricades compris.
    */
-  percee(de: Point, vers: Point, eviteLesMurs?: boolean, allure?: Allure): { longueur: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
+  percee(de: Point, vers: Point, prix?: (surface: string) => number, allure?: Allure): { longueur: number; cout: number; fermees: string[]; attaque: Point | null; arrivee?: Point | null } | null
   /** Le point du maillage le plus proche de cet endroit, hors des surfaces fermées sauf `aTravers`, cherché dans cette demi-boîte ; null s'il n'y en a pas. */
   sol(ou: Point, demiBoite: Point, aTravers?: boolean): Point | null
   /** Le centre de chaque polygone du maillage hors des surfaces fermées, pour vérifier le graphe d'un décor. */
@@ -184,7 +195,7 @@ const reliefs = new WeakMap<Pave[], ReturnType<typeof allocHeightfield>>()
  * Le préréglage generateSoloNavMesh du paquet (generators 0.44.0, dist/index.mjs), qui ne marque aucune surface, avec deux
  * ajouts : chaque surface marquée reçoit son numéro d'aire (markBoxArea, après l'érosion), et tout polygone reçoit un drapeau.
  * `surfaces[i]` porte l'aire i + 1 ; `bois[i]` est ce qui s'y dresse ; `posees[i]` porte l'aire `numeros[i]`.
- * 62 surfaces au plus dans le décor : l'aire tient sur 6 bits, 0 et 63 sont prises.
+ * 58 surfaces au plus dans le décor : l'aire tient sur 6 bits, 0 et les numéros de `COUTS` sont pris.
  * `bidons` : le sol dessous n'est pas praticable, même après l'explosion ; de même sous une fermeture, ou sur un passage qui n'existe pas encore.
  * `passages` rend les passages hors du sol, cherchés sur le maillage qui ne les a pas encore.
  */
@@ -308,7 +319,7 @@ function generer(paves: Pave[], surfaces: Boite[], posees: Volume[] = [], numero
   let maillage = monter()
   const liens = passages(maillage)
   if (liens.length) {
-    params.setOffMeshConnections(liens.map(({ sorte, de, vers }) => ({ startPosition: de, endPosition: vers, radius: RAYON_LIEN, bidirectional: sorte !== 'saut', area: sorte === 'grimpe' ? AIRE_GRIMPE : 0, flags: DRAPEAUX[sorte] })))
+    params.setOffMeshConnections(liens.map(({ sorte, de, vers }) => ({ startPosition: de, endPosition: vers, radius: RAYON_LIEN, bidirectional: sorte !== 'saut', area: COUTS[sorte === 'grimpe' ? 'grimpe' : 'objet'].aire, flags: DRAPEAUX[sorte] })))
     maillage.destroy()
     maillage = monter()
   }
@@ -384,7 +395,7 @@ interface Maillage {
   /** Les passages hors du sol, et ceux du décor seul. */
   liens: Lien[]
   /** Chaque polygone : sa référence, son centre et, s'il est dans une surface marquée, le nom de celle-ci. */
-  polygones: { ref: number; centre: Point; aire: number; surface?: string }[]
+  polygones: { ref: number; centre: Point; etendue: number; aire: number; surface?: string }[]
   /** Le numéro d'aire de chaque pièce posée, par son nom. */
   numeros: Record<string, number>
   /** Les surfaces fermées que portent en ce moment les drapeaux des polygones : celles de la dernière navigation qui s'en est servie. */
@@ -431,7 +442,12 @@ function mailler(decor: Decor, posees: Record<string, Volume> = {}, murs: string
       centre.z += tuile.verts(poly.verts(s) * 3 + 2) / poly.vertCount()
     }
     const { area: aire } = maillage.getPolyArea(base + i)
-    polygones.push({ ref: base + i, centre, aire, surface: surfaceEn(aire, centre) })
+    let etendue = 0
+    for (let s = 0; s < poly.vertCount(); s++) {
+      const [a, b] = [poly.verts(s) * 3, poly.verts((s + 1) % poly.vertCount()) * 3]
+      etendue += (tuile.verts(a) * tuile.verts(b + 2) - tuile.verts(b) * tuile.verts(a + 2)) / 2
+    }
+    polygones.push({ ref: base + i, centre, etendue: Math.abs(etendue), aire, surface: surfaceEn(aire, centre) })
   }
   // Une barricade posée là où aucun ennemi ne va (une caisse, un recoin) ne marque rien : c'est permis.
   for (const nom of noms) if (!polygones.some((p) => p.surface === nom)) throw new Error(`Maillage de navigation : la surface « ${nom} » ne recouvre aucun polygone`)
@@ -506,32 +522,48 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   let absents: Volume[] = []
   let { maillage, requete, polygones } = partage
   let surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
+  let etendues = new Map(polygones.map((p) => [p.ref, p.etendue]))
+  const noms = Object.keys(decor.surfaces ?? {})
   const fermees = new Set<string>()
   /** Les surfaces que `fermer` connaît : celles du décor, puis les barricades posées. */
   let posees: string[] = []
   let volumes: Record<string, Volume> = {}
   let murs: string[] = []
-  // Trois filtres par allure : le détour refuse les surfaces fermées, le deuxième les traverse, le dernier les traverse aussi, les murs en dernier.
+  /** Ce qu'on parcourt de cette surface en la traversant au plus court (m) : son prix s'y répartit. */
+  const epaisseurDe = (nom: string) => {
+    const posee = volumes[nom]
+    if (posee) return Math.min(posee.taille[0], posee.taille[2]) + 2 * RAYON_ETROIT
+    const { min, max } = decor.surfaces![nom]!
+    return Math.min(max[0] - min[0], max[2] - min[2])
+  }
+  // Trois filtres par allure : le détour refuse les surfaces fermées, le deuxième les traverse, le dernier aussi, chacune à son prix.
+  const tarifer = (filtre: QueryFilter) => {
+    for (const { aire, cout } of [COUTS.grimpe, COUTS.objet, ...COUTS.foule]) filtre.setAreaCost(aire, cout)
+  }
   const filtrer = (drapeaux: number, exclus = 0) => {
     const filtre = new QueryFilter()
     Object.assign(filtre, { includeFlags: PRATICABLE | drapeaux, excludeFlags: exclus })
-    filtre.setAreaCost(AIRE_GRIMPE, COUT_GRIMPE)
+    tarifer(filtre)
     return filtre
   }
-  const filtres = (drapeaux: number) => ({ detour: filtrer(drapeaux, FERME), traverse: filtrer(drapeaux), sansMur: filtrer(drapeaux) })
+  const filtres = (drapeaux: number) => ({ detour: filtrer(drapeaux, FERME), traverse: filtrer(drapeaux), perce: filtrer(drapeaux) })
   const ALLURES: Record<Allure, ReturnType<typeof filtres>> = { marche: filtres(0), saut: filtres(DRAPEAUX.saut), glisse: filtres(DRAPEAUX.saut | DRAPEAUX.trou), grimpe: filtres(DRAPEAUX.saut | DRAPEAUX.trou | DRAPEAUX.grimpe) }
   const { detour } = ALLURES.marche
   // Les drapeaux vivent dans le maillage, gardé d'une partie à l'autre et commun aux parties d'un même décor ; les surfaces
   // fermées, elles, sont propres à chaque partie. Avant de lire le maillage, chaque navigation y inscrit donc les siennes si
   // une autre y a écrit depuis : une partie neuve repart de surfaces ouvertes, sinon elle ne se rejoue pas à l'identique
   // (bibliotheques.md), et la partie du joueur, qui attend pendant la mesure, retrouve ses barricades.
+  /** Les polygones où des ennemis se sont arrêtés : combien, lissé, et leur rang dans `COUTS.foule`. */
+  const charges = new Map<number, { combien: number; niveau: number }>()
+  /** Monte quand la foule change le prix d'un sol : chacun revoit alors sa route à son tour. */
+  let mouvements = 0
   const inscrire = () => {
     if (partage.inscrites === fermees) return
     for (const { ref, aire, surface } of polygones) {
       const fermee = surface !== undefined && fermees.has(surface)
       maillage.setPolyFlags(ref, fermee ? PRATICABLE | FERME : PRATICABLE)
-      // Tombée, une pièce rend son numéro : le prix de celles qui le partagent ne vaut plus pour elle.
-      if (surface !== undefined && surface in partage.numeros) maillage.setPolyArea(ref, fermee ? aire : 0)
+      // Tombée ou ouverte, une pièce rend son numéro : le prix de celles qui le partagent ne vaut plus pour elle.
+      maillage.setPolyArea(ref, fermee ? aire : COUTS.foule[charges.get(ref)?.niveau ?? 0]!.aire)
     }
     partage.inscrites = fermees
   }
@@ -544,7 +576,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     const neuf = new Crowd(maillage, { maxAgents: 2 * MAX_ENNEMIS, maxAgentRadius: RAYON_LARGE })
     for (const [rang, { detour: sien }] of Object.values(ALLURES).entries()) {
       Object.assign(neuf.getFilter(rang), { includeFlags: sien.includeFlags, excludeFlags: FERME })
-      neuf.getFilter(rang).setAreaCost(AIRE_GRIMPE, COUT_GRIMPE)
+      tarifer(neuf.getFilter(rang))
     }
     return neuf
   }
@@ -563,7 +595,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     maillage.destroy()
   }
   /**
-   * Le plus court chemin entre deux points : sa longueur et ses points, un à chaque changement de surface, chacun avec la
+   * Le chemin le moins cher entre deux points : sa longueur, son coût hors le prix des surfaces fermées, et ses points, un à chaque changement de surface, chacun avec la
    * surface marquée où l'on entre à ce point. null s'il n'y en a pas de complet. `fin` : un point à chaque polygone, pour lire sa
    * hauteur en route : d'un bout à l'autre d'un escalier et de son palier, la ligne droite passe sous le palier.
    */
@@ -580,18 +612,27 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     // résultat partiel ou tampon trop court (bibliotheques.md).
     const complet = trouve.success && droit.success && !statusDetail(trouve.status, Detour.DT_PARTIAL_RESULT) && !statusDetail(trouve.status, Detour.DT_BUFFER_TOO_SMALL) && !statusDetail(droit.status, Detour.DT_BUFFER_TOO_SMALL)
     const points: (Point & { surface?: string; lien?: boolean })[] = []
+    const couts: number[] = []
     for (let i = 0; i < droit.straightPathCount; i++) {
       const ref = droit.straightPathRefs.get(i)
+      // Le dernier point n'a pas de polygone ; un passage hors du sol porte son aire comme les autres.
+      const area = ref ? maillage.getPolyArea(ref).area : 0
+      couts.push(area > MAX_SURFACES ? filter.getAreaCost(area) : 1)
       points.push({ x: droit.straightPath.get(i * 3), y: droit.straightPath.get(i * 3 + 1), z: droit.straightPath.get(i * 3 + 2), surface: surfaceDe.get(ref), lien: (droit.straightPathFlags.get(i) & Detour.DT_STRAIGHTPATH_OFFMESH_CONNECTION) !== 0 })
     }
-    let longueur = 0
-    for (const [i, p] of points.entries()) if (i > 0) longueur += Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y, p.z - points[i - 1]!.z)
+    let [longueur, cout] = [0, 0]
+    for (const [i, p] of points.entries()) {
+      if (i === 0) continue
+      const pas = Math.hypot(p.x - points[i - 1]!.x, p.y - points[i - 1]!.y, p.z - points[i - 1]!.z)
+      longueur += pas
+      cout += pas * couts[i - 1]!
+    }
     // Les quatre tableaux rendus par les deux recherches sont à libérer.
     trouve.polys.destroy()
     droit.straightPath.destroy()
     droit.straightPathFlags.destroy()
     droit.straightPathRefs.destroy()
-    return complet ? { longueur, points } : null
+    return complet ? { longueur, cout, points } : null
   }
   // Le point du maillage le plus proche, hors des surfaces fermées, ou null s'il n'y en a pas dans la boîte : joueur en pleine chute.
   const surLeMaillage = (x: number, y: number, z: number): Point | null => {
@@ -607,8 +648,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     partage = posees.length ? mailler(decor, volumes, murs, duDecor(decor).liens, absents) : base
     ;({ maillage, requete, polygones } = partage)
     surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
+    etendues = new Map(polygones.map((p) => [p.ref, p.etendue]))
     groupe = grouper()
     partants.clear()
+    charges.clear()
     partage.inscrites = undefined
     changements++
     for (const e of entrer) e()
@@ -648,6 +691,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       let agent = groupe.addAgent(point, reglages)
       let cible = { x: NaN, y: NaN, z: NaN }
       let vu = changements
+      let foule = mouvements
       let demande = -Infinity
       /** Le dernier trajet demandé n'était pas trouvé au pas suivant. */
       let long = false
@@ -739,7 +783,12 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
               oublier()
               route = tour
               suite = true
+            } else if (foule !== mouvements) {
+              // Le sol a changé de prix : il redemande son trajet, depuis celui qu'il suit.
+              cible = { x: NaN, y: NaN, z: NaN }
+              suite = true
             }
+            foule = mouvements
           }
           // Par étapes aussi, la réponse dit si la cible est sur le maillage : l'appelant garde sinon le dernier point visé.
           if (parEtapes) return surLeMaillage(cx, cy, cz) !== null
@@ -789,6 +838,9 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
           Object.assign(reglages, { maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
           if (passage) return
           agent.updateParameters({ maxSpeed: nouvelle, maxAcceleration: nouvelle * 20 })
+        },
+        hisser(oui) {
+          if (!passage) agent.updateParameters(oui ? { maxSpeed: 0.3, maxAcceleration: 400 } : { maxSpeed: reglages.maxSpeed, maxAcceleration: reglages.maxAcceleration })
         },
         fendre(oui) {
           const nouveaux = { radius: oui ? 0.1 : rayon, updateFlags: oui ? 1 | 16 : 7 | 16 }
@@ -845,34 +897,68 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     },
     chemin: (de, vers, aTravers = false, allure = 'marche') => trajet(de, vers, ALLURES[allure][aTravers ? 'traverse' : 'detour'])?.longueur ?? null,
     trajet: (de, vers, allure = 'marche', aTravers = false) => trajet(de, vers, ALLURES[allure][aTravers ? 'traverse' : 'detour'])?.points ?? null,
-    percee(de, vers, eviteLesMurs = false, allure = 'marche') {
+    cout: (de, vers, allure = 'marche') => trajet(de, vers, ALLURES[allure].detour)?.cout ?? null,
+    estFermee: (surface) => fermees.has(surface),
+    encombrer(arretes, tas = []) {
       inscrire()
-      const { traverse, sansMur } = ALLURES[allure]
+      const compter = (points: Point[]) => {
+        const combien = new Map<number, number>()
+        for (const p of points) {
+          const { nearestRef: ref } = requete.findNearestPoly(p, { filter: detour, halfExtents: { x: 0.5, y: 0.6, z: 0.5 } })
+          if (ref) combien.set(ref, (combien.get(ref) ?? 0) + 1)
+        }
+        return combien
+      }
+      const [combien, couverts] = [compter(arretes), compter(tas)]
+      for (const ref of new Set([...charges.keys(), ...combien.keys(), ...couverts.keys()])) {
+        const etendue = etendues.get(ref)
+        if (etendue === undefined) continue // il est dans un passage
+        const avant = charges.get(ref) ?? { combien: 0, niveau: 0 }
+        const lisse = avant.combien + ((combien.get(ref) ?? 0) - avant.combien) / 2
+        const cout = 1 + FOULE.plein * Math.min(1, (lisse * FOULE.place) / etendue)
+        let niveau = avant.niveau
+        while (niveau < COUTS.foule.length - 1 && cout >= COUTS.foule[niveau + 1]!.cout) niveau++
+        while (niveau > 0 && cout < COUTS.foule[niveau]!.cout * FOULE.degage) niveau--
+        // Grimper sur les morts coûte ce que coûte un objet.
+        if (((couverts.get(ref) ?? 0) * DUNE.maille ** 2) / etendue > FOULE.tas) niveau = Math.max(1, niveau)
+        if (niveau !== avant.niveau) {
+          mouvements++
+          maillage.setPolyArea(ref, COUTS.foule[niveau]!.aire)
+        }
+        if (niveau || lisse > 0.1) charges.set(ref, { combien: lisse, niveau })
+        else charges.delete(ref)
+      }
+    },
+    percee(de, vers, prix = () => 0, allure = 'marche') {
+      inscrire()
+      const { traverse, perce } = ALLURES[allure]
       const la = surfaceDe.get(requete.findNearestPoly(vers, { filter: traverse, halfExtents: BOITE }).nearestRef)
       const arrivee = la !== undefined && fermees.has(la) ? surLeMaillage(vers.x, vers.y, vers.z) : undefined
-      const mur = (nom: string) => murs.includes(nom) && fermees.has(nom)
+      // shortcut: des pièces éloignées qui partagent un numéro partagent le prix de la moins chère, un numéro chacune si une goule se trompe de barricade.
+      const prixDe = new Map<number, number>()
+      for (const nom of fermees) {
+        const numero = partage.numeros[nom] ?? noms.indexOf(nom) + 1
+        prixDe.set(numero, Math.min(prixDe.get(numero) ?? Infinity, prix(nom) / epaisseurDe(nom)))
+      }
+      for (const [numero, parMetre] of prixDe) perce.setAreaCost(numero, 1 + parMetre)
       const traverser = (but: Point, filtre: QueryFilter) => {
         const direct = trajet(de, but, filtre)
-        return direct && { ...direct, traversees: [...new Set(direct.points.flatMap((p) => (p.surface && fermees.has(p.surface) ? [p.surface] : [])))] }
+        const traversees = [...new Set(direct?.points.flatMap((p) => (p.surface && fermees.has(p.surface) ? [p.surface] : [])))]
+        return direct && { ...direct, traversees, total: traversees.reduce((somme, nom) => somme + prix(nom), direct.cout) }
       }
-      let direct: ReturnType<typeof traverser> = null
-      if (eviteLesMurs && murs.some(mur)) {
-        for (const [nom, numero] of Object.entries(partage.numeros)) sansMur.setAreaCost(numero, murs.includes(nom) ? COUT_D_UN_MUR : 1)
-        // Le joueur collé à un mur est dans sa surface : c'est le point ouvert à côté de lui qu'on cherche à atteindre.
-        direct = traverser(la !== undefined && mur(la) && arrivee ? arrivee : vers, sansMur)
-        // Que des murs : autant prendre au plus court.
-        if (direct?.traversees.some(mur)) direct = null
-      }
-      direct ??= traverser(vers, traverse)
+      // Le joueur collé à un mur est dans sa surface : c'est le point ouvert à côté de lui qu'on cherche à atteindre.
+      const auPlusPres = la !== undefined && murs.includes(la) && arrivee ? traverser(arrivee, perce) : null
+      // Un prix se paie au mètre : couper un mur en biais le fausse. Au vrai prix, le plus court peut l'emporter, entre des murs qui se valent.
+      const [direct] = [auPlusPres, traverser(vers, perce), traverser(vers, traverse)].flatMap((t) => t ?? []).sort((a, b) => a.total - b.total)
       if (!direct) return null
-      const { longueur, points, traversees } = direct
+      const { longueur, cout, points, traversees } = direct
       // Le point où le chemin entre dans la première surface fermée, reculé de 0,3 m vers celui d'avant : hors de la surface.
       const i = points.findIndex((p) => p.surface === traversees[0])
       const entree = points[i]
       const avant = points[i - 1] ?? entree
       const recul = entree && avant ? 0.3 / (Math.hypot(avant.x - entree.x, avant.z - entree.z) || 1) : 0
       const attaque = traversees.length > 0 && entree && avant ? { x: entree.x + (avant.x - entree.x) * recul, y: entree.y, z: entree.z + (avant.z - entree.z) * recul } : null
-      return { longueur, fermees: traversees, attaque, ...(arrivee !== undefined && { arrivee }) }
+      return { longueur, cout, fermees: traversees, attaque, ...(arrivee !== undefined && { arrivee }) }
     },
     polygones: () => polygones.filter((p) => !p.surface || !fermees.has(p.surface)).map((p) => p.centre),
     liens: () => partage.liens,

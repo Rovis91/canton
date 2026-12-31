@@ -22,7 +22,7 @@ const COULOIR: Decor = {
 }
 const piece = (x: number, z: number, lacet = 0): Volume => ({ centre: [x, 1.5, z], taille: PIECE, lacet })
 
-test('deux pièces qui se touchent n’ont jamais le même numéro, un mur jamais celui d’une barricade ; deux cents collées tiennent dans les 62', () => {
+test('deux pièces qui se touchent n’ont jamais le même numéro, un mur jamais celui d’une barricade ; deux cents collées tiennent dans les 58', () => {
   const volumes = Array.from({ length: 200 }, (_, i) => piece((i % 4) * 3, Math.floor(i / 4) * 0.4, 0))
   const murs = volumes.map((_, i) => i % 3 === 0)
   const numeros = numeroter(volumes, murs, 9)
@@ -42,7 +42,7 @@ test('cent vingt pièces : chacune ferme sa rangée, la percée la nomme, et tom
   for (const r of rangees) {
     const [de, vers] = [-1.5, -4.5].map((z) => ({ y: 0, z: z - 3 * r })) as [{ y: number; z: number }, { y: number; z: number }]
     expect(navigation.chemin({ x: 0, ...de }, { x: 0, ...vers }), `rangée ${r}`).toBeNull()
-    const percer = (c: number, eviter: boolean) => navigation.percee({ x: (c - 1) * 3, ...de }, { x: (c - 1) * 3, ...vers }, eviter)?.fermees
+    const percer = (c: number, eviter: boolean) => navigation.percee({ x: (c - 1) * 3, ...de }, { x: (c - 1) * 3, ...vers }, (nom) => (eviter && estUnMur(+nom.slice(1).split('-')[0]!, +nom.at(-1)!) ? 1000 : 0))?.fermees
     for (const c of [0, 1, 2]) {
       expect(percer(c, false)).toEqual([`p${r}-${c}`])
       // Qui évite les murs passe par une barricade voisine.
