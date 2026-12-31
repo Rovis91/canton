@@ -1,8 +1,8 @@
 # Mettre la version de test en ligne
 
-Pour le porteur. Le dépôt est prêt, mais **rien n'est en ligne** tant que tu n'as pas fait les étapes 1 et 2. Ce sont les seules choses que toi seul peux faire : elles touchent aux réglages de ton compte GitHub.
+Pour le porteur. Le jeu est **en ligne** depuis le 2026-12-31 : l'étape 1 est faite. Une nouvelle version ne s'y met que par l'étape 2.
 
-Une fois en ligne, le jeu est visible par toute personne qui a l'adresse. La page demande aux moteurs de recherche de ne pas la référencer. Le dépôt du projet est déjà public sur GitHub : son code, et le compte rendu de chaque publication, sont visibles de tous.
+Le jeu est visible par toute personne qui a l'adresse. La page demande aux moteurs de recherche de ne pas la référencer. Le dépôt du projet est déjà public sur GitHub : son code, et le compte rendu de chaque publication, sont visibles de tous.
 
 ## 1. Autoriser la mise en ligne (une seule fois)
 
@@ -48,4 +48,4 @@ L'adresse ne répond plus. Rien n'est effacé dans le dépôt ; pour remettre le
 - Les journaux gardés par le navigateur (`localStorage`) sont partagés entre tous les sites de `rovis91.github.io`.
 - Pousser un changement de `.github/workflows/` demande la portée `workflow` : le jeton de `gh` ne l'a pas, `git push` passe par un autre.
 - GitHub Pages : 1 Go par site, 100 Go par mois, dix minutes de cache. Écartés : Cloudflare et Netlify (un compte de plus), itch.io (envoi à la main).
-- La publication n'a jamais tourné sur GitHub.
+- Première publication réussie le 2026-12-31, en moins de dix minutes.

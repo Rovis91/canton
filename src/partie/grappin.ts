@@ -35,7 +35,10 @@ export interface EtatGrappin {
   de: Triplet
   bout: Triplet
   reste: number
+  /** C'est un coéquipier qu'il tient. */
+  autre?: true
 }
+type Corps = { x: number; z: number; pieds: number } | null
 /** Où en est le boss au pas : ses pieds, et tout ce qu'il peut encore encaisser. */
 export interface Lanceur {
   id: number
@@ -52,14 +55,16 @@ const vers = (de: Triplet, a: Triplet) => {
 
 /** @param vue Le rayon qu'arrêtent le décor et ce qui est debout dessus : le crochet s'y arrête aussi. */
 export function creerGrappin(vue: Physique['lancerRayon']) {
-  let enCours: { ennemi: number; etape: 'vol' | 'tient'; de: Triplet; bout: Triplet; sens: Triplet; fait: number; depuis: number; pas: number; cache: number; reste: number } | null = null
+  let enCours: { ennemi: number; etape: 'vol' | 'tient'; de: Triplet; bout: Triplet; sens: Triplet; fait: number; depuis: number; pas: number; cache: number; reste: number; /** Le rang de celui qu'il tient. */ qui: number } | null = null
   return {
+    /** Le rang de celui qu'il tient ; null : personne. */
+    tenu: () => (enCours?.etape === 'tient' ? enCours.qui : null),
     etat: (): EtatGrappin | null => enCours && { etape: enCours.etape, de: enCours.de, bout: enCours.bout, reste: enCours.reste },
     lancer(ennemi: number, de: Triplet, a: Triplet) {
-      enCours = { ennemi, etape: 'vol', de, bout: de, sens: vers(de, a).sens, fait: 0, depuis: 0, pas: 0, cache: 0, reste: 1 }
+      enCours = { ennemi, etape: 'vol', de, bout: de, sens: vers(de, a).sens, fait: 0, depuis: 0, pas: 0, cache: 0, reste: 1, qui: 0 }
     },
-    /** Un pas : le crochet avance, accroche, ou retombe ; accroché, il suit le joueur jusqu'à la rupture. `boss` : null s'il est mort. */
-    avancer(joueur: { x: number; z: number; pieds: number }, boss: Lanceur | null): { ennemi: number; etape: 'prise' | 'rompu' | 'retombe'; point: Triplet } | null {
+    /** Un pas : le crochet avance, accroche, ou retombe ; accroché, il suit le joueur jusqu'à la rupture. `boss` : null s'il est mort. `joueurs` : null à la place de celui qui est tombé. */
+    avancer(joueurs: Corps | readonly Corps[], boss: Lanceur | null): { ennemi: number; etape: 'prise' | 'rompu' | 'retombe'; point: Triplet } | null {
       const g = enCours
       if (!g) return null
       const finir = (etape: 'rompu' | 'retombe') => {
@@ -68,8 +73,12 @@ export function creerGrappin(vue: Physique['lancerRayon']) {
       }
       if (!boss) return finir(g.etape === 'tient' ? 'rompu' : 'retombe')
       g.de = main(boss.pieds)
-      const corps: Triplet = [joueur.x, joueur.pieds + HAUTEUR_JOUEUR * 0.6, joueur.z]
+      const liste = [joueurs].flat()
+      const corpsDe = (joueur: NonNullable<Corps>): Triplet => [joueur.x, joueur.pieds + HAUTEUR_JOUEUR * 0.6, joueur.z]
       if (g.etape === 'tient') {
+        const lui = liste[g.qui]
+        if (!lui) return finir('retombe')
+        const corps = corpsDe(lui)
         g.bout = corps
         g.reste = Math.max(0, 1 - (g.depuis - boss.resistance) / GRAPPIN.rupture)
         const { loin, sens } = vers(g.de, corps)
@@ -82,11 +91,15 @@ export function creerGrappin(vue: Physique['lancerRayon']) {
       const avance = mur ?? pas
       g.bout = [g.bout[0] + g.sens[0] * avance, g.bout[1] + g.sens[1] * avance, g.bout[2] + g.sens[2] * avance]
       g.fait += avance
-      const { loin, sens } = vers(g.bout, corps)
-      const dessus = Math.hypot(joueur.x - g.bout[0], joueur.z - g.bout[2]) <= GRAPPIN.rayon && g.bout[1] >= joueur.pieds && g.bout[1] <= joueur.pieds + HAUTEUR_JOUEUR
-      if (dessus && vue(g.bout, sens, loin) === null) {
-        Object.assign(g, { etape: 'tient', bout: corps, depuis: boss.resistance })
-        return { ennemi: g.ennemi, etape: 'prise', point: corps }
+      for (const [qui, joueur] of liste.entries()) {
+        if (!joueur) continue
+        const corps = corpsDe(joueur)
+        const { loin, sens } = vers(g.bout, corps)
+        const dessus = Math.hypot(joueur.x - g.bout[0], joueur.z - g.bout[2]) <= GRAPPIN.rayon && g.bout[1] >= joueur.pieds && g.bout[1] <= joueur.pieds + HAUTEUR_JOUEUR
+        if (dessus && vue(g.bout, sens, loin) === null) {
+          Object.assign(g, { etape: 'tient', bout: corps, depuis: boss.resistance, qui })
+          return { ennemi: g.ennemi, etape: 'prise', point: corps }
+        }
       }
       return mur !== null || GRAPPIN.portee - g.fait < 1e-6 ? finir('retombe') : null
     },

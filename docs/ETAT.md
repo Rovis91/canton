@@ -4,7 +4,7 @@ Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Le temple, refusé le 31, est refait en entier sur le plan qu'il a validé (#123). Rien n'est publié : la mise en ligne attend son mot.
+Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Le temple, refusé le 31, est refait en entier sur le plan qu'il a validé (#123). En ligne depuis le 31, à sa demande et sans l'album : <https://rovis91.github.io/canton/> ; publier de nouveau attend chaque fois son mot (`MISE_EN_LIGNE.md`). `?vitesse=8` et `window.canton` y permettent de tricher : à fermer avant une ouverture plus large.
 
 **À juger par le porteur, en jouant.** Aucun bruit récent n'a été écouté par personne.
 
@@ -12,6 +12,7 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 |---|---|---|
 | Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; le quai, plus peuplé ; le coucher de soleil ; le menu de la touche B et la barre de chargement ; la voix du compagnon (sans voix chinoise dans Windows, une voix de remplacement à l'accent faux) |
 | Temple | #123 | à rejouer : la dureté, la lisibilité du début, les scènes du village, les bruits. La voix chinoise des habitants dépend du navigateur ; les haut-parleurs du quartier s'y entendent encore |
+| À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à deux, trois et quatre, jamais mesurée ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
 | Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
 | Fabriquer, poser | #103, #106, #109 | les prix en matériaux, l'écran de l'atelier en plein combat, la lisibilité des arcs de danger ; le panier garde un maximum par commande |

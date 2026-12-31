@@ -46,7 +46,7 @@ echo.
 echo Canton s'ouvre dans ton navigateur : %ADRESSE%
 echo Laisse cette fenetre ouverte pendant que tu joues. Ferme-la pour arreter.
 echo.
-call npx vite preview --port 4173 --strictPort --bypass-lock --open
+call npx vite preview --host --port 4173 --strictPort --bypass-lock --open
 if not errorlevel 1 exit /b 0
 echo.
 echo Canton est arrete. Si tu viens de le relancer, ferme cette fenetre : le jeu continue dans la nouvelle.

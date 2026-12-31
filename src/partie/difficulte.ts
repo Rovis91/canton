@@ -179,9 +179,14 @@ export type NomDifficulte = keyof typeof DIFFICULTES
  * La vague de ce numéro (la première porte le 1) : sa cadence, et ses ennemis dans l'ordre où ils apparaissent, chacun
  * avec ses points de vie. Pour chaque accès scellé ouvert (`ouverts` : combien), une part d'ennemis en plus, un au moins, à l'image de la vague et répartie parmi elle, le boss excepté. Passé la dernière vague écrite, elle revient, plus nombreuse et plus résistante.
  */
-export function composerVague(difficulte: Difficulte, numero: number, ouverts = 0) {
+/** En coop, chaque joueur de plus ajoute cette part d'ennemis, et de résistance au boss, au crabe et au dragon (porteur, 2026-12-31). */
+export const PAR_JOUEUR = 0.5
+export const renfort = (joueurs: number) => 1 + PAR_JOUEUR * (joueurs - 1)
+
+export function composerVague(difficulte: Difficulte, numero: number, ouverts = 0, joueurs = 1) {
   const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, chiens = 0, aquatiques = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
-  const plus = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
+  const dur = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
+  const plus = dur * renfort(joueurs)
   const nombre = Math.round(goules * plus)
   // Réparties d'un bout à l'autre : les sprinteuses parmi toutes, puis les échafaudeurs et les pêcheurs parmi les goules qui restent.
   const remplacer = (types: TypeEnnemi[], type: TypeEnnemi, combien: number, avance = 0) => {
@@ -195,9 +200,9 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const petites = remplacer(remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus)), 'aquatique', Math.round(aquatiques * plus))
   // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
   const lentes = Math.round(brutes * plus)
-  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', chiens, 0.5), ...Array<TypeEnnemi>(difficulte.brutesTot ? 0 : lentes).fill('brute'), ...(boss ? (['boss'] as const) : [])]
+  const types: TypeEnnemi[] = [...remplacer(petites, 'chien', Math.round(chiens * renfort(joueurs)), 0.5), ...Array<TypeEnnemi>(difficulte.brutesTot ? 0 : lentes).fill('brute'), ...(boss ? (['boss'] as const) : [])]
   if (difficulte.brutesTot) for (let i = lentes - 1; i >= 0; i--) types.splice(Math.round(((i + 0.5) / lentes) * petites.length * 0.67), 0, 'brute')
-  const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * plus) })
+  const ennemi = (type: TypeEnnemi) => ({ type, vie: Math.round(difficulte.ennemis[type].vie * dur * (type === 'boss' ? renfort(joueurs) : 1)) })
   const ennemis = types.map(ennemi)
   // Avant le boss, qui finit la vague.
   const milieu = boss ? types.indexOf('boss') : types.length
@@ -206,7 +211,7 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   const enPlusDe = (type: TypeEnnemi) => (type === 'chien' ? 'goule' : type)
   // De la fin au début : les rangs d'avant ne bougent pas.
   for (let i = enPlus - 1; i >= 0; i--) ennemis.splice(rang(i) + 1, 0, ...Array.from({ length: ouverts }, () => ennemi(enPlusDe(types[rang(i)]!))))
-  return { cadence, ennemis }
+  return { cadence: cadence / renfort(joueurs), ennemis }
 }
 
 /** Le même préréglage, dont les coups ne retirent rien : pour la mesure, où le robot ne reçoit pas de dégât, et les essais où le joueur doit tenir. */

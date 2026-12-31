@@ -25,6 +25,7 @@ export const FILET = {
   enJeu: 2,
 } as const
 
+type Corps = { x: number; z: number; pieds: number }
 export interface EtatFilet {
   id: number
   position: Triplet
@@ -49,9 +50,9 @@ export function creerFilets(vue: Physique['lancerRayon']) {
       enVol.push({ id: ++lances, position: de, sens, rayon: FILET.rayon[0], fait: 0, reste: loin })
       return lances
     },
-    /** Un pas : chaque filet avance ; il prend le joueur qu'il recouvre, ou retombe contre un mur ou au bout de sa course. */
-    avancer(joueur: { x: number; z: number; pieds: number }) {
-      const finis: { filet: number; etape: 'prise' | 'retombe'; point: Triplet }[] = []
+    /** Un pas : chaque filet avance ; il prend le joueur qu'il recouvre (`joueur` : son rang dans la liste, s'il n'est pas le premier), ou retombe contre un mur ou au bout de sa course. */
+    avancer(joueurs: Corps | readonly Corps[]) {
+      const finis: { filet: number; etape: 'prise' | 'retombe'; point: Triplet; joueur?: number }[] = []
       enVol = enVol.filter((f) => {
         const pas = Math.min(FILET.vitesse * PAS, f.reste)
         const mur = vue(f.position, f.sens, pas)
@@ -61,11 +62,13 @@ export function creerFilets(vue: Physique['lancerRayon']) {
         f.reste -= avance
         f.rayon = FILET.rayon[0] + (FILET.rayon[1] - FILET.rayon[0]) * Math.min(1, f.fait / FILET.ouverture)
         const [x, y, z] = f.position
-        const { loin, sens } = vers(f.position, [joueur.x, joueur.pieds + HAUTEUR_JOUEUR / 2, joueur.z])
         // Sur lui, et sans mur entre eux : il ne prend personne de l'autre côté d'une cloison.
-        const dessus = Math.hypot(joueur.x - x, joueur.z - z) <= f.rayon && y >= joueur.pieds && y <= joueur.pieds + HAUTEUR_JOUEUR
-        const pris = dessus && vue(f.position, sens, loin) === null
-        if (pris || mur !== null || f.reste < 1e-6) finis.push({ filet: f.id, etape: pris ? 'prise' : 'retombe', point: f.position })
+        const pris = [joueurs].flat().findIndex((joueur) => {
+          const { loin, sens } = vers(f.position, [joueur.x, joueur.pieds + HAUTEUR_JOUEUR / 2, joueur.z])
+          const dessus = Math.hypot(joueur.x - x, joueur.z - z) <= f.rayon && y >= joueur.pieds && y <= joueur.pieds + HAUTEUR_JOUEUR
+          return dessus && vue(f.position, sens, loin) === null
+        })
+        if (pris >= 0 || mur !== null || f.reste < 1e-6) finis.push({ filet: f.id, etape: pris >= 0 ? 'prise' : 'retombe', point: f.position, ...(pris > 0 && { joueur: pris }) })
         else return true
         return false
       })

@@ -285,7 +285,15 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           const la = depuis(px, py - 1, pz)
           for (const [nom, lecture] of bruits) moteur.jouer(nom, { ...la, ...lecture })
         }
-        if (e.type === 'eau') {
+        if (e.type === 'equipier') {
+          if (e.rang === etat.rang) { if (e.geste === 'aTerre') moteur.jouer('joueur-chute') }
+          else if (e.geste === 'tir') bruire([[TIRS[e.arme!][0], TIRS[e.arme!][1] ?? {}]], e.de!)
+          else {
+            const la = etat.equipiers[e.rang]?.joueur
+            if (la && e.geste === 'coup') bruire([['geste', {}]], [la.x, la.pieds + 1, la.z])
+            if (la && e.geste === 'aTerre') bruire([['joueur-touche', { vitesse: 0.9, plus: 4 }], ['chute-corps', { dans: 0.3 }]], [la.x, la.pieds + 1, la.z])
+          }
+        } else if (e.type === 'eau') {
           if (e.etape === 'froid') { if (!meurt) moteur.jouer('joueur-touche', { plus: -6 }) } else moteur.jouer('grenade-plouf', { vitesse: e.etape === 'entre' ? 0.7 : 1.1, plus: e.etape === 'entre' ? 6 : 0 })
         } else if (e.type === 'surgit' || e.type === 'plonge') bruire(EAU_QUI_SAUTE, e.point)
         else if (e.type === 'bulles') bruire([['pas-eau', { vitesse: 0.7, plus: 14 }], ['pas-eau', { vitesse: 0.8, plus: 14, dans: 0.35 }]], e.point)
@@ -299,7 +307,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'palanquin') bruire(DU_PALANQUIN[e.etape], e.point)
         else if (e.type === 'petards') bruire(DES_PETARDS[e.etape], e.point)
         else if (e.type === 'dragon') bruire(DU_DRAGON[e.etape], e.point)
-        else if (e.type === 'hallebarde') moteur.jouer('livraison-prise', { vitesse: 0.75 })
+        else if (e.type === 'hallebarde' && e.par === undefined) moteur.jouer('livraison-prise', { vitesse: 0.75 })
         else if (e.type === 'replique') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'parole') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'compagnon' && (e.etape === 'touche' || e.etape === 'aTerre' || e.etape === 'mort')) {
@@ -414,7 +422,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         }
         // La grenade : la mèche part de la main et suit la grenade plus bas.
         else if (e.type === 'cordon') {
-          moteur.jouer('grenade-cordon')
+          if ((e.lanceur ?? 0) === etat.rang) moteur.jouer('grenade-cordon')
           meches.set(e.grenade, moteur.jouer('grenade-meche'))
         } else if (e.type === 'lancer') {
           lancees.add(e.grenade)

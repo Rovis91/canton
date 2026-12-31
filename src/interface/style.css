@@ -72,17 +72,17 @@
   .sceau i { display: grid; place-items: center; font: 400 41px/1 var(--song); -webkit-text-stroke: 2.5px currentColor; }
 
   /* --- L'accueil : une planche gravée, qui finit dans le noir où s'écrit le menu --- */
-  .scene:is(.accueil, .chargement) { background: var(--encre); color: var(--creme); }
+  .scene:is(.accueil, .chargement, .plusieurs) { background: var(--encre); color: var(--creme); }
   /* Fenêtre plus haute que 16:9 : la planche grandit autour du bord du noir, qui reste à gauche du menu. */
   .planche { left: 0; bottom: 0; width: 1920px; height: 100%; object-fit: cover; object-position: 65% 100%; }
   .titre { left: 1290px; top: 70px; width: 560px; display: flex; align-items: center; justify-content: space-between; color: var(--papier-clair); }
   .titre .zh { font-size: 168px; line-height: 176px; }
   .titre b { width: 170px; font-size: 62px; line-height: 70px; letter-spacing: .12em; word-break: break-all; }
-  :is(.accueil, .chargement) .menu button { border-color: rgb(240 230 202 / .28); }
-  :is(.accueil, .chargement) .menu button:is(.ici, :last-child) { border-color: transparent; }
-  :is(.accueil, .chargement) .menu .brosse { fill: var(--rouille); }
-  :is(.accueil, .chargement) .menu .val u { color: #f08a4a; }
-  :is(.accueil, .chargement) .menu .ici .val u { color: var(--encre); }
+  :is(.accueil, .chargement, .plusieurs) .menu button { border-color: rgb(240 230 202 / .28); }
+  :is(.accueil, .chargement, .plusieurs) .menu button:is(.ici, :last-child) { border-color: transparent; }
+  :is(.accueil, .chargement, .plusieurs) .menu .brosse { fill: var(--rouille); }
+  :is(.accueil, .chargement, .plusieurs) .menu .val u { color: #f08a4a; }
+  :is(.accueil, .chargement, .plusieurs) .menu .ici .val u { color: var(--encre); }
   .chargement .titre b { width: 330px; font-size: 48px; line-height: 56px; letter-spacing: .04em; word-break: normal; }
   .chargement .titre .zh { font-size: 96px; }
   /* Le coup de brosse du menu, qui s'encre à mesure que les fichiers arrivent ; il ne revient jamais en arrière. */
@@ -90,9 +90,26 @@
   .attente span { position: absolute; inset: 0; clip-path: inset(0 calc(100% - 100% * var(--part, 0)) 0 0); transition: clip-path .7s ease-out; }
   .attente span .brosse { fill: var(--rouille); }
   .attente ~ .menu [aria-disabled="true"] .brosse { visibility: hidden; } /* un seul trait à la fois : le bouton prend le sien quand on peut entrer */
+  /* Six lignes à l'accueil : un peu plus serrées, au-dessus du cachet. */
+  .accueil .menu button { height: 80px; margin-bottom: 5px; }
   :is(.accueil, .chargement) .cachet { left: 1300px; top: 940px; width: 92px; height: 92px; }
   :is(.accueil, .chargement) .sceau { border-width: 3px; }
   :is(.accueil, .chargement) .sceau i { font-size: 29px; -webkit-text-stroke-width: 1.6px; }
+
+  .plusieurs .titre b { width: 330px; font-size: 48px; line-height: 56px; letter-spacing: .04em; word-break: normal; }
+  .plusieurs .titre .zh { font-size: 96px; }
+  .champs label { display: flex; align-items: center; justify-content: space-between; height: 92px; padding-left: 14px; font-size: 32px; font-weight: 700; }
+  .champs input { width: 300px; height: 64px; padding: 0 16px; border: 3px solid var(--papier-clair); border-radius: 0; background: rgb(240 230 202 / .08); color: inherit; font: inherit; user-select: text; }
+  .champs input:focus { border-color: var(--rouille); outline: none; }
+  .champs input::placeholder { color: inherit; opacity: .5; font-size: 24px; font-weight: 400; }
+  .champs .code { text-transform: uppercase; letter-spacing: .12em; }
+  .champs .code::placeholder { text-transform: none; letter-spacing: 0; }
+  .plusieurs .avis { padding-left: 14px; font-size: 25px; line-height: 32px; color: #f08a4a; }
+  /* Le salon : en haut à gauche des menus, tant qu'on joue à plusieurs. */
+  .salon { position: absolute; left: calc(40px * var(--e)); top: calc(36px * var(--e)); min-width: 420px; max-width: 760px; padding: 18px 30px 20px; background: rgb(22 25 26 / .88); color: var(--creme); font-size: 30px; transform: scale(max(.62, var(--e))); transform-origin: 0 0; pointer-events: auto; }
+  .salon .code b { font-size: 60px; letter-spacing: .16em; color: #f08a4a; user-select: text; }
+  .salon .code:empty { display: none; }
+  .salon .texte { font-size: 25px; user-select: text; white-space: pre-line; }
 
   h1 { font-size: 42px; line-height: 1.14; font-weight: 700; }
   h2 { font-size: 58px; line-height: 1.14; font-weight: 700; white-space: nowrap; }
@@ -223,6 +240,15 @@
 
   .points { position: absolute; top: calc(24px * var(--e)); right: calc(40px * var(--e)); font-size: max(18px, calc(46px * var(--e))); font-weight: 700; text-shadow: 0 1px 5px #000; }
   .points small { margin-left: .5em; font-size: .7em; color: #f08a4a; }
+
+  .equipe { position: absolute; top: calc(100px * var(--e)); right: calc(40px * var(--e)); display: grid; gap: 10px; transform: scale(max(.62, var(--e))); transform-origin: 100% 0; }
+  .equipe li { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: baseline; width: 340px; padding: 8px 18px 12px; background: rgb(22 25 26 / .78); font-size: 28px; }
+  .equipe small { font-size: 22px; text-align: right; white-space: nowrap; }
+  .equipe b { overflow: hidden; text-overflow: ellipsis; }
+  .equipe .jauge { grid-column: 1 / -1; }
+  .equipe .aTerre { color: #f08a4a; }
+  .equipe .aTerre i { background: #f08a4a; }
+  .equipe .mort { opacity: .6; }
 
   .annonce { position: absolute; left: 50%; top: calc(70px * var(--e)); width: 600px; height: 330px; transform: translateX(-50%) scale(var(--e)); transform-origin: 50% 0; }
   .annonce .use { position: absolute; inset: 0; animation: annonce 4s forwards; }

@@ -32,6 +32,8 @@ export interface Socle {
   camera: PerspectiveCamera
   moteur: WebGLRenderer
   decor: Decor
+  /** On joue à plusieurs (#124) : il y aura des coéquipiers à montrer. */
+  equipe?: boolean
 }
 
 /** Ce que le jeu donne à chaque image. */
@@ -45,6 +47,8 @@ export interface ImageDuJeu {
   ecoule: number
   /** Faux pendant l'ouverture, descente au câble comprise, pendant un coup de mailloche, avec une barricade à poser et dès la mort : pas d'arme à l'écran. */
   mains: boolean
+  /** Hors de combat, il voit par les yeux de ce coéquipier (son rang) : son corps ne se dessine pas. */
+  regarde?: number | null
 }
 
 export interface Module {

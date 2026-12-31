@@ -68,6 +68,8 @@ const ecrire = (stockage: Stockage, cle: string, valeur: string) => {
 }
 /** Ce qu'il a sur lui en passant la porte. On arrive soigné : la vie ne redonne pas d'avance un niveau perdu. */
 export const rangerArrivee = (equipement: Equipement, stockage: Stockage, vers: 2 | 3 = 2) => ecrire(stockage, CLE_ARRIVEE[vers], JSON.stringify({ ...equipement, vie: equipement.vieMax, score: 0 }))
+/** Ce qu'un invité emporte, gardé par l'hôte (#124) : soigné comme lui, et le même fusil s'ils l'ont gagné. */
+export const arriver = (equipement: Equipement, fusil: boolean): Equipement => ({ ...equipement, vie: equipement.vieMax, score: 0, portees: [...equipement.portees, ...(fusil && !equipement.portees.some((p) => p.nom === 'precision') ? [plein('precision')] : [])] })
 export const gagnerLeFusil = (stockage: Stockage) => ecrire(stockage, CLE_FUSIL, 'oui')
 const lire = (stockage: Stockage, cle: string) => {
   try {

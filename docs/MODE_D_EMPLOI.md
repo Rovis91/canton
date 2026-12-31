@@ -53,6 +53,15 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier de « Exporter le journal » (panneau de pause ou écran de fin).
 
+## À plusieurs
+
+Jusqu'à quatre, avec internet. À l'accueil, « À plusieurs » :
+
+- **Tu invites** : ton nom, « Créer une partie ». Un code s'affiche, et l'adresse à ouvrir sur les ordinateurs de la maison ; Échap les remontre. La première fois, dis oui à Windows (réseaux privés). Garde ta page ouverte : le jeu tourne chez toi.
+- **Tu rejoins** : ton nom, le code, « Rejoindre », même en cours de partie. Onglet fermé, tu repars de zéro.
+- **À terre**, on a trente secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent tes amis.
+- L'argent et les matériaux sont à tous. Le menu n'arrête rien.
+
 ## Les pages à part
 
 Elles ne sont pas le jeu : elles servent à regarder ou écouter une chose de près. Chacune s'ouvre par son lanceur, à côté de celui du jeu.
