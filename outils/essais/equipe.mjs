@@ -171,6 +171,7 @@ try {
     await hote.ligne('Rejouer')
     await premier.ligne('Rejouer')
     await hote.jusqua('canton.etat.pas > 5 && canton.etat.equipiers[1]?.present', 'on rejoue ensemble')
+    await premier.jusqua(`canton.etat.pas > 5 && !canton.etat.finie && canton.etat.equipiers.length === 2 && !document.querySelector('.scene.fin')`, 'il rejoue lui aussi')
     etape('perdu, rejoué')
   }
 

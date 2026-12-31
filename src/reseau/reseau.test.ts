@@ -262,6 +262,23 @@ describe('un invité', () => {
     invite.liberer()
   })
 
+  it('rejoue après une partie finie : son écran repart avec celui de l’hôte', async () => {
+    const { partie, invite, hote, jouer, fil } = await monter({ ennemis: [] })
+    Object.assign(partie.etat, { vie: 0 })
+    partie.presenter(1, false)
+    jouer(20)
+    expect(invite.etat.finie).toBe(true)
+    const suivante = await creerPartie({ ennemis: [] })
+    fin.push(() => suivante.liberer())
+    hote.preparer()
+    hote.suivre(suivante)
+    hote.commencer()
+    for (let n = 0; n < 6; n++) fil().pas()
+    invite.entrer()
+    // La page ne joue aucun pas tant que la partie qu'elle montre est finie.
+    expect(invite.etat.finie).toBe(false)
+  })
+
   it('envoie n’importe quoi sans déranger l’hôte, et n’écourte pas l’accalmie des autres', async () => {
     const { frapper, hote, partie, jouer } = await monter({ ennemis: [] })
     const lui = frapper('b')

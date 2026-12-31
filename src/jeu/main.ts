@@ -203,8 +203,8 @@ const ihm = creerInterface(element('interface'), {
     if (!nomRobot) capture = capturerSouris()
     if (invite) {
       if (invite.entree) return
-      remettre()
-      return invite.entrer()
+      invite.entrer()
+      return remettre()
     }
     if (!partie.etat.finie) return
     // Le journal de la partie finie note qu'elle a été suivie d'une relance.
