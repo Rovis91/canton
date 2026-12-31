@@ -20,7 +20,7 @@ export type DeLInvite =
   | { /** Ses derniers gestes, un par pas, chacun par son écart au précédent ; `n` : le numéro du premier. */ t: 'gestes'; partie: number; n: number; g: (Ecart | 0)[] }
 export type DeLHote =
   | { t: 'bienvenue'; niveau: 1 | 2 | 3; difficulte: string }
-  | { t: 'refus'; raison: 'version' | 'complet' }
+  | { t: 'refus'; raison: 'version' | 'complet' | 'ailleurs' }
   | { /** Une partie est prête ; `commence` : l'hôte y joue déjà. */ t: 'partie'; partie: number; commence: boolean }
   | { /** L'état vu de sa place : l'écart au précédent. `fait` : le dernier de ses gestes déjà joué. */ t: 'etat'; partie: number; pas: number; fait: number; d: Ecart | 0; e: Arbre[] }
   | { /** Tous au niveau suivant, avec un nouveau code. */ t: 'niveau'; numero: 1 | 2 | 3; code: string }

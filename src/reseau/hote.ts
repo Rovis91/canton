@@ -14,6 +14,8 @@ const A_SEC = 20
 const ENGORGE = 200_000
 /** De combien de pas, au plus, un tir remonte (`ennemis.aRebours`). */
 const RECUL = 40
+/** Autant de personnes différentes dans une même partie, parties comprises : des entrées sans fin l'alourdiraient. */
+const PASSAGES = 16
 
 interface Invite {
   lien: Lien
@@ -61,7 +63,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
   /** La place de chacun dans la partie en cours, même parti : il la retrouve en revenant. */
   let places = new Map<string, number>()
   const dire = (i: { lien: Lien }, m: DeLHote) => i.lien.envoyer(JSON.stringify(m))
-  const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence })
+  const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence: commence && !partie?.etat.finie })
 
   function partir(i: Invite) {
     if (!invites.includes(i)) return
@@ -104,9 +106,11 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
           const deja = invites.find((autre) => autre.jeton === jeton)
           if (!refus && deja) {
             partir(deja)
+            // Deux onglets jumeaux se chasseraient sans fin.
+            dire(deja, { t: 'refus', raison: 'ailleurs' })
             deja.lien.fermer()
           }
-          if (refus || invites.length >= EQUIPE.places - 1) return dire({ lien }, { t: 'refus', raison: refus ?? 'complet' })
+          if (refus || invites.length >= EQUIPE.places - 1 || (places.size >= PASSAGES && !places.has(jeton))) return dire({ lien }, { t: 'refus', raison: refus ?? 'complet' })
           i = { lien, jeton, nom: nomPropre(m.nom), rang: null, file: [], dernier: null, sec: 0, brut: null, base: null, evenements: [] }
           invites.push(i)
           dire(i, { t: 'bienvenue', niveau, difficulte })
@@ -117,13 +121,21 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
         else if (m.t === 'gestes' && m.partie === numero && i.rang !== null && Array.isArray(m.g) && Number.isInteger(m.n)) {
           for (const [k, change] of m.g.slice(0, 60).entries()) {
             if (typeof change !== 'object' && change !== 0) continue
-            if (change) i.brut = appliquer(i.brut, change)
-            i.file.push({ ...lireGeste(i.brut), n: m.n + k })
+            try {
+              if (change) i.brut = appliquer(i.brut, change)
+              i.file.push({ ...lireGeste(i.brut), n: m.n + k })
+            } catch {
+              // Une page modifiée envoie ce qu'elle veut : ce geste-là se perd.
+            }
           }
           // Un onglet qui se réveille n'a pas des secondes de gestes à rejouer.
           if (i.file.length > 60) i.file.splice(0, i.file.length - AVANCE)
         }
       }
+    },
+    /** La partie d'avant n'est plus là, la suivante se prépare : on peut arriver et partir, pas entrer. */
+    preparer() {
+      partie = null
     },
     /** Cette partie remplace la précédente : chacun y entre à son clic. */
     suivre(nouvelle: Partie) {

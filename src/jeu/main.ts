@@ -6,7 +6,7 @@ import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, PASSAGES, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
-import { BOURSE } from '../partie/sanctuaire.ts'
+import { BOURSE, type Apport } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -165,9 +165,9 @@ const ihm = creerInterface(element('interface'), {
       const code = lireCode(tape)
       if (!code) return 'Un code a cinq lettres ou chiffres'
       retenirLeNom(nom.trim())
-      // Le même jeton pour le même code : il retrouve sa place.
+      // Le même jeton tant que l'onglet vit : il retrouve sa place, et ce qu'il portait même si les autres ont changé de niveau, donc de code.
       const deja = lireEquipee(onglet)
-      const qui = { nom: nomPropre(nom), jeton: deja?.role === 'invite' && deja.code === code ? deja.jeton : nouveauJeton() }
+      const qui = { nom: nomPropre(nom), jeton: deja?.role === 'invite' ? deja.jeton : nouveauJeton() }
       const ou = await frapperALaPorte(code, VERSION_DU_JEU, qui)
       return typeof ou === 'string' ? ou : partirAvec({ role: 'invite', code, ...qui }, ou)
     },
@@ -190,7 +190,8 @@ const ihm = creerInterface(element('interface'), {
       // Un code neuf : le service garde l'ancien un moment après la fermeture de la page.
       const code = nouveauCode()
       salonDHote.hote.changerDeNiveau(numero, code)
-      setTimeout(() => partirAvec({ ...equipee!, code, equipements }, numero), 400)
+      // Qui a manqué ce niveau garde ce qu'il portait avant.
+      setTimeout(() => partirAvec({ ...equipee!, code, equipements: { ...equipee!.equipements, ...equipements } }, numero), 400)
       return
     }
     location.search = adresseDe(parametres, numero)
@@ -204,8 +205,8 @@ const ihm = creerInterface(element('interface'), {
     if (!nomRobot) capture = capturerSouris()
     if (invite) {
       if (invite.entree) return
-      remettre()
-      return invite.entrer()
+      invite.entrer()
+      return remettre()
     }
     if (!partie.etat.finie) return
     // Le journal de la partie finie note qu'elle a été suivie d'une relance.
@@ -378,6 +379,7 @@ const marquerLeRecord = () => (robot || nomRobot || equipee ? null : rangerRecor
 async function recommencer() {
   prete = false
   ihm.pret(false)
+  salonDHote?.hote.preparer()
   partie.liberer()
   ;[premiereOuSuivante] = await Promise.all([creerLaPartie(), capture])
   partie = premiereOuSuivante
@@ -554,6 +556,8 @@ document.addEventListener('wheel', (e) => {
   e.preventDefault() // avec Ctrl, elle changerait la taille de la page
 }, { passive: false })
 // Ctrl et W ferment l'onglet, sans qu'une page puisse l'empêcher : en jeu, le navigateur demande d'abord.
+// Un onglet fermé le dit aux invités : sinon ils attendraient une dizaine de secondes.
+addEventListener('pagehide', () => void salonDHote?.fermer())
 addEventListener('beforeunload', (e) => { if (!quitteEnsemble && (enJeu || (hoteIci && ensemble()))) e.preventDefault() })
 addEventListener('keyup', (e) => tenues.delete(e.code))
 /** Dans la lunette, l'image est grossie d'autant : la souris y va moins vite, pour viser aussi juste. */
@@ -599,6 +603,8 @@ try {
 }
 
 async function mesurer() {
+  // À plusieurs, elle figerait la partie des autres.
+  if (equipee) return
   // Désactivé jusqu'à la fin : un second clic pendant la préparation lancerait une seconde mesure.
   element<HTMLButtonElement>('mesurer').disabled = true
   const jeu: [number, number] = [canvas.width, canvas.height]
@@ -670,20 +676,21 @@ function passageDevant({ passageDevant: devant, passageVu, poches }: typeof part
   if (devant.sorte === 'fermeture') return 'E tenue : débarrer'
   return devant.manque ? bois(devant.nom) : `${bois(devant.nom)} — E tenue`
 }
-/** Au temple : prendre la hallebarde, dire à quelqu'un de partir, barrer une porte. */
+/** Ce qu'un groupe apporte, dit au moment de le laisser partir. */
+const CE_QU_ILS_APPORTENT: Record<Apport, string> = { soin: 'ils te soignent à chaque calme', munitions: 'ils te refont des munitions', portes: 'ils réparent les portes', gardes: 'ils remettent les gardes debout', argent: 'ils rapportent de l’argent' }
+/** Au temple : prendre la hallebarde, faire partir un groupe, barrer une porte. */
 function templeDevant({ sanctuaire }: typeof partie.etat) {
   const devant = sanctuaire?.devant
   if (!devant) return ''
   if (devant.sorte === 'hallebarde') return 'E : prendre la hallebarde'
-  if (devant.sorte === 'survivant') {
-    const { nom, role } = sanctuaire.survivants[devant.rang]!
-    return `E : ${nom} part au bateau${role && role !== 'sonneur' ? ` — ${CE_QU_IL_FAIT[role]}` : ''}`
+  if (devant.sorte === 'groupe') {
+    const { nom, apport } = decor.sanctuaire!.groupes[devant.rang]!
+    return `E : faire partir ${nom}${apport ? ` — ici, ${CE_QU_ILS_APPORTENT[apport]}` : ''}`
   }
   const porte = sanctuaire.portes.find((p) => p.nom === devant.nom)!
   if (porte.geste > 0) return porte.etape === 'barree' ? 'Tu l’ouvres…' : 'Tu la barres…'
   return porte.etape === 'barree' ? 'E tenue : rouvrir la porte' : 'E tenue : barrer la porte'
 }
-const CE_QU_IL_FAIT = { soigneuse: 'ici, elle te soigne', charpentier: 'ici, il barre une porte à chaque assaut', veilleur: 'ici, il tire avec toi' }
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 /** À plusieurs : à terre, hors de combat, ou devant quelqu'un à relever. */
@@ -914,6 +921,7 @@ affichage.moteur.setAnimationLoop(
     else if (enJeu) suspendre()
     // Plus rien ne relance une partie ni une mesure : la boucle des images est arrêtée.
     arrete = true
+    void salonDHote?.fermer()
     element<HTMLButtonElement>('mesurer').disabled = true
     ihm.pret(false, 'Arrêté')
     element('bandeau').textContent = `Le jeu s’est arrêté sur une erreur : ${erreur instanceof Error ? erreur.message : String(erreur)} — recharge la page (F5) pour rejouer`
@@ -934,7 +942,7 @@ if (equipee && hoteIci) {
   salonDHote = ouvrirSalon({
     code: equipee.code, version: VERSION_DU_JEU, niveau: niveau.numero, difficulte: reglages.difficulte, nom: equipee.nom,
     // Au premier niveau, on commence comme l'hôte, les mains vides ; aux autres, avec ce qu'on portait, sinon de quoi commencer.
-    equipement: (jeton) => (niveau.numero === 1 ? undefined : (equipee.equipements?.[jeton] ?? DE_QUOI_COMMENCER)),
+    equipement: (jeton) => (niveau.numero === 1 ? undefined : Object.hasOwn(equipee.equipements ?? {}, jeton) ? equipee.equipements![jeton] : DE_QUOI_COMMENCER),
     surChangement: () => montrerLeSalon({ noms: noms() }),
     dire: (souci) => montrerLeSalon({ texte: souci ?? texte }),
   })
@@ -955,6 +963,8 @@ if (equipee && hoteIci) {
 if (equipee && invite) {
   const attendre = (texte: string | null) => {
     ihm.pret(texte === null, texte ?? undefined)
+    // En pleine partie, aucun menu ne le dirait.
+    if (enJeu) annonce = { texte: texte ?? '', fin: texte ? Infinity : 0 }
     montrerLeSalon({ code: '', noms: [], texte: texte ?? 'Tu peux entrer dans la partie.' })
   }
   salonDInvite = rejoindreSalon({

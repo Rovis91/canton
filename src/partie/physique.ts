@@ -239,6 +239,9 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     absenter: (rang, absent) => void joueurs[rang]!.capsule.setEnabled(!absent),
     solides: () => ({ ajoutes: [...ajoutes], debout: barricades.flatMap((b, rang) => (b.isEnabled() ? [rang] : [])) }),
     suivre({ ajoutes: tous, debout }) {
+      // Une autre partie a commencé : ses pièces ne sont pas celles d'avant.
+      const autre = ajoutes.findIndex((a, i) => JSON.stringify(a) !== JSON.stringify(tous[i]))
+      if (autre >= 0) for (const b of barricades.splice(barricades.length - ajoutes.splice(autre).length)) monde.removeCollider(b, false)
       for (const { volume, plein } of tous.slice(ajoutes.length)) physique.ajouter(volume, plein)
       const oui = new Set(debout)
       for (const [rang, b] of barricades.entries()) if (b.isEnabled() !== oui.has(rang)) b.setEnabled(oui.has(rang))

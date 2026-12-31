@@ -4,41 +4,23 @@ Mis à jour le 2026-12-31. **Ce fichier ne dit que le présent** : une ligne qui
 
 ## Où on en est
 
-La **V1** est jouable sur `main` : le quartier habillé, quatre armes, dont une sulfateuse, les grenades, les cocktails molotov, goules, brutes, sprinteuses, échafaudeurs, chiens et un boss au grappin, barricades, murs, tourelles, mines et barbelés posés à tout moment, des ennemis qui se partagent les accès au joueur, un quartier qui s'ouvre zone par zone, une cloche au quai et un gong sur la place, quinze vagues, un boss seul à la seizième et une victoire, la mort vue par les yeux du joueur, les bruits et la musique des haut-parleurs, l'interface gravée. Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`).
+Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le village flottant (#121), le temple (#123). Lancement : `Lancer Canton.cmd`, dans le dossier principal (`MODE_D_EMPLOI.md`). Les retours du porteur sur le quartier et le village sont repris ; ils sont écrits, avec ses choix, dans #102 à #112, #121 et #122. Le temple, refusé le 31, est refait en entier sur le plan qu'il a validé (#123). Rien n'est publié : la mise en ligne attend son mot.
 
-Le porteur a rejoué le 2026-12-28 au soir et validé une liste de douze points, écrite dans #102 à #105 avec ses choix. Tout est sur `main` : place des condamnés, avant-poste à l'auberge, fenêtres sur le vide fermées, barbelés doublés, grimpeurs dans le dos, membres perdus, gore, revenants, matériaux, atelier, accès scellés, score, sulfateuse, normal et rude bien plus durs. Il l'a essayée le 29 et rendu de nouveaux retours, écrits dans #106 à #108 : tout est sur `main` depuis le 30. Le 30 au soir, il a joué une partie entière et rendu vingt et un retours, puis neuf autres dans la nuit, écrits dans #122 : ils sont sur `main`. Rien n'est publié : la mise en ligne attend son mot.
+**À juger par le porteur, en jouant.** Aucun bruit récent n'a été écouté par personne.
 
-Le **niveau 2, le village flottant**, est jouable du début à la fin (#121), avec le passage : le boss enfonce la porte blindée du quai, on sort par là, « Continuer » ouvre le village avec l'équipement porté. Le porteur l'a joué deux fois le 31 et rendu une cinquantaine de retours, tous repris : les derniers portent sur le décor du large, la planche gravée de l'accueil, les ennemis figés, les foules, les tourelles, le compagnon et sa voix, le crabe qui lance des morts et des rochers.
+| Sujet | Issues | Ce qu'on attend de lui |
+|---|---|---|
+| Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; la musique de l'accueil ; le combat du crabe. La voix chinoise dépend du navigateur |
+| Temple | #123 | à rejouer : la dureté, la lisibilité du début, les scènes du village, les bruits. La voix chinoise des habitants dépend du navigateur ; les haut-parleurs du quartier s'y entendent encore |
+| À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à deux, trois et quatre, jamais mesurée ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
+| Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
+| Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
+| Fabriquer, poser | #103, #106, #109 | les prix en matériaux, l'écran de l'atelier en plein combat, la lisibilité des arcs de danger ; le panier garde un maximum par commande |
+| Armes | #98, #104 | le cocktail ; le prix, la force et le bruit de la sulfateuse, au-delà de la vague 8 |
+| Décor | #91, #105, #108, #110 | l'avant-poste, encore sombre vu de la terrasse ; les petits trous, les bidons |
+| Musique | #82 | porte-t-elle assez, et entend-il encore venir les goules ? En ligne, elle attend la source et la licence de l'album |
 
-| En cours | Issue | Qui | Reste à faire |
-|---|---|---|---|
-| Niveau 2 et passage du premier au second | #121 | le porteur | à rejouer : la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut), la musique de l'accueil et tous les bruits, qu'aucune oreille n'a jugés, le combat du crabe. La voix chinoise dépend du navigateur |
-| Jouer à plusieurs, jusqu'à quatre | #124 | le porteur | à jouer avec des amis, chez lui puis par internet : la gêne du retard, la dureté à deux, trois et quatre (jamais mesurée), les coéquipiers accroupis, dessinés debout ; essai rejouable : `npm run essai:equipe` |
-| Niveau 3, le temple | #123 | le porteur | jouable du début à la fin, avec le passage depuis le niveau 2 : à jouer. À juger : la dureté (robots invulnérables et riches : en normal, tout le monde est pris entre le quatrième et le huitième assaut ; en clément, une victoire sur trois), la lisibilité de la nuit, le combat du dragon, les bruits, repris de la banque existante, qu'aucune oreille n'a jugés |
-| Poser sans limite, matériaux posés une seule fois, prendre soi-même dans les caisses | #109 | le porteur | à juger en jeu ; le panier garde un maximum par commande |
-| Bidons mieux placés, places de matériaux | #110 | le porteur | à juger en jeu |
-| Un ennemi apparaît toujours caché par un mur | #112 | le porteur | à juger en jeu |
-| Le chien, septième ennemi | #111 | le porteur | le voir et l'écouter en jouant : ses bruits n'ont été écoutés par personne, la fluidité n'est pas mesurée |
-| Quartier par zones et ses vingt et un retours : percées qu'on voit tomber, portes à débarrer du côté de leur barre et reconnaissables à leur affiche, barils touchés de loin, passages montrés en transparence, un seul article de munitions, trois sortes de caisses, recettes baissées, geste des deux pistolets, morts qui restent, boss seul après un séisme | #113, #122 | le porteur | à rejouer : la flèche, le rythme jusqu'à la onzième vague, la vie du boss (2 500, 5 000, 7 500), les recettes, dont la tourelle, baissée de bien plus de moitié |
-| Ramasser avec E, fabriquer sans argent et pendant les vagues, écran de l'atelier, direction des coups | #106 | le porteur | à juger en jeu : les prix en matériaux, la place de l'écran en plein combat, la lisibilité des arcs |
-| Apparition partout derrière le joueur, sang dessiné | #107 | le porteur | à juger en jeu ; lui dire que les revenants se relèvent où ils sont tombés, même près de lui |
-| Matériaux sur les meubles, établi éclairé, avant-poste, squelettes, caisses orange | #108 | le porteur | à juger en jeu : l'avant-poste reste sombre vu de la terrasse ; la fluidité n'est pas mesurée (le modèle du quartier pèse 12,2 Mo, 10,7 avant) |
-| Grimpeurs, membres perdus, gore, revenants | #102 | le porteur | quatre lots livrés, à juger en jeu : l'aspect, la fluidité, le râle du revenant |
-| Matériaux, atelier, accès scellés, score, difficulté | #103 | le porteur | à juger en jeu ; les parts de victoires visées ne sont pas mesurées ; revenants et grimpeurs durcissent un peu le clément aussi |
-| Sulfateuse | #104 | le porteur | son prix, sa force et son bruit, dans une partie qui dépasse la vague 8 |
-| Fenêtres sur le vide, place des condamnés, avant-poste, atelier | #105 | le porteur | à juger en jeu. Réuni sur son mot avec un défaut connu (#101) |
-| Murs fermés | #101 | session mère | jour des baies fermé, vu sur trois baies en photo : fermer l'issue |
-| Tourelle refaite | #86 | session mère | son signe à l'écran, s'il ne ressemble plus au modèle |
-| Échafaudeur | #87 | le porteur | le voir et l'écouter en jouant |
-| Pêcheur au filet | #88 | le porteur | le voir et l'écouter en jouant, au village |
-| Boss | #89 | le porteur | le voir et l'écouter en jouant |
-| Cocktail molotov | #98 | le porteur | le voir et l'écouter en jouant |
-| Grappin du boss | #99 | le porteur | le voir et l'écouter en jouant |
-| Chemins des ennemis | #96 | le porteur | dire si ceux qui font le tour arrivent assez vite quand il court en rond sur la place |
-| Petits trous | #91 | le porteur | les essayer en jouant ; la sprinteuse y passe à quatre pattes |
-| Volume de la musique | #82 | le porteur | l'écouter en jouant : porte-t-elle assez, et entend-il encore venir les goules (elle couvre désormais leurs pas et leur râle bien au-delà du pied des haut-parleurs) |
-| Musique des haut-parleurs en ligne | #82 | le porteur | la source et la licence de l'album ; d'ici là, il joue sur la machine du porteur (`radio/`, ignoré par git) et la version en ligne souffle |
-| Tickets livrés à fermer | #59, #62, #63, #66, #67, #69 à #78 (la cible de #78 est remplacée par #103), #81, #83, #84, #92 à #100 | session mère | relire ce qui reste ouvert dans l'issue, fermer |
+**À la session mère** : fermer #101 (murs, vus en photo) ; voir si le signe de la tourelle à l'écran ressemble encore au modèle (#86) ; relire et fermer les tickets livrés (#59, #62, #63, #66, #67, #69 à #78, #81, #83, #84, #92 à #100 ; la cible de #78 est remplacée par #103). La fluidité n'est pas mesurée depuis le chien et le nouveau décor (#108, #111).
 
 ## Qui écrit où
 

@@ -121,7 +121,7 @@ export interface Navigation {
    */
   chemin(de: Point, vers: Point, aTravers?: boolean, allure?: Allure): number | null
   /** Les points du plus court chemin praticable entre deux points, surfaces fermées exclues, ou null s'il n'y en a pas de complet : le trajet d'un robot. */
-  trajet(de: Point, vers: Point, allure?: Allure): Point[] | null
+  trajet(de: Point, vers: Point, allure?: Allure, aTravers?: boolean): Point[] | null
   /**
    * La percée : le plus court chemin à travers les surfaces fermées. Sa longueur, les surfaces fermées qu'il traverse, dans
    * l'ordre, et le point où il entre dans la première, reculé de 0,3 m ; null s'il n'y a pas de chemin complet.
@@ -844,7 +844,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       refaire()
     },
     chemin: (de, vers, aTravers = false, allure = 'marche') => trajet(de, vers, ALLURES[allure][aTravers ? 'traverse' : 'detour'])?.longueur ?? null,
-    trajet: (de, vers, allure = 'marche') => trajet(de, vers, ALLURES[allure].detour)?.points ?? null,
+    trajet: (de, vers, allure = 'marche', aTravers = false) => trajet(de, vers, ALLURES[allure][aTravers ? 'traverse' : 'detour'])?.points ?? null,
     percee(de, vers, eviteLesMurs = false, allure = 'marche') {
       inscrire()
       const { traverse, sansMur } = ALLURES[allure]

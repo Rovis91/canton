@@ -23,13 +23,18 @@ export const PAROLES: Record<Parole, Replique> = {
 }
 /** Ce que dit le vieux sonneur, au temple (#123). */
 export const REPLIQUES: Record<Phrase, Replique> = {
-  arrivee: ['快上來！上面有十四個人。', 'Monte, vite ! Nous sommes quatorze là-haut.'],
-  reste: ['船一次只能載兩個。你留下，讓他們走。', 'Le bateau n’en prend que deux à la fois. Reste, qu’ils partent.'],
-  bateau: ['船到了。誰先走，由你說。', 'Il est là. À toi de dire qui descend.'],
+  arrivee: ['你來了！跟我走，我帶你看看我們的村子。', 'Te voilà ! Suis-moi, je te montre notre village.'],
+  village: ['轟炸以後，我們沒地方去，就住進了這座廟。', 'Après les bombes, on n’avait nulle part où aller. On s’est installés dans le temple.'],
+  cloche: ['你準備好了，就敲這口鐘。人人都會躲進大殿。', 'Quand tu seras prêt, frappe cette cloche : tout le monde courra à la grande salle.'],
+  jardins: ['四十年，我們種菜、種稻。守得住，就有得吃。', 'Quarante ans qu’on cultive ici. Tant que ce mur tient, on a de quoi te soigner.'],
+  murs: ['牠們只從這條路來。三道牆，守住一道是一道。', 'Ils ne viennent que par cette route. Trois murs : tiens chacun le plus longtemps possible.'],
+  bateau: ['清乾淨了！船來了，誰先走，由你說。', 'La voie est libre, le bateau arrive ! À toi de dire qui part.'],
+  repli: ['牆破了！退到廟門！', 'Le mur est tombé ! Repliez-vous dans la cour !'],
+  repliSalle: ['守不住了！退進大殿！', 'La cour est perdue ! Tous dans la grande salle !'],
   pris: ['放開我！救命！', 'Lâchez-moi ! À moi !'],
   dernier: ['聽，鼓聲……出事那天早上，龍也出來了。', 'Écoute les tambours… Le matin des bombes aussi, le dragon sortait.'],
   dragon: ['龍頭是鐵的。打抬龍的人！', 'Sa tête est de fer. Abats ceux qui le portent !'],
-  aube: ['天亮了。三十年沒敲過早晨了。', 'Le jour. Trente ans que je ne l’avais pas sonné.'],
+  aube: ['天亮了。四十年沒敲過早晨了。', 'Le jour. Quarante ans que je ne l’avais pas sonné.'],
 }
 export const OUVERTURE_EN_CHINOIS = '你被選為敲鑼人'
 
