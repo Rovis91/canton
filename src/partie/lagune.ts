@@ -7,7 +7,7 @@ import { SORTIE_DE_L_EAU, type Ennemis, type TypeEnnemi } from './ennemis.ts'
 import { couche } from './membres.ts'
 import type { Agent, Navigation } from './navigation.ts'
 import type { Etat } from './partie.ts'
-import { PAS, enPas } from './pas.ts'
+import { PAS, enPas, irregulier } from './pas.ts'
 import { HAUTEUR_JOUEUR, type Physique, type Triplet } from './physique.ts'
 import { MESURES } from './zones.ts'
 
@@ -45,12 +45,12 @@ export const RATION = { argent: 500 }
 /** L'accalmie, en secondes, et ce qu'il en reste après un achat au bateau ; face au crabe, combien d'ennemis il y a toujours, et toutes les combien de secondes il en vient un. */
 export const ACCALMIE = { duree: 45, servi: 10, avecLeCrabe: 4, renfort: 5 }
 /** D'où ils viennent : à quelle distance du joueur ceux qui marchent se hissent sur un bord, ceux de l'eau aussi (m) ; la part qui vient de la ville à pied, moindre loin du quai ; de combien un bord vaut mieux dans son dos, et sous ses yeux pour celles de l'eau, qu'on doit voir surgir (porteur, 2026-12-31) ; combien de bords ne resservent pas aussitôt, et à combien l'un de l'autre. */
-const ABORDS = { marcheurs: [6, 18], nageuses: [3.5, 14], ville: 0.4, villeDeLoin: 0.15, loinDuQuai: 75, dos: 4, face: 2, frais: 9, ecart: 5 } as const
+const ABORDS = { marcheurs: [6, 18], nageuses: [3.5, 14], ville: 0.4, villeDeLoin: 0.15, loinDuQuai: 75, /** Sur le quai, tout se pose : ils viennent moitié des rues, moitié de la rivière, et plus serrés (porteur, 2026-12-31). */ quai: 0.5, presse: 0.6, dos: 4, face: 2, frais: 9, ecart: 5 } as const
 const BATEAU = { allure: 10, taille: [9.4, 2.2, 3.4] as Triplet }
 /** La goule aquatique : son allure dans l'eau, les secondes de bulles avant qu'elle sorte ou morde, d'où elle replonge, et ce qu'elle attend à terre avant. */
 export const AQUATIQUE = { allure: 8, bulles: 1.2, loin: 16, aTerre: 4, morsure: 1.5 }
-/** Sa vie ne remonte jamais seule : il est soigné et protégé quand le joueur l'est (porteur, 2026-12-31). `pare` : la part d'un coup que prend son armure. */
-export const COMPAGNON = { vie: 160, armure: 120, pare: 0.6, allure: 7, portee: 24, delai: 1, degats: 5, aTerre: 45, relever: 3, pres: 2.2, leurres: 2, /** Il se poste entre ces distances du joueur (m), change de place après tant de secondes, et rejoint au-delà ; un ennemi plus près que `large`, il s'écarte. */ poste: [3.5, 11], bouge: [1.6, 3.6], rejoint: 14, large: 5.5 } as const
+/** Sa vie ne remonte seule qu'au calme, jamais pendant un assaut ; il est soigné et protégé quand le joueur l'est (porteur, 2026-12-31). `pare` : la part d'un coup que prend son armure. */
+export const COMPAGNON = { vie: 160, armure: 120, pare: 0.6, allure: 7, portee: 24, delai: 1, degats: 5, aTerre: 45, relever: 3, /** Au calme, ces secondes lui rendent toute sa vie. */ repos: 25, pres: 2.2, leurres: 2, /** Il se poste entre ces distances du joueur (m), change de place après tant de secondes, et rejoint au-delà ; un ennemi plus près que `large`, il s'écarte. */ poste: [3.5, 11], bouge: [1.6, 3.6], rejoint: 14, large: 5.5 } as const
 const VIGIE = { delai: [16, 30] as const, foule: 14, portee: 70, degats: 220 }
 /**
  * Le crabe ficelé. Dans son repère (droite, haut, avant), il porte quatre ficelles, un ventre et une carapace qui arrête tout. `coups` : les secondes de signal,
@@ -427,7 +427,7 @@ export function creerLagune(jeu: Jeu) {
   const agent: Agent = navigation.ajouter(cx, 0, cz, 0.4, COMPAGNON.allure, HAUTEUR_JOUEUR, 'saut')
   agent.arreter()
   const assiegeants = new Set<number>()
-  let [vieDuCompagnon, armureDuCompagnon]: [number, number] = [COMPAGNON.vie, COMPAGNON.armure]
+  let armureDuCompagnon: number = COMPAGNON.armure
   let [tirer, derniereParole, avertit] = [0, -Infinity, -Infinity]
   /** Les pas qu'il reste à ce poste. */
   let poste = 0
@@ -454,6 +454,9 @@ export function creerLagune(jeu: Jeu) {
     dire({ type: 'tirAllie', auteur, de, vers: [de[0] + direction[0] * l, de[1] + direction[1] * l, de[2] + direction[2] * l] })
     if (touche) jeu.atteindre(touche, de, direction)
   }
+  const dedans = (p: Ponton, ici: Ici) => ici.x >= p.x[0] && ici.x <= p.x[1] && ici.z >= p.z[0] && ici.z <= p.z[1]
+  /** Le béton du quai et de ses ruelles, le seul sol qui porte tout : tout ce qui est à l'ouest de l'eau. */
+  const surLeQuai = (ici: Ici) => lieu.pontons.some((p) => p.charge === Infinity && ici.x <= p.x[1])
   function accompagner(appuie: (rang: number) => boolean) {
     const c = etatLagune.compagnon
     if (c.etape === 'mort') return
@@ -479,8 +482,7 @@ export function creerLagune(jeu: Jeu) {
       c.geste = debouts.some((j) => appuie(j.rang) && pres(c, j)) ? c.geste + 1 / enPas(COMPAGNON.relever) : 0
       if (etat.pas % enPas(11) === 0) parler('releve')
       if (c.geste >= 1) {
-        vieDuCompagnon = COMPAGNON.vie * 0.6
-        Object.assign(c, { etape: 'suit', geste: 0, reste: 0, vie: vieDuCompagnon / COMPAGNON.vie })
+        Object.assign(c, { etape: 'suit', geste: 0, reste: 0, vie: 0.6 })
         dire({ type: 'compagnon', etape: 'releve' })
         parler('debout', true)
       } else if (c.reste <= 0 && !etat.victoire) {
@@ -509,7 +511,8 @@ export function creerLagune(jeu: Jeu) {
       if (mieux) agent.viser(mieux.x, mieux.y, mieux.z)
       poste = presse ? enPas(COMPAGNON.bouge[1]) : enPas(COMPAGNON.bouge[0] + (COMPAGNON.bouge[1] - COMPAGNON.bouge[0]) * hasard())
     }
-    c.vie = vieDuCompagnon / COMPAGNON.vie
+    // Il reprend des forces au calme, jamais pendant un assaut (porteur, 2026-12-31).
+    if (etat.moment === 'intermede') c.vie = Math.min(1, c.vie + PAS / COMPAGNON.repos)
     // Il prévient d'un ennemi dans le dos du joueur, pas trop souvent.
     if (etat.pas - avertit > enPas(12)) {
       const derriere = etat.ennemis.some((e) => plan(e, joueur) < 5 && -Math.sin(lacet) * (e.x - joueur.x) - Math.cos(lacet) * (e.z - joueur.z) < -1)
@@ -526,7 +529,7 @@ export function creerLagune(jeu: Jeu) {
     const cible = viser(de, COMPAGNON.portee)
     if (cible) {
       c.cap = Math.atan2(cible.direction[0], cible.direction[2])
-      tirer = enPas(COMPAGNON.delai * (c.etape === 'encercle' ? 2.5 : 1))
+      tirer = enPas(COMPAGNON.delai * irregulier(hasard) * (c.etape === 'encercle' ? 2.5 : 1))
       return faireFeu('compagnon', [de[0] + Math.sin(c.cap) * 0.5, de[1], de[2] + Math.cos(c.cap) * 0.5], cible.direction, cible.l, c.etape === 'encercle' ? 1 : COMPAGNON.degats)
     }
     // Personne : une ficelle du crabe, pour montrer où tirer, puis son ventre.
@@ -537,7 +540,7 @@ export function creerLagune(jeu: Jeu) {
     const v: Triplet = [point[0] - de[0], point[1] - de[1], point[2] - de[2]]
     const l = Math.hypot(...v)
     if (l > 40 || physique.lancerRayon(de, [v[0] / l, v[1] / l, v[2] / l], l) !== null) return
-    tirer = enPas(COMPAGNON.delai * 1.5)
+    tirer = enPas(COMPAGNON.delai * irregulier(hasard) * 1.5)
     dire({ type: 'tirAllie', auteur: 'compagnon', de, vers: point })
     entamer(rang, COMPAGNON.degats, point)
   }
@@ -763,7 +766,6 @@ export function creerLagune(jeu: Jeu) {
     refuser(volume: Volume, deplace?: string): 'poids' | 'escale' | null {
       const [x, , z] = volume.centre
       if (lieu.escales.some(({ carre }) => distanceAuVolume({ x: Math.max(carre.x[0], Math.min(carre.x[1], x)), z: Math.max(carre.z[0], Math.min(carre.z[1], z)) }, volume) < 0.1)) return 'escale'
-      const dedans = (p: Ponton, ici: Ici) => ici.x >= p.x[0] && ici.x <= p.x[1] && ici.z >= p.z[0] && ici.z <= p.z[1]
       const sur = lieu.pontons.find((p) => dedans(p, { x, z }))
       if (!sur) return null
       const portees = etat.emplacements.filter((e) => e.posee && e.solidite > 0 && e.nom !== deplace && dedans(sur, { x: e.volume.centre[0], z: e.volume.centre[2] })).length
@@ -776,6 +778,7 @@ export function creerLagune(jeu: Jeu) {
     /** L'assaut est repoussé quand il ne reste personne, ni sur les planches ni dans l'eau. */
     finie: () => (crabe ? etatLagune.crabe!.etape === 'mort' : etat.ennemis.length + nageuses.length === 0),
     nageuses: () => nageuses.length,
+    presse: () => (equipe.debouts().some((j) => surLeQuai(j.joueur)) ? ABORDS.presse : 1),
     /** Fait entrer cet ennemi : à pied, d'une ruelle de la ville ; sinon de l'eau, par un bord. Une goule aquatique nage d'abord. Faux : pas de place à ce pas. */
     entrer({ type, vie }: { type: TypeEnnemi; vie: number }): boolean {
       // Compté sur l'instant : plusieurs peuvent sortir de l'eau au même pas.
@@ -784,14 +787,14 @@ export function creerLagune(jeu: Jeu) {
       const pour = debouts[++tour % debouts.length]!
       const { joueur } = pour
       if (type === 'aquatique') {
-        const loin = bords().filter(({ dedans, haut }) => haut < 0.1 && plan(dedans, joueur) > 20 && plan(dedans, joueur) < 55)
+        const loin = bords().filter(({ dedans, haut }) => haut < 0.1 && plan(dedans, joueur) > ABORDS.nageuses[0] && plan(dedans, joueur) < 55)
         const bord = loin[Math.floor(hasard() * loin.length)]
         if (bord) plonger(bord.dehors, vie)
         return !!bord
       }
       // Une brute nage mal : elle vient plus souvent du quai.
-      const part = (joueur.x < ABORDS.loinDuQuai ? ABORDS.ville : ABORDS.villeDeLoin) * (type === 'brute' ? 2 : 1)
-      const place = hasard() < part ? ennemis.placeLibre(type, debouts.map((j) => ({ ...j.joueur, lacet: j.lacet })), ruelles) : null
+      const part = (surLeQuai(joueur) ? ABORDS.quai : joueur.x < ABORDS.loinDuQuai ? ABORDS.ville : ABORDS.villeDeLoin) * (type === 'brute' ? 2 : 1)
+      const place = hasard() < part ? ennemis.placeLibre(type, debouts.map((j) => ({ ...j.joueur, lacet: j.lacet })), ruelles, 0) : null
       if (place) ennemis.ajouter(type, place, vie)
       else {
         const bord = choisirUnBord(pour, ABORDS.marcheurs)
@@ -821,13 +824,11 @@ export function creerLagune(jeu: Jeu) {
     /** Celui que les ennemis peuvent prendre pour cible à la place du joueur. */
     leurre: () => (['encercle', 'suit'].includes(etatLagune.compagnon.etape) ? { ...etatLagune.compagnon, assiegeants, combien: etatLagune.compagnon.etape === 'encercle' ? Infinity : COMPAGNON.leurres } : null),
     /** Sa vie, ou son armure, n'est pas pleine : ce que prend le joueur lui sert aussi. */
-    blesse: () => etatLagune.compagnon.etape === 'suit' && vieDuCompagnon < COMPAGNON.vie,
+    blesse: () => etatLagune.compagnon.etape === 'suit' && etatLagune.compagnon.vie < 1,
     decouvert: () => etatLagune.compagnon.etape === 'suit' && armureDuCompagnon < COMPAGNON.armure,
-    /** Le joueur se soigne, lui aussi : de cette part de sa vie. */
-    soigner(part: number) {
-      if (etatLagune.compagnon.etape !== 'suit') return
-      vieDuCompagnon = Math.min(COMPAGNON.vie, vieDuCompagnon + part * COMPAGNON.vie)
-      etatLagune.compagnon.vie = vieDuCompagnon / COMPAGNON.vie
+    /** Le joueur se soigne, lui aussi. */
+    soigner() {
+      if (etatLagune.compagnon.etape === 'suit') etatLagune.compagnon.vie = 1
     },
     armer() {
       if (etatLagune.compagnon.etape === 'mort') return
@@ -840,10 +841,9 @@ export function creerLagune(jeu: Jeu) {
       if (c.etape !== 'suit' || etat.victoire) return
       const pare = Math.min(armureDuCompagnon, degats * COMPAGNON.pare)
       armureDuCompagnon -= pare
-      vieDuCompagnon -= degats - pare
       c.armure = armureDuCompagnon / COMPAGNON.armure
-      c.vie = Math.max(0, vieDuCompagnon / COMPAGNON.vie)
-      if (vieDuCompagnon > 0) return dire({ type: 'compagnon', etape: 'touche' })
+      c.vie = Math.max(0, c.vie - (degats - pare) / COMPAGNON.vie)
+      if (c.vie > 0) return dire({ type: 'compagnon', etape: 'touche' })
       Object.assign(c, { etape: 'aTerre', reste: COMPAGNON.aTerre, geste: 0, vie: 0 })
       dire({ type: 'compagnon', etape: 'aTerre' })
       parler('releve', true)

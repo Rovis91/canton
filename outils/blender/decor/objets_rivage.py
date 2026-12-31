@@ -252,50 +252,79 @@ def filets(nom, d):
     return o
 
 
-def jonque(nom, d):
-    """Une jonque au mouillage, 15 m, la poupe haute, deux ou trois voiles lattées, rapiécées. La proue en +x ; y = 0 à sa ligne d'eau."""
-    o = Objet(nom, d)
-    r = Rep(o, mat='bois', teinte='brun', usure=0.55, mousse=0.4, ton=0.42)
-    L, B = 7.5, 2.1
-    lb = lambda u: B * (1 - 0.6 * max(0, u) ** 2.6 - 0.18 * max(0, -u) ** 3)
-    yb = lambda u: 1.5 + 1.5 * max(0, u) ** 2.4 + 2.3 * max(0, -u - 0.25) ** 1.4
+def coque_fer(r, L, B, lb, yb, bas, tons, n=14):
+    """Une coque de tôle, vue du dehors et du dedans : `lb` sa demi-largeur, `yb` son bord, u de -1 à 1 (la proue)."""
+    m = len(tons)
     for s in (-1, 1):
-        for j in range(5):
-            f = lambda t, c, j=j, s=s: (lambda u, q: (u * L, -0.8 + (yb(u) + 0.8) * q, s * lb(u) * (0.62 + 0.38 * q ** 0.6)))((2 * t - 1) * s, (j + c) / 5)
-            q = r.avec(ton=0.36 + 0.13 * bruit(nom, s, j)) if j < 4 else r.avec(teinte=('jade', 'laque', 'ocre')[int(3 * bruit(nom, 'c'))], ton=0.5)
-            q.nappe(f, 14, 1, 15, 0.6)
-            q.avec(ton=0.28).nappe(lambda t, c, f=f: V(f(1 - t, c)) - V((0, 0, 0.1 * s)), 14, 1, 15, 0.6)
-        r.avec(teinte='ivoire', ton=0.8).place(L * 0.84, 1.75, s * lb(0.84) * 0.96, rx=90 * s, rz=0).tour([(0.34, 0), (0.3, 0.14), (0, 0.15)], 9)
-        r.avec(teinte='charbon', ton=0.1).place(L * 0.84, 1.75, s * (lb(0.84) * 0.96 + 0.14), rx=90 * s).tour([(0.17, 0), (0.12, 0.09), (0, 0.1)], 7)
-    r.nappe(lambda s, t: ((2 * s - 1) * L * 0.98, max(0.9, yb(2 * s - 1) - 0.55), (0.5 - t) * 2 * lb(2 * s - 1) * 0.94), 14, 1, 15, 4)
-    r.boite(-L - 0.02, -L + 0.12, -0.4, yb(-1), -lb(-1), lb(-1), 'frgdh'); r.boite(L - 0.12, L + 0.02, 0.6, yb(1), -lb(1), lb(1), 'frgdh')
-    c = r.avec(teinte='peinture', ton=0.5)                   # le rouf et son toit de nattes
-    c.boite(-L * 0.78, -L * 0.36, 1.2, 3.5, -1.3, 1.3, 'frgd', long='y')
+        for j in range(m):
+            f = lambda t, c, j=j, s=s: (lambda u, q: (u * L, bas + (yb(u) - bas) * q, s * max(0.05, lb(u)) * (0.78 + 0.22 * q)))((2 * t - 1) * s, (j + c) / m)
+            r.avec(teinte=tons[j], ton=0.42 + 0.14 * bruit(r.o.nom, s, j)).nappe(f, n, 1, 2 * L, 1.0)
+            r.avec(teinte='rouille', ton=0.25).nappe(lambda t, c, f=f, s=s: V(f(1 - t, c)) - V((0, 0, 0.08 * s)), n, 1, 2 * L, 1.0)
+    r.boite(-L - 0.05, -L + 0.1, bas, yb(-1), -lb(-1), lb(-1), 'gdfrh')
+
+
+def vedette(d):
+    """Une vedette grise de la marine, 17 m, touchée à l'arrière : la poupe est sous l'eau, la proue dressée. La proue en +x."""
+    o = Objet('vedette', d)
+    r = Rep(o, mat='tole', teinte='acier', usure=0.65, mousse=0.3, ton=0.45).place(0, 0.2, 0, rz=13, rx=-9)
+    L, B = 8.5, 1.9
+    lb = lambda u: B * (1 - max(0, u - 0.1) ** 2.2 * 1.2) * (1 - 0.15 * max(0, -u))
+    yb = lambda u: 1.3 + 0.9 * max(0, u) ** 2
+    coque_fer(r, L, B, lb, yb, -1.4, ('rouille', 'rouille', 'acier', 'acier'))
+    r.avec(ton=0.35).nappe(lambda s, t: ((2 * s - 1) * L * 0.98, yb(2 * s - 1) - 0.15, (0.5 - t) * 2 * max(0.05, lb(2 * s - 1))), 14, 1, 17, 3.6)
+    c = r.avec(ton=0.52)
+    c.boite(-2.6, 1.6, 1.1, 3.3, -1.15, 1.15, 'frgdh', pas=1.5)
+    c.avec(teinte='charbon').boite(-2.8, 1.8, 3.3, 3.42, -1.3, 1.3, 'frgdhb')
     for s in (-1, 1):
         for k in range(3):
-            u = -L * 0.72 + 1.05 * k
-            c.avec(teinte='charbon', ton=0.1).boite(u, u + 0.55, 2.3, 3.0, s * 1.3 - 0.07 * (s < 0), s * 1.3 + 0.07 * (s > 0), 'frgdhb')
-    n = r.avec(mat='vannerie', teinte='bambou', ton=0.5)
-    n.nappe(lambda s, t: (-L * 0.82 + L * 0.5 * s, 3.45 + 0.6 * math.sin(PI * t), 1.55 * math.cos(PI * t)), 3, 7, 3.6, 3.6)
-    n.avec(ton=0.25).nappe(lambda s, t: (-L * 0.32 - L * 0.5 * s, 3.36 + 0.6 * math.sin(PI * t), 1.55 * math.cos(PI * t)), 3, 7, 3.6, 3.6)
-    for m, (x, h, l) in enumerate(((0.6, 10.5, 5.4), (4.9, 7.4, 3.6), (-6.4, 6.4, 2.6))[:2 + (bruit(nom, 'm') > 0.4)]):
-        pied, cap = 1.0 if m < 2 else 2.6, 0.5 * (bruit(nom, 'v', m) - 0.3)
-        r.avec(teinte='noyer').tube([(x, pied, 0), (x, h, 0)], [0.17, 0.08], 6)
-        baisse = 1 if bruit(nom, 'b', m) > 0.25 else 0.45    # une voile à demi amenée
-        bas, haut = pied + 1.5, pied + 1.5 + (h - pied - 1.7) * baisse
-        def pt(k, s, x=x, l=l, bas=bas, haut=haut, cap=cap):
-            q = (s - 0.24) * l * (1 - 0.32 * (k / 6) ** 2)
-            return V((x - q * math.cos(cap), bas + (haut - bas) * k / 6 + 0.12 * q * (k / 6), 0.2 + q * math.sin(cap) + 0.25 * math.sin(PI * max(0, min(1, s)))))
-        for k in range(7):
-            perche(r.avec(mat='ecorce', teinte='bambou'), pt(k, -0.03), pt(k, 1.03), 0.045, 4)
-        for k in range(6):
-            for j in range(3):
-                if bruit(nom, m, k, j) < 0.1:
-                    continue
-                t = r.avec(mat='toile', teinte='laque' if bruit(nom, m, k, j, 'r') > 0.2 else 'ocre', usure=0.45, ton=0.5 + 0.2 * bruit(nom, m, k, j, 't'))
-                f = lambda s, c, k=k, j=j: pt(k, (j + s) / 3) * (1 - c) + pt(k + 1, (j + s) / 3) * c
-                t.nappe(f, 1, 1, l / 3, 1.2); t.nappe(lambda s, c, f=f: f(1 - s, c) + V((0, 0, 0.07)), 1, 1, l / 3, 1.2)
-    r.avec(mat='toile', teinte='chair', ton=0.7).nappe(lambda s, t: (0.6 - 0.9 * s, 10.5 - 0.4 * t, 0.05 + 0.12 * math.sin(5 * s)), 3, 1, 0.9, 0.4)
+            c.avec(teinte='charbon', ton=0.1).boite(-2.2 + 1.25 * k, -1.4 + 1.25 * k, 2.3, 2.95, s * 1.15 - 0.06 * (s < 0), s * 1.15 + 0.06 * (s > 0), 'frgdhb')
+    for k in range(3):
+        c.avec(teinte='charbon', ton=0.1).boite(1.6, 1.66, 2.3, 2.95, -0.95 + 0.68 * k, -0.42 + 0.68 * k, 'dfrhb')
+    m = r.avec(mat='rouille', teinte='brut')
+    m.tube([(-1.2, 3.4, 0), (-1.9, 8.2, 0.5)], [0.12, 0.05], 6)
+    m.tube([(-1.6, 6.4, -0.8), (-1.65, 6.5, 1.5)], 0.045, 4)
+    for a in ((7.6, 2.2, 0), (-7.6, 1.3, 0)):
+        m.tube([(-1.85, 7.9, 0.45), a], 0.025, 3)
+    g = r.avec(teinte='charbon', ton=0.3).place(4.6, 1.35, 0)      # la pièce d'avant, le tube en l'air
+    g.tour([(0.75, 0), (0.7, 0.5), (0.45, 0.9), (0, 0.95)], 10)
+    g.tube([(0.2, 0.7, 0), (2.5, 1.5, 0.3)], [0.1, 0.07], 7)
+    for s in (-1, 1):
+        for k in range(9):
+            u = -0.1 + 1.0 * k / 8
+            m.barre((u * L, yb(u), s * max(0.05, lb(u)) * 0.96), (u * L, yb(u) + 0.75, s * max(0.05, lb(u)) * 0.96), 0.04)
+        m.tube([(u * L, yb(u) + 0.75, s * max(0.05, lb(u)) * 0.96) for u in (-0.1 + 1.0 * k / 8 for k in range(9))], 0.025, 3)
+    return o
+
+
+def chaland(d):
+    """Un chaland de fer de 22 m, coupé par une bombe, assis sur la vase : ses deux moitiés penchent l'une vers l'autre, sa grue pend."""
+    o = Objet('chaland', d)
+    for s0, x0, rz in ((1, 5.8, 7), (-1, -5.8, -9)):
+        r = Rep(o, mat='tole', teinte='rouille', usure=0.7, mousse=0.35, ton=0.42).place(x0, -0.25, 0.5 * s0, rz=rz, rx=4 * s0)
+        r.boite(-5, 5, -1.6, 1.5, -3.1, 3.1, 'frgd', pas=1.6)
+        r.avec(ton=0.28).boite(-5, 5, 0.55, 0.6, -3.0, 3.0, 'h', pas=2.5)
+        for z in (-3.0, 3.0):
+            r.avec(teinte='charbon').boite(-5.05, 5.05, 1.42, 1.62, z - 0.16, z + 0.16, 'frgdhb')
+            r.avec(ton=0.25).boite(-5, 5, 0.6, 1.45, z - 0.1 * (z > 0), z + 0.1 * (z < 0), 'fr')
+        for k in range(5):                                   # la tôle déchirée, du côté de la cassure
+            z = -2.6 + 1.3 * k
+            q = r.avec(ton=0.3 + 0.2 * bruit('ct', s0, k))
+            a, h = -5 * s0, 0.9 + 1.3 * bruit('ch', s0, k)
+            pts = [(a, 0.6, z - 0.6), (a, 0.6, z + 0.6), (a - s0 * 0.7, 0.6 + h, z + 0.3 * bruit('cz', s0, k))]
+            q.poly(pts); q.poly([(x + 0.03 * s0, y, w) for x, y, w in pts[::-1]])
+        if s0 > 0:
+            m = r.avec(mat='rouille', teinte='brut')
+            r.avec(teinte='laque', ton=0.45).boite(0.6, 3.2, 0.6, 2.9, -1.2, 1.2, 'frgdh', pas=1.3)
+            for z in (-0.5, 0.5):
+                m.tube([(0.7, 2.6, z), (-5.6, 8.6, z * 0.4)], [0.13, 0.08], 6)
+            for k in range(7):
+                t = k / 7
+                m.barre((0.7 - 6.3 * t, 2.6 + 6 * t, -0.5 + 0.3 * t), (0.7 - 6.3 * (t + 0.14), 2.6 + 6 * (t + 0.14), 0.5 - 0.3 * t), 0.06)
+            m.tube([(-5.6, 8.6, 0), (-5.75, 2.4, 0.2)], 0.03, 3)
+            m.tube([(-5.6, 8.6, 0), (1.9, 4.4, 0), (2.4, 2.9, 0)], 0.035, 3)
+        else:
+            for k in range(6):
+                r.avec(teinte=('rouille', 'laque', 'acier')[k % 3], ton=0.45).place(-3.6 + 1.1 * (k % 3), 0.6, -1.4 + 1.6 * (k // 3), rz=0 if k % 4 else 80).tour([(0.42, 0), (0.42, 1.15), (0, 1.15)], 9)
     return o
 
 
@@ -534,7 +563,7 @@ def flanc(nom, k, d):
 OBJETS = {**{'au-bord-%d' % k: (lambda d, k=k: au_bord('au-bord-%d' % k, k, d)) for k in range(6)}, **{'flanc-%d' % k: (lambda d, k=k: flanc('flanc-%d' % k, k, d)) for k in range(3)},
           **{'immeuble-%d' % k: (lambda d, k=k: immeuble('immeuble-%d' % k, (9, 11, 8, 12, 10, 9)[k], (9, 10, 8, 9, 11, 8)[k], (3, 4, 5, 3, 6, 4)[k], d)) for k in range(6)},
           **{'pilotis-%d' % k: (lambda d, k=k: pilotis('pilotis-%d' % k, d)) for k in range(6)}, **{'carrelet-%d' % k: (lambda d, k=k: carrelet('carrelet-%d' % k, d)) for k in range(2)},
-          **{'jonque-%d' % k: (lambda d, k=k: jonque('jonque-%d' % k, d)) for k in range(3)}, **{'filets-loin-%d' % k: (lambda d, k=k: filets('filets-loin-%d' % k, d)) for k in range(2)},
+          'vedette': vedette, 'chaland': chaland, **{'filets-loin-%d' % k: (lambda d, k=k: filets('filets-loin-%d' % k, d)) for k in range(2)},
           **{'jacinthes-%d' % k: (lambda d, k=k: jacinthes('jacinthes-%d' % k, d)) for k in range(2)}, **{'roseaux-%d' % k: (lambda d, k=k: roseaux('roseaux-%d' % k, d)) for k in range(2)},
           **{'arbre-rive-%d' % k: (lambda d, k=k: arbre_loin('arbre-rive-%d' % k, d)) for k in range(3)},
           'pont-fer': lambda d: pont_fer('pont-fer', False, d), 'pont-fer-casse': lambda d: pont_fer('pont-fer-casse', True, d),
@@ -546,7 +575,7 @@ FICHES = [
     fiche('La ville au-dessus du quai', [*_n('immeuble'), 'cheminee'], 'le village flottant', 'avant', 'vu', "Les immeubles à balcons du bord de la rivière et la cheminée d'une filature : le linge y est encore, personne ne le rentre."),
     fiche('Maisons sur pilotis', _n('pilotis'), 'le village flottant', 'avant, pendant', 'vu', "Ceux qui n'avaient pas de bateau ont bâti sur la vase, avec ce que la rivière apportait."),
     fiche('Grands filets levants', [*_n('carrelet'), *_n('filets-loin'), 'bouees'], 'le village flottant', 'avant', 'vu', "On descend le filet, on attend, on le lève à deux : il nourrissait une famille. Il est resté levé."),
-    fiche('Jonques au mouillage', [*_n('jonque-')], 'le village flottant', 'avant, pendant', 'vu', "Les voiles lattées, cousues de pièces. Leurs équipages sont descendus à terre le premier jour."),
+    fiche('Épaves de fer', ['vedette', 'chaland'], 'le village flottant', 'pendant', 'supposé', "Une vedette de la marine coulée par l'arrière, un chaland coupé en deux. Tout ce qui était en bois a brûlé ; le fer est resté."),
     fiche('Le caboteur échoué', ['cargo'], 'le village flottant', 'pendant', 'supposé', "Il fuyait vers la mer, trop chargé. Il s'est couché sur le banc de vase."),
     fiche('Le pont de fer', ['pont-fer', 'pont-fer-casse'], 'le village flottant', 'avant, pendant', 'décrit', "Le pont de la ville sur la rivière ; l'armée en a fait sauter une travée pour couper la route."),
     fiche("L'îlot de la pagode", ['ilot', 'pagode', *_n('arbre-rive')], 'le village flottant', 'avant', 'vu', "Une tour de brique qui guidait les bateaux. Des buissons poussent sur ses toits."),

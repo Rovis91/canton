@@ -74,12 +74,12 @@ async function chezUnInvite(options: Options, retard = 6) {
 const tourelles = ({ etat }: { etat: Etat }) => etat.emplacements.filter((e) => e.sorte === 'tourelle' && e.solidite > 0)
 
 test('B sort un kit, puis le suivant, puis range ; la molette tourne la pièce, et le cran se garde d’un kit à l’autre', async () => {
-  const { lire, enMain, faire } = await seul({ kits: 1, kitsMur: 1 })
+  const { lire, enMain, faire } = await seul({ kits: 1, kitsTourelle: 1 })
   faire(B)
   expect(lire().apercu).toMatchObject({ sorte: 'barricade', volume: { lacet: 0 } })
   faire({ molette: 1 })
   faire(B)
-  expect(lire().apercu).toMatchObject({ sorte: 'mur', volume: { lacet: Math.PI / 12 } })
+  expect(lire().apercu).toMatchObject({ sorte: 'tourelle', volume: { lacet: Math.PI / 12 } })
   faire(B)
   expect([enMain.tenue, lire().apercu]).toEqual([false, null])
 })
@@ -92,13 +92,10 @@ test('un clic droit ou la commande range la pièce sans la poser, et le dit ; sa
   expect(enMain.demander({ ...RIEN, ranger: true, clic: true }, lire())).toEqual({ apercu: null, poser: false, rangee: false })
 })
 
-test('sans aucun kit, la barricade reste en main pour dire ce qui manque, jusqu’au clic', async () => {
+test('sans aucun kit, rien ne vient en main : l’écran montre le menu des pièces', async () => {
   for (const { lire, enMain, faire } of [await seul({}), await chezUnInvite({})]) {
     faire(B, 60)
-    expect(enMain.tenue).toBe(true)
-    expect(lire().apercu?.refus).toBe('sansKit')
-    faire(CLIC)
-    expect(enMain.tenue).toBe(false)
+    expect([enMain.tenue, lire().apercu]).toEqual([false, null])
   }
 })
 

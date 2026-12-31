@@ -62,7 +62,7 @@ const { decor, difficultes } = DECORS.xiguan
 // Deux parties : dans l'une le robot finit une vague puis se laisse tuer, dans l'autre il en finit deux.
 test.for([
   ['le joueur meurt à la deuxième vague', 3, { morts: 1, primes: 1 }],
-  ['le joueur finit deux vagues', 7, { morts: 0, primes: 2 }],
+  ['le joueur finit deux vagues', 5, { morts: 0, primes: 2 }],
 ] as const)('une vraie partie, %s : chaque événement a son bruit, et tout ce qui n’est pas du joueur a une place et un endroit', { tags: ['long'] }, async ([, graine, { morts, primes }]) => {
   const partie = await creerPartie({ decor, difficulte: difficultes.B, graine, ouvert: true })
   const robot = await creerRobotJoueur('campeur', difficultes.B, graine, decor)
@@ -513,19 +513,19 @@ test('l’achat refusé et la livraison prise ; sous la grue, on ne fouille le p
   expect(joues('livraison-prise').map((n) => +n.dans!.toFixed(2))).toEqual([0, 3.5, 2.5])
 })
 
-test('un mur a ses bruits, une barricade et un cassable gardent les leurs ; démontée, une pièce s’entend où elle était', () => {
+test('une tourelle a ses bruits, une barricade et un cassable gardent les leurs ; démontée, une pièce s’entend où elle était', () => {
   const partie = partieDePoche()
   const piece = (nom: string, x: number, sorte?: string) => ({ nom, sorte, volume: { centre: [x, 1, 0], taille: [2, 2, 0.4] } })
-  const emplacements = [piece('pose-1', 3, 'mur'), piece('pose-2', 6, 'barricade'), piece('table', 9)] as unknown as Etat['emplacements']
+  const emplacements = [piece('pose-1', 3, 'tourelle'), piece('pose-2', 6, 'barricade'), piece('table', 9)] as unknown as Etat['emplacements']
   const sur = (type: string, emplacement: string) => ({ type, emplacement }) as unknown as Evenement
   const lieux = () => notes.splice(0).map((n) => `${n.nom} ${n.position?.x}`)
   notes.length = 0
   partie.pas({ emplacements, evenements: [sur('pose', 'pose-1'), sur('pose', 'pose-2')] })
-  expect(lieux()).toEqual(['mur-pose 3', 'barricade-coup 6'])
+  expect(lieux()).toEqual(['tourelle-reprise 3', 'barricade-coup 6'])
   partie.pas({ emplacements, evenements: ['pose-1', 'pose-2', 'table'].flatMap((nom) => [sur('frappe', nom), sur('chute', nom)]) })
-  expect(lieux()).toEqual(['mur-coup 3', 'mur-casse 3', 'barricade-coup 6', 'barricade-casse 6', 'barricade-coup 9', 'barricade-casse 9'])
+  expect(lieux()).toEqual(['tourelle-coup 3', 'tourelle-chute 3', 'barricade-coup 6', 'barricade-casse 6', 'barricade-coup 9', 'barricade-casse 9'])
   // La pièce a quitté l'état au pas de son événement, et sa chute n'est pas annoncée.
-  partie.pas({ emplacements: [], evenements: [{ type: 'demontage', emplacement: 'pose-1', sorte: 'mur', volume: emplacements[0]!.volume }] })
+  partie.pas({ emplacements: [], evenements: [{ type: 'demontage', emplacement: 'pose-1', sorte: 'tourelle', volume: emplacements[0]!.volume }] })
   expect(lieux()).toEqual(['demontage 3'])
 })
 

@@ -36,10 +36,10 @@ export function commandeChiffre(rang: number | null, listeAffichee: boolean) {
 /** Le rang de l'arme que donne un cran de molette : la suivante des armes portées vers le bas (cran 1), la précédente vers le haut (-1), en boucle. */
 export const rangDeMolette = (enMain: number, portees: number, cran: number) => (enMain + cran + portees) % portees
 
-/** Ce que B met en main : le kit suivant parmi ceux qu'on porte, puis rien. Sans aucun kit, la barricade, pour lire ce qui manque. */
+/** Ce que B met en main : le kit suivant parmi ceux qu'on porte, puis rien. Sans aucun kit, rien : le menu des pièces s'ouvre (main.ts). */
 export function kitSuivant(enMain: SorteDeKit | null, portes: Record<SorteDeKit, number>): SorteDeKit | null {
   const sortes = SORTES.filter((sorte) => portes[sorte] > 0)
-  return (sortes.length || enMain ? sortes : SORTES).slice(enMain ? sortes.indexOf(enMain) + 1 : 0)[0] ?? null
+  return sortes.slice(enMain ? sortes.indexOf(enMain) + 1 : 0)[0] ?? null
 }
 
 /** Un cran de molette, une pièce en main. */

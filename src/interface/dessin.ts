@@ -76,7 +76,7 @@ export const cartouche = (h: number, pleine: boolean) =>
 export const COCKTAIL = `<svg viewBox="0 0 26 70" height="56" fill="${CREME}"><path d="M13 1Q20 7 16 13Q21 12 19 18L10 20Q4 13 10 9Q10 5 13 1Z"/><path d="M9 23H17V34Q23 38 23 45V65Q23 69 19 69H7Q3 69 3 65V45Q3 38 9 34Z" opacity=".78"/></svg>`
 export const GRENADE = `<svg viewBox="0 0 26 70" height="56" fill="${CREME}"><path d="M4 3H22Q24 3 24 6V25Q24 28 21 28H5Q2 28 2 25V6Q2 3 4 3Z"/><path d="M9 30H17L18 64Q18 68 13 68Q8 68 8 64Z" opacity=".78"/></svg>`
 
-/** Les signes en jeu : une gourde de remède pour la vie, un gilet matelassé pour l'armure, une pièce à trou carré, un fagot de planches pour les kits de barricade, un panneau plein pour ceux de mur, une arme sur ses trois pieds pour ceux de tourelle ; deux bûches, un écrou et un tonnelet pour les matériaux. */
+/** Les signes en jeu : une gourde de remède pour la vie, un gilet matelassé pour l'armure, une pièce à trou carré, un fagot de planches pour les kits de barricade, une arme sur ses trois pieds pour ceux de tourelle ; deux bûches, un écrou et un tonnelet pour les matériaux. */
 const signe = (h: number, trace: string) => `<svg width="${h}" height="${h}" viewBox="0 0 64 64" fill="${CREME}" stroke="${ENCRE}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${trace}</svg>`
 export const GOURDE = signe(80, '<path d="M29 9Q28 4 33 2L36 5Q34 7 35 10Z"/><path d="M32 9C41 9 44 16 42 22C41 26 39 27 41 30C50 33 55 40 54 48C53 58 43 62 32 62C21 62 11 58 10 48C9 40 14 33 23 30C25 27 23 26 22 22C20 16 23 9 32 9Z"/><path d="M22 29Q32 34 42 29M22 25Q32 30 42 25M17 46Q18 38 24 36M16 50V52M46 38Q50 43 49 50M43 40Q46 45 45 52" fill="none"/>')
 export const GILET = signe(62, '<path d="M20 5L25 9Q32 15 39 9L44 5L57 13L53 29Q51 30 51 34L53 59H11L13 34Q13 30 11 29L7 13Z"/><path d="M32 13V59M12 38H52M12 48H52M16 27H48M22 16V59M42 16V59" fill="none"/><path d="M28 24H36M28 33H36M28 43H36M28 53H36" stroke-width="4"/>')
@@ -95,7 +95,6 @@ export const CORDE = signe(40, '<path d="M4 26H24V38H4ZM40 26H60V38H40Z"/><path 
 /** Une guirlande de pétards qui pend, la mèche allumée en bas. */
 export const PETARDS = signe(62, `<path d="M31 4v50" fill="none" stroke="${ENCRE}" stroke-width="4"/>${[10, 20, 30, 40].map((y) => `<path d="M29 ${y}l-15 7M33 ${y}l15 7" fill="none" stroke="${ENCRE}" stroke-width="11" stroke-linecap="round"/><path d="M29 ${y}l-15 7M33 ${y}l15 7" fill="none" stroke="${CREME}" stroke-width="6" stroke-linecap="round"/>`).join('')}`)
 export const BARBELES = signe(62, fil(ENCRE, 9) + fil(CREME, 4.5))
-export const MUR = signe(62, '<path d="M5 9L16 5L27 8L38 4L49 7L59 5V60H5Z"/><path d="M16 5V60M27 8V60M38 4V60M49 7V60" fill="none"/><path d="M2 18H62V26H2ZM2 42H62V50H2Z"/>')
 
 /** « Sceau du sonneur de gong », lu de haut en bas et de droite à gauche. */
 export const SCEAU = '<span class="sceau" aria-hidden="true" lang="zh-Hant"><i>之</i><i>敲</i><i>印</i><i>鑼</i></span>'

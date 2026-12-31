@@ -29,10 +29,10 @@ test('sous un plafond trop bas, le tas n’ouvre pas la barricade', () => {
   expect([ouvre(5), ouvre(4.5)]).toEqual([1, 0])
 })
 
-test('un mur plein tombé sous un plafond : à sa place non plus, le tas ne monte pas dans le plafond', () => {
-  // Le rayon vers le haut : arrêté net dans l'épaisseur du mur, sinon par le plafond à 3,2 m.
+test('une pièce pleine tombée sous un plafond : à sa place non plus, le tas ne monte pas dans le plafond', () => {
+  // Le rayon vers le haut : arrêté net dans l'épaisseur de la pièce, sinon par le plafond à 3,2 m.
   const dunes = creerDunes(couloir, (([, y, z]: Triplet, [, dy]: Triplet) => (dy !== 1 ? null : y < 3 && Math.abs(z - 10) < 0.2 ? 0 : 3.2 - y)) as never)
-  dunes.dresser(new Map([['mur', PORTE]]))
+  dunes.dresser(new Map([['pleine', PORTE]]))
   const tuer = (combien: number) => { for (let n = 0; n < combien; n++) dunes.verser((n % 5) * 0.5 - 1, 10.5, 0, DUNE.mort) }
   tuer(60)
   dunes.dresser(new Map())

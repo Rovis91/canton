@@ -1,7 +1,7 @@
 // Le son du jeu, branché selon le contrat des modules (`src/jeu/modules.ts`). Il lit la partie et ne la change jamais.
 import type { ImageDuJeu, Module } from '../jeu/modules.ts'
 import { CHUTE } from '../jeu/mort.ts'
-import { PAROLES, REPLIQUES } from '../jeu/paroles.ts'
+import { PAROLES, PAROLES_DITES, REPLIQUES, REPLIQUES_DITES } from '../jeu/paroles.ts'
 import { creerRadio } from '../jeu/radio.ts'
 import { boutDe, HAUT_PARLEURS } from '../objets/hautParleurs.ts'
 import { MUSIQUE } from '../objets/musiqueDuVillage.ts'
@@ -96,8 +96,8 @@ export async function brancher({ decor }: { decor: Decor }) {
     },
     evenement(evenement: Evenement) {
       if (suivi) attente.push(evenement)
-      if (evenement.type === 'parole') voix.dire(PAROLES[evenement.phrase][0], 'compagnon')
-      if (evenement.type === 'replique') voix.dire(REPLIQUES[evenement.phrase][0], evenement.phrase === 'pris' ? 'habitant' : 'sonneur')
+      if (evenement.type === 'parole') voix.dire(PAROLES[evenement.phrase][0], PAROLES_DITES[evenement.phrase], 'compagnon')
+      if (evenement.type === 'replique') voix.dire(REPLIQUES[evenement.phrase][0], REPLIQUES_DITES[evenement.phrase], evenement.phrase === 'pris' ? 'habitant' : 'sonneur')
     },
     image(image: ImageDuJeu) {
       try {

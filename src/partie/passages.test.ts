@@ -115,8 +115,8 @@ const couloir = (plafond: number): Decor => ({
 async function murer(type: 'goule' | 'echafaudeur', plafond: number) {
   const vagues = [{ goules: 1, echafaudeurs: +(type === 'echafaudeur'), brutes: 0, cadence: 1 }]
   arriverPar({ x: 0, z: -12, pieds: 0 })
-  const partie = await creerPartie({ decor: couloir(plafond), difficulte: { ...B, vagues }, kitsMur: 1 })
-  partie.avancer({ ...COMMANDES_NEUTRES, apercu: { lacet: 0, ou: { x: 0, z: 5.3 }, sorte: 'mur' }, poser: true })
+  const partie = await creerPartie({ decor: couloir(plafond), difficulte: { ...B, vagues }, kits: 1 })
+  partie.avancer({ ...COMMANDES_NEUTRES, apercu: { lacet: 0, ou: { x: 0, z: 5.3 } }, poser: true })
   expect(partie.etat.emplacements).toHaveLength(1)
   // Le plan de marche tient compte des pièces à partir de la vague.
   for (let n = 0; n < 1200 && !partie.etat.ennemis.length; n++) partie.avancer({ ...COMMANDES_NEUTRES, ecourter: true })
@@ -126,7 +126,7 @@ async function murer(type: 'goule' | 'echafaudeur', plafond: number) {
   partie.liberer()
   return { ...suite, vise }
 }
-test('un mur posé en travers : l’échafaudeur passe par-dessus et vient au joueur, la goule le frappe ; bouché jusqu’en haut, il arrête les deux', async () => {
+test('une barricade posée en travers : l’échafaudeur passe par-dessus et vient au joueur, la goule la frappe ; bouchée jusqu’en haut, elle arrête les deux', async () => {
   expect(PIECE[1]).toBe(3)
   expect(await murer('echafaudeur', 4.5)).toMatchObject({ passages: ['grimpe'], vise: null })
   expect(await murer('goule', 4.5)).toMatchObject({ passages: [], vise: 'pose-1' })

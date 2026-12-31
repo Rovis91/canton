@@ -21,6 +21,8 @@ export interface Continu {
   calme: number
   finie(): boolean
   entrer(ennemi: ReturnType<typeof composerVague>['ennemis'][number]): boolean
+  /** Là où est le joueur, ils viennent plus serrés : la part du délai qui reste. */
+  presse?(): number
   /** Il décide de toutes les places : chaque assaut du temple a ses côtés (sanctuaire.ts). */
   seul?: true
 }
@@ -91,7 +93,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
         if (!continu.entrer(suivant)) return
         attente.splice(tour, 1)
         const pose = (total - attente.length) % PAQUET.nombre === 0
-        delai = enPas(attente.length <= total / 3 ? cadence * 0.4 : pose ? cadence * 1.25 * PAQUET.nombre : PAQUET.ecart)
+        delai = enPas((continu.presse?.() ?? 1) * (attente.length <= total / 3 ? cadence * 0.4 : pose ? cadence * 1.25 * PAQUET.nombre : PAQUET.ecart))
         return
       }
       const place = ennemis.placeLibre(suivant.type, regard, neuves?.places)

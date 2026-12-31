@@ -56,7 +56,7 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       return null
     }
     const piece = dans({ x, z, sol })
-    // Depuis le dessus de la pièce : dans l'épaisseur d'un mur posé, le rayon prendrait le mur pour un plafond.
+    // Depuis le dessus de la pièce : dans l'épaisseur d'une pièce pleine (une porte), le rayon la prendrait pour un plafond.
     const de = piece ? pieces.get(piece)!.taille[1] + 0.05 : 0.3
     const plafond = lancerRayon([x, sol + de, z], [0, 1, 0], 12)
     const c: Case = { x, z, sol, haut: 0, place: plafond === null ? Infinity : Math.max(0, plafond + de - HAUTEUR_JOUEUR), piece }

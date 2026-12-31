@@ -3,7 +3,7 @@
 // Prix, effets des atouts, chance et part des munitions lâchées se lisent dans le code ; le mètre du ramassage, le 1,5 m du
 // « même niveau » et la demi-seconde de la touche qui écourte l'intermède sont fixés par la spec.
 import { expect, test } from 'vitest'
-import { ARTICLES, ATOUTS, MUNITIONS, type Article } from './achats.ts'
+import { ARTICLES, ATOUTS, type Article } from './achats.ts'
 import { ARENE, ETAGE, POINTS_D_ACHAT } from './arene.ts'
 import { ARMES, PART_BOITE, PISTOLET, estPistolet, type NomArme } from './arme.ts'
 import { STAND_DE_TIR, type Decor, type Pave } from './decor.ts'
@@ -39,18 +39,19 @@ function acheter(partie: Partie, article: Article) {
 const etats = (partie: Partie) => Object.fromEntries(partie.etat.liste!.articles.map((a) => [a.nom, a.etat]))
 /** Ce qu'un achat peut changer. */
 const avoirs = ({ etat }: Partie) => structuredClone({ argent: etat.argent, vie: etat.vie, vieMax: etat.vieMax, armure: etat.armure, atouts: etat.atouts, rabais: etat.rabais, arme: etat.arme })
-const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: ARMES[nom].reserve })
+/** Neuve ; le pistolet de ce décor, où il ne se trouve pas, a des munitions sans fin. */
+const neuve = (nom: NomArme) => ({ nom, balles: ARMES[nom].chargeur, reserve: nom === 'pistolet' ? Infinity : ARMES[nom].reserve })
 
 // --- La liste ---
 
-test('les articles : à l’armurerie toutes les armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, les cinq kits, les grenades et les cocktails', () => {
+test('les articles : à l’armurerie toutes les armes payantes et les munitions, à l’infirmerie soins, armure et les trois atouts, cinq touches au plus ; au panier tout cela, les quatre kits, les grenades et les cocktails', () => {
   expect(new Set(ARTICLES.armurerie)).toEqual(new Set([...Object.keys(ARMES).filter((nom) => !estPistolet(nom) && nom in B.prix), 'munitions']))
   expect(new Set(ARTICLES.infirmerie)).toEqual(new Set(['soins', 'armure', ...Object.keys(ATOUTS)]))
   expect(Object.keys(ATOUTS)).toHaveLength(3)
   for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
-  expect(ARTICLES.panier).toHaveLength(16)
+  expect(ARTICLES.panier).toHaveLength(15)
   expect(ARTICLES.atelier.length).toBeLessThanOrEqual(9)
-  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, 'grenades', 'cocktails', ...ARTICLES.infirmerie, 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'])
+  expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, 'grenades', 'cocktails', ...ARTICLES.infirmerie, 'kit', 'kitTourelle', 'kitMine', 'kitBarbele'])
 })
 
 test.for(Object.entries(DIFFICULTES))('préréglage %s : avant le premier pas, dans le carré, la liste donne chaque article dans l’ordre de sa touche, avec son prix et son état', async ([, difficulte]) => {
@@ -247,7 +248,7 @@ test('C24 : armure et soins remplissent, pour leur prix ; pleins, l’achat est 
   partie.liberer()
 })
 
-test.for(Object.keys(ARMES).filter((nom) => !estPistolet(nom)) as NomArme[])('C24, %s : un lot de munitions rend sa part de la réserve, pas du chargeur, pour son prix ; pleine, ou sans arme payante, l’achat est refusé', async (nom) => {
+test.for(Object.keys(ARMES).filter((nom) => !estPistolet(nom)) as NomArme[])('C24, %s : les munitions refont toute la réserve, pas le chargeur, pour son prix ; pleine, ou sans arme payante, l’achat est refusé', async (nom) => {
   const a = ARMES[nom]
   const sans = await au('armurerie')
   expect(acheter(sans, 'munitions')).toEqual([{ type: 'refus', article: 'munitions', raison: 'plein' }])
@@ -267,7 +268,7 @@ test.for(Object.keys(ARMES).filter((nom) => !estPistolet(nom)) as NomArme[])('C2
   expect(seconde().reserve).toBe(0)
   expect(etats(partie).munitions).toBe('disponible')
   expect(acheter(partie, 'munitions')).toEqual([{ type: 'achat', article: 'munitions', point: 'armurerie', prix: B.prix.munitions }])
-  expect(partie.etat.arme.portees).toEqual([neuve('pistolet'), { nom, balles, reserve: Math.ceil(MUNITIONS.part * a.reserve) }])
+  expect(partie.etat.arme.portees).toEqual([neuve('pistolet'), { nom, balles, reserve: a.reserve }])
   expect(partie.etat.argent).toBe(RICHE - B.prix.munitions)
   partie.liberer()
 })
@@ -278,7 +279,7 @@ function vider(partie: Partie, rang: number, encore: () => boolean) {
   expect(encore()).toBe(false)
 }
 
-test('C25 bis : un lot de munitions sert la réserve de chaque arme payante portée, sans dépasser son plein, pas son chargeur, pour un prix unique ; elles sont « plein » quand toutes les réserves le sont', async () => {
+test('C25 bis : les munitions refont la réserve de chaque arme payante portée, pas son chargeur, pour un prix unique ; elles sont « plein » quand toutes les réserves le sont', async () => {
   const partie = await au('armurerie')
   acheter(partie, 'chasse')
   acheter(partie, 'assaut')

@@ -6,7 +6,7 @@ import { DECORS } from './decors.ts'
 import { DIFFICULTES, type Difficulte } from './difficulte.ts'
 import { TYPES, type TypeEnnemi } from './ennemis.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
-import { enPas } from './pas.ts'
+import { PAS, enPas } from './pas.ts'
 import { TAILLES } from './pose.ts'
 import { AXE, TANGAGE_MAX } from './tourelle.ts'
 
@@ -27,7 +27,7 @@ function jouer(partie: Partie, pas: number, commandes: Partial<Commandes> = {}) 
   }
   return suite
 }
-const poser = (partie: Partie, x: number, z: number, sorte: 'tourelle' | 'mur' | 'barricade' = 'tourelle', lacet = 0) => {
+const poser = (partie: Partie, x: number, z: number, sorte: 'tourelle' | 'barricade' = 'tourelle', lacet = 0) => {
   const avant = partie.etat.emplacements.length
   const suite = jouer(partie, 1, { apercu: { lacet, sorte, ou: { x, z } }, poser: true })
   expect(partie.etat.emplacements, `${sorte} en ${x} ; ${z}`).toHaveLength(avant + 1)
@@ -90,15 +90,28 @@ test('S11 : le plus proche d’elle, pas du joueur ; hors de portée, elle le co
   deux.liberer()
 })
 
-test.for([['mur', 0], ['barricade', 1]] as const)('S11 : un %s posé devant elle, et elle tire ou non (%i)', async ([sorte, tire]) => {
-  const partie = await creer({ difficulte: { ...COSTAUDS, ennemis: { ...COSTAUDS.ennemis, brute: { ...COSTAUDS.ennemis.brute } } }, kits: 1, kitsMur: 1, depart: { x: 0, z: 2.5 }, ennemis: [{ type: 'brute', x: 0, z: -12 }] })
+test('sa cadence varie d’un tir à l’autre, et garde la même moyenne', async () => {
+  const partie = await creer({ difficulte: COSTAUDS, depart: { x: 0, z: 2.5 }, ennemis: [{ type: 'brute', x: 0, z: -12 }] })
   jouer(partie, 1)
   poser(partie, 0, 0)
-  poser(partie, 0, -1.2, sorte)
+  const pas: number[] = []
+  for (let n = 0; n < enPas(12); n++) if (tirs(jouer(partie, 1))) pas.push(partie.etat.pas)
+  const ecarts = pas.slice(1).map((p, i) => p - pas[i]!)
+  expect(new Set(ecarts).size).toBeGreaterThan(3)
+  expect((ecarts.reduce((a, b) => a + b, 0) / ecarts.length) * PAS).toBeGreaterThan(0.8 * B.tourelle.delai)
+  expect((ecarts.reduce((a, b) => a + b, 0) / ecarts.length) * PAS).toBeLessThan(1.25 * B.tourelle.delai)
+  partie.liberer()
+})
+
+test('S11 : une barricade posée devant elle, et elle tire au travers', async () => {
+  const partie = await creer({ difficulte: { ...COSTAUDS, ennemis: { ...COSTAUDS.ennemis, brute: { ...COSTAUDS.ennemis.brute } } }, kits: 1, depart: { x: 0, z: 2.5 }, ennemis: [{ type: 'brute', x: 0, z: -12 }] })
+  jouer(partie, 1)
+  poser(partie, 0, 0)
+  poser(partie, 0, -1.2, 'barricade')
   const suite = jouer(partie, enPas(1.5))
-  expect(tirs(suite) > 0).toBe(!!tire)
+  expect(tirs(suite)).toBeGreaterThan(0)
   // Ses balles n'abîment pas la barricade qu'elles traversent.
-  expect(partie.etat.emplacements[1]!.solidite).toBe(B[sorte].solidite)
+  expect(partie.etat.emplacements[1]!.solidite).toBe(B.barricade.solidite)
   partie.liberer()
 })
 
@@ -413,8 +426,8 @@ test('S14 : une tourelle derrière le joueur ne détourne pas la goule ; la brut
   }
 })
 
-test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : elle coûte plus cher qu’un mur, et, tournée vers elle, tue une goule seule avant d’en être atteinte', ([, { tourelle: t, mur, ennemis }]) => {
-  expect(t.prix).toBeGreaterThan(mur.prix)
+test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : elle coûte plus cher qu’une barricade, et, tournée vers elle, tue une goule seule avant d’en être atteinte', ([, { tourelle: t, barricade, ennemis }]) => {
+  expect(t.prix).toBeGreaterThan(barricade.prix)
   // Le premier coup part dès qu’elle la voit.
   const temps = (Math.ceil(ennemis.goule.vie / t.degats) - 1) * t.delai
   expect(temps * ((ennemis as Difficulte['ennemis']).goule.vitesse ?? TYPES.goule.vitesse)).toBeLessThan(t.portee - TYPES.goule.rayon - TYPES.goule.portee)

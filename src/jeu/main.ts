@@ -2,13 +2,14 @@
 import { creerMenu } from '../son/menu.ts'
 import { creerMusique } from '../son/musique.ts'
 import { OUVERTURE_EN_CHINOIS, traduire } from './paroles.ts'
-import { Timer } from 'three'
+import { DefaultLoadingManager, Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, PASSAGES, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
 import { BOURSE, type Apport } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES } from '../partie/achats.ts'
+import { ARMES } from '../partie/arme.ts'
 import { DECORS } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
@@ -112,6 +113,8 @@ async function creerLaPartie() {
   return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero !== 1 && { equipement: equipementDArrivee(stockage, niveau.numero) }) })
 }
 
+/** Un niveau en charge au moins autant : la barre ne se croit pas pleine après les premiers. */
+const FICHIERS_AU_MOINS = 20
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
 let charge = false
 /** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
@@ -235,6 +238,8 @@ if (!robot && !nomRobot && !parametres.has(ENTRER)) {
 }
 ihm.menu(robot || nomRobot ? null : 'chargement')
 ihm.pret(false)
+// Chaque fichier du décor compte dans la barre ; le reste, jusqu'à « Commencer », ce sont les pièces qui se préparent.
+DefaultLoadingManager.onProgress = (_, faits, total) => ihm.avancer((0.85 * faits) / Math.max(total, FICHIERS_AU_MOINS))
 // Rechargée, la page revient à l'accueil.
 if (parametres.has(ENTRER)) {
   parametres.delete(ENTRER)
@@ -302,6 +307,8 @@ const souris = { tir: false, viser: false }
 let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
+/** B sans rien à poser : le menu des pièces, jusqu'à B encore, un clic ou ce pas (porteur, 2026-12-31). */
+let menuDesPieces = 0
 const pieceEnMain = creerPieceEnMain(inviteIci)
 const VUE_DU_DEPART: Vue = niveau.vueDuDepart
 let vue: Vue = VUE_DU_DEPART
@@ -313,15 +320,16 @@ let reste = 0
 /** La dernière annonce (vague qui commence, prime reçue, achat fait ou refusé), montrée jusqu'à ce pas de la partie. */
 let annonce: Annonce = { texte: '', fin: 0 }
 
+const OU_LES_PRENDRE = `${decor.lagune ? 'achète-le au bateau' : decor.sanctuaire ? 'achète-le à la marchande' : 'commande-le au panier'}, ou fabrique-le à l’atelier`
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  sansKit: 'Il te faut un kit : commande-le au panier, ou fabrique-le à l’atelier',
+  sansKit: `Il te faut un kit : ${OU_LES_PRENDRE}`,
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
   atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
-  poids: 'Ce ponton en porte déjà trop : il coulerait',
+  poids: 'Ce ponton ne peut pas porter plus d’objets : il coulerait',
   tourelles: `${decor.tourelles} tourelles au plus ici : change-les de place avec X`,
   escale: 'Laisse la place du bateau',
   porte: 'Laisse la porte libre',
@@ -397,6 +405,7 @@ function remettre() {
   pieceEnMain.ranger()
   images = []
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis, equipiers: partie.etat.equipiers }
+  menuDesPieces = 0
   vue = VUE_DU_DEPART
   mort = null
   affichage.nettoyer()
@@ -655,10 +664,11 @@ const marques = creerMarques(element('marques'))
 const montrerLesReperes = creerReperes(element('reperes'))
 const DANS_LA_CAISSE = { munitions: 'les munitions', grenades: 'la grenade', soins: 'les soins', mine: 'la mine' }
 /** Devant une caisse scellée : la touche pour l'ouvrir, puis pour prendre, ou ce qui y reste faute de place. */
-function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades, lagune }: typeof partie.etat) {
+function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades, lagune, arme }: typeof partie.etat) {
   const caisse = caisses.find((c) => c.nom === caisseDevant)
   if (!caisse || (caisse.ouverte && !caisse.reste)) return ''
   if (caisse.ouverte && caisse.contenu === 'soins' && vie >= vieMax) return lagune?.compagnon.etape === 'suit' && lagune.compagnon.vie < 1 ? 'E : soigner ton compagnon' : 'Des soins y restent : ta vie est pleine'
+  if (caisse.ouverte && caisse.contenu === 'munitions' && arme.portees.length && arme.portees.every(({ nom, reserve }) => reserve >= ARMES[nom].reserve)) return 'Des munitions y restent : tes réserves sont pleines'
   if (caisse.ouverte && caisse.contenu === 'grenades' && reserveDeGrenades >= GRENADES.auPlus) return 'Une grenade y reste : tu n’as plus de place'
   if (caisse.ouverte) return `E : prendre ${DANS_LA_CAISSE[caisse.contenu]}`
   return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
@@ -724,7 +734,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat))
-  ihm.image(etat, { message: pas < annonce.fin ? annonce.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
+  ihm.image(etat, { message: pas < annonce.fin ? annonce.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase, pieces: apercu && !apercu.deplace ? '' : pas < menuDesPieces ? `Rien à poser : ${OU_LES_PRENDRE}` : null }, joue)
 }
 
 /** De 0, debout, à 1, à terre : la vue y va en une demi-seconde. */
@@ -759,9 +769,12 @@ function jouerUnPas(cache: boolean) {
   choisirQuiRegarder()
   const lancer = frappees.has('KeyG')
   const cocktail = frappees.has('KeyH')
+  const dejaTenue = pieceEnMain.tenue
   // B la sort et la range, un clic droit aussi ; la commande la range. X prend en main la tourelle qu'on regarde.
   const { rangee, ...pose } = pieceEnMain.demander({ sortir: frappees.has('KeyB'), deplacer: frappees.has('KeyX'), ranger: souris.viser || ihm.ouverte, clic: clicEnAttente, molette, lacet: vue.lacet }, partie.etat)
   if (rangee) souris.viser = false
+  if (frappees.has('KeyB')) menuDesPieces = !dejaTenue && !pieceEnMain.tenue && partie.etat.pas >= menuDesPieces ? partie.etat.pas + 8 * 60 : 0
+  if (clicEnAttente || ihm.ouverte) menuDesPieces = 0
   if (pieceEnMain.tenue) {
     molette = 0
     // Le clic qui pose ne tire pas une fois l'arme revenue.

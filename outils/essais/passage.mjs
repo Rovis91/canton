@@ -43,7 +43,7 @@ try {
   await photo('village')
 
   // Au bateau : la partie ne nous y téléporte pas, on prête sa liste à l'écran.
-  await dire(`{ const articles = ['chasse','assaut','sulfateuse','munitions','grenades','cocktails','soins','armure','mainsSures','cuirEpais','bricoleur','kit','kitMur','kitTourelle','kitMine','kitBarbele'].map((nom, i) => ({ nom, prix: 200 + 100 * i, etat: i === 1 ? 'possede' : 'disponible', inscrits: 0, somme: 0 })); Object.defineProperty(canton.etat, 'liste', { get: () => ({ point: 'ravitailleur', total: 0, reste: 1234, articles }), set() {}, configurable: true }) }`)
+  await dire(`{ const articles = ['chasse','assaut','sulfateuse','munitions','grenades','cocktails','soins','armure','mainsSures','cuirEpais','bricoleur','kit','kitTourelle','kitMine','kitBarbele'].map((nom, i) => ({ nom, prix: 200 + 100 * i, etat: i === 1 ? 'possede' : 'disponible', inscrits: 0, somme: 0 })); Object.defineProperty(canton.etat, 'liste', { get: () => ({ point: 'ravitailleur', total: 0, reste: 1234, articles }), set() {}, configurable: true }) }`)
   await attendre(200)
   assert.match(await dire(`document.querySelector('.invite').textContent`), /bateau/)
   await touche('KeyE', 'e', 69)

@@ -16,3 +16,6 @@ export function creerHasard(graine: number): () => number {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/** Ce qui multiplie une cadence pour que deux tirs de suite ne tombent jamais au même intervalle, la même en moyenne. */
+export const irregulier = (hasard: () => number) => 0.55 + 0.9 * hasard()

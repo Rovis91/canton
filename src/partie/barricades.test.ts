@@ -84,7 +84,7 @@ const ENNEMI = { x: -4, z: 0 }
 const JOUEUR_EST = { x: 4, y: 0, z: 0 }
 
 /** Les secondes qu'un ennemi de ce type met, seul, à détruire une barricade de cette solidité : lues dans le code. */
-const tempsDeDestruction = (type: TypeEnnemi, solidite: number) => pasPourDetruire(solidite, coupSur('barricade', type, B.ennemis[type].degats)) * PAS
+const tempsDeDestruction = (type: TypeEnnemi, solidite: number) => pasPourDetruire(solidite, coupSur(type, B.ennemis[type].degats)) * PAS
 /** La place de la seconde porte pour un détour de cette longueur, à peu près : le trajet longe les deux montants. */
 const porteDuDetour = (longueur: number) => 0.4 + Math.sqrt(Math.max(1, ((longueur - 1.6) / 2) ** 2 - 3.2 ** 2))
 /** Les longueurs réelles du détour et de la percée dans ce décor, barricade posée. */
@@ -147,14 +147,14 @@ test('S18 : la porte ouverte juste à côté, la goule contourne et la brute cas
     }
 })
 
-test('S18 : un mur posé devant un détour court, la goule le contourne et la brute le casse', async () => {
+test('S18 : une barricade posée devant un détour court, la goule la contourne et la brute la casse', async () => {
   const { emplacements: _, surfaces: __, ...court } = salle({ detour: 4, largeur: 3.2 })
   for (const [type, attendu] of [['goule', 'contourne'], ['brute', 'casse']] as const) {
     const vagues = [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), cadence: 1 }]
-    const partie = await creerPartie({ decor: { ...court, depart: { x: 3, z: 0 } }, difficulte: { ...B, vagues }, kitsMur: 1 })
+    const partie = await creerPartie({ decor: { ...court, depart: { x: 3, z: 0 } }, difficulte: { ...B, vagues }, kits: 1 })
     arriverPar({ x: -6, z: 0, pieds: 0 })
-    avancer(partie, 1, { apercu: { lacet: OUEST, sorte: 'mur', ou: { x: 0, z: 0 } }, poser: true })
-    expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur'])
+    avancer(partie, 1, { apercu: { lacet: OUEST, ou: { x: 0, z: 0 } }, poser: true })
+    expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['barricade'])
     avancer(partie, 40, { ecourter: true })
     expect(issue(partie, 1200).choix, type).toBe(attendu)
     partie.liberer()
@@ -193,7 +193,7 @@ test('une pièce refermée après le passage d’une foule garde son prix', asyn
   const taille: [number, number, number] = [3, 3, 0.4]
   const mur = (x: number, l: number): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [l, 10, 0.4] })
   const navigation = await creerNavigation({ paves: [{ type: 'sol', centre: [3, -0.5, 0], taille: [10, 1, 20] }, mur(2, 1), mur(-1.75, 0.5), mur(6.75, 2.5)], depart: { x: 0, z: 6 } })
-  navigation.refaire({ chere: { centre: [0, 1.5, 0], taille }, legere: { centre: [4, 1.5, 0], taille } }, ['chere'])
+  navigation.refaire({ chere: { centre: [0, 1.5, 0], taille }, legere: { centre: [4, 1.5, 0], taille } })
   navigation.fermer('chere', false)
   for (let n = 0; n < 6; n++) navigation.encombrer(Array.from({ length: 8 }, (_, i) => ({ x: -1.2 + 0.35 * i, y: 0, z: 0 })))
   navigation.fermer('chere', true)

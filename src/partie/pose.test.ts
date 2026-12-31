@@ -4,9 +4,8 @@ import { COINS_DU_QUARTIER, arriverPar, imposer } from './arrivees.ts'
 import { creerConstruction } from './construction.ts'
 import { ETAGE } from './arene.ts'
 import { coins, distanceAuRayon, distanceAuVolume, type Decor, type Volume } from './decor.ts'
-import { DECORS } from './decors.ts'
 import { DIFFICULTES, sansDegat, type Difficulte } from './difficulte.ts'
-import { PAS_SIGNAL, TYPES, coupSur, pasPourDetruire, type TypeEnnemi } from './ennemis.ts'
+import { PAS_SIGNAL, TYPES } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
 import { COMMANDES_NEUTRES, creerPartie, type Commandes, type Options, type Partie } from './partie.ts'
 import { PAS, enPas } from './pas.ts'
@@ -96,9 +95,9 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong ; un peu 
 
 test('aucune limite de nombre : tant qu’il a un kit, il pose', () => {
   const debout = Array.from({ length: 500 }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
-  const etat = { moment: 'intermede', kits: 1, kitsMur: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 0, kitsPetards: 1, emplacements: debout, mines: debout, barbeles: debout } as never
+  const etat = { moment: 'intermede', kits: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 0, kitsPetards: 1, emplacements: debout, mines: debout, barbeles: debout } as never
   const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => {} }, () => {})
-  expect(SORTES.map((sorte) => construction.refuser({ sorte }))).toEqual([null, null, null, null, 'sansKit', null])
+  expect(SORTES.map((sorte) => construction.refuser({ sorte }))).toEqual([null, null, null, 'sansKit', null])
 })
 
 test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
@@ -337,37 +336,12 @@ test('deux parties de mêmes graine et commandes sont identiques, poses comprise
   expect(une).toEqual(autre)
 })
 
-// --- Le mur plein et le démontage (ticket #70) ---
+// --- La pièce cassée et le démontage (ticket #70) ---
 
-const poserUnMur = (partie: Partie, x: number, z: number, lacet = 0) => jouer(partie, 1, { apercu: { lacet, sorte: 'mur', ou: { x, z } }, poser: true })
-
-test('S1, S10, S13 : le mur se pose contre son kit à lui, arrête le joueur et les balles, qui ne l’abîment pas ; une grenade, si', async () => {
-  const partie = await creer({ kits: 0, kitsMur: 2, hasard: () => 0, ennemis: [{ type: 'brute', x: 0, z: -9 }] })
-  expect(refus(partie, 0, -2)).toBe('sansKit')
-  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mur', ou: { x: 0, z: -3 } } })
-  expect(partie.etat.apercu).toMatchObject({ sorte: 'mur', refus: null, volume: { taille: PIECE, lacet: 0 } })
-  poserUnMur(partie, 0, -3)
-  expect(partie.etat).toMatchObject({ kits: 0, kitsMur: 1, emplacements: [{ sorte: 'mur', posee: true, etat: 'intacte', solidite: B.mur.solidite }] })
-  jouer(partie, 1, { tir: true, tangage: -0.05 })
-  expect(partie.etat.evenements).toMatchObject([{ type: 'tir' }, { type: 'impact' }])
-  expect(partie.etat.ennemis[0]!.touche).toBe(false)
-  jouer(partie, 60, { frapper: true })
-  jouer(partie, 90, { avant: 1 })
-  expect(partie.etat.joueur.z).toBeGreaterThan(-3)
-  jouer(partie, 60, { frapper: true })
-  jouer(partie, 60)
-  expect(partie.etat.emplacements[0]!.solidite).toBe(B.mur.solidite)
-  jouer(partie, 1, { lancer: true })
-  jouer(partie, enPas(2), { avant: -1 })
-  jouer(partie, enPas(3))
-  expect(partie.etat.emplacements[0]!.solidite).toBeLessThan(B.mur.solidite)
-  partie.liberer()
-})
-
-test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le joueur', async () => {
-  const difficulte = { ...B, mur: { ...B.mur, solidite: 5 * coupSur('mur', 'goule', B.ennemis.goule.degats) }, vagues: VAGUES }
-  const partie = await creerPartie({ decor: COULOIR, difficulte, kitsMur: 1 })
-  poserUnMur(partie, 0, 1)
+test('S10 : la goule casse la barricade qui ferme le seul passage, puis atteint le joueur', async () => {
+  const difficulte = { ...B, barricade: { ...B.barricade, solidite: 5 * B.ennemis.goule.degats }, vagues: VAGUES }
+  const partie = await creerPartie({ decor: COULOIR, difficulte, kits: 1 })
+  poser(partie, 0, 1)
   jouer(partie, 40, { ecourter: true })
   const suite: string[] = []
   for (let n = 0; n < enPas(90) && !suite.includes('coup'); n++) {
@@ -379,42 +353,11 @@ test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le jou
   partie.liberer()
 })
 
-test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher ; seuls la brute et les deux boss le cassent en deux minutes', ([, { mur, barricade, ennemis }]) => {
-  for (const [type, { degats }] of Object.entries(ennemis) as [TypeEnnemi, { degats: number }][]) {
-    const minutes = pasPourDetruire(mur.solidite, coupSur('mur', type, degats)) / enPas(60)
-    expect(minutes).toBeGreaterThanOrEqual(pasPourDetruire(barricade.solidite, coupSur('barricade', type, degats)) / enPas(60))
-    if (type === 'brute' || type === 'boss' || type === 'dragon') expect(minutes).toBeLessThan(2)
-    else expect(minutes).toBeGreaterThan(5)
-    // Jamais sans fin : le mur finit par céder.
-    expect(minutes).toBeLessThan(60)
-  }
-  expect(mur.prix).toBeGreaterThan(barricade.prix)
-})
-
-test('S18 : la brute met plus de temps à casser un mur qu’une barricade, dans les trois difficultés', async () => {
-  for (const [nom, d] of Object.entries(DECORS.xiguan.difficultes)) {
-    const temps: number[] = []
-    for (const sorte of ['barricade', 'mur'] as const) {
-      const partie = await creerPartie({ decor: COULOIR, difficulte: { ...d, vagues: [{ goules: 0, brutes: 1, cadence: 1 }] }, kits: 1, kitsMur: 1 })
-      jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: 1 } }, poser: true })
-      jouer(partie, 40, { ecourter: true })
-      let [debut, n] = [0, 0]
-      for (; n < enPas(150) && partie.etat.emplacements[0]!.solidite > 0; n++) {
-        jouer(partie, 1)
-        if (!debut && partie.etat.evenements.some((e) => e.type === 'frappe')) debut = n
-      }
-      expect(partie.etat.emplacements[0]!.solidite, `${nom}, ${sorte}`).toBe(0)
-      temps.push(n - debut)
-      partie.liberer()
-    }
-    expect(temps[1], nom).toBeGreaterThan(1.4 * temps[0]!)
-  }
-})
-
-test.for(['barricade', 'mur'] as const)('S4 : la touche tenue une seconde démonte la pièce qu’on regarde (%s), le kit est perdu et le passage se rouvre ; un appui bref, un regard ailleurs ou une pièce trop loin ne font rien', async (sorte) => {
-  const partie = await creer({ kits: 1, kitsMur: 1 })
+test('S4 : la touche tenue une seconde démonte la pièce qu’on regarde, le kit est perdu et le passage se rouvre ; un appui bref, un regard ailleurs ou une pièce trop loin ne font rien', async () => {
+  const sorte = 'barricade'
+  const partie = await creer({ kits: 1 })
   jouer(partie, 1, { apercu: { lacet: QUART, sorte, ou: { x: 0, z: -2 } }, poser: true })
-  const avant = [partie.etat.kits, partie.etat.kitsMur]
+  const avant = partie.etat.kits
   jouer(partie, 59, { demonter: true })
   expect(partie.etat.demontage).toMatchObject({ emplacement: 'pose-1', sorte })
   jouer(partie, 1)
@@ -427,7 +370,7 @@ test.for(['barricade', 'mur'] as const)('S4 : la touche tenue une seconde démon
   expect(partie.etat.evenements).toMatchObject([{ type: 'demontage', emplacement: 'pose-1', sorte, volume: { lacet: QUART } }])
   expect(partie.etat.journal.vagues[0]!.constructions).toEqual([{ geste: 'pose', sorte, emplacement: 'pose-1', prix: 0 }, { geste: 'demontage', sorte, emplacement: 'pose-1', prix: 0 }])
   expect(partie.etat.emplacements).toEqual([])
-  expect([partie.etat.kits, partie.etat.kitsMur]).toEqual(avant)
+  expect(partie.etat.kits).toBe(avant)
   // Droit devant : devant une pièce restée là, il glisserait de côté.
   jouer(partie, 120, { avant: 1 })
   expect(partie.etat.joueur.z).toBeLessThan(-4)
@@ -466,17 +409,16 @@ test('une pièce tournée se vise là où elle est, pas à l’image dans un mir
   expect(distanceAuRayon([x, 5, -z], [0, -1, 0], volume)).toBeNull()
 })
 
-test.for(['barricade', 'mur'] as const)('S10, S13 : dressée devant une grenade, une pièce (%s) protège du souffle ; abîmée, E ne la répare pas', async (sorte) => {
-  // Abîmée au regard de sa solidité, pas de celle de l'autre sorte.
-  const difficulte = { ...B, barricade: { ...B.barricade, solidite: 1 }, mur: { ...B.mur, solidite: 1 }, [sorte]: { ...B[sorte], solidite: 140 } }
+test('S10, S13 : dressée devant une grenade, une pièce protège du souffle ; abîmée, E ne la répare pas', async () => {
+  const difficulte = { ...B, barricade: { ...B.barricade, solidite: 140 } }
   const pertes: number[] = []
   for (const kits of [0, 1]) {
-    const partie = await creer({ difficulte, kits, kitsMur: kits })
+    const partie = await creer({ difficulte, kits })
     const total = () => partie.etat.vie + partie.etat.armure
     const avant = total()
     jouer(partie, 1, { lancer: true, tangage: -0.7 })
     jouer(partie, enPas(2), { tangage: -0.7 })
-    if (kits) jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: -3 } }, poser: true })
+    if (kits) jouer(partie, 1, { apercu: { lacet: 0, ou: { x: 0, z: -3 } }, poser: true })
     jouer(partie, enPas(2))
     pertes.push(avant - total())
     if (kits) {
@@ -495,10 +437,10 @@ test.for(['barricade', 'mur'] as const)('S10, S13 : dressée devant une grenade,
 })
 
 test('détruite, une pièce posée ne se relève pas : ni par E, ni contre de l’argent', async () => {
-  const partie = await creer({ difficulte: { ...B, mur: { ...B.mur, solidite: 1 } }, kits: 0, kitsMur: 1 })
+  const partie = await creer({ difficulte: { ...B, barricade: { ...B.barricade, solidite: 1 } } })
   jouer(partie, 1, { lancer: true, tangage: -0.7 })
   jouer(partie, enPas(2), { tangage: -0.7 })
-  poserUnMur(partie, 0, -2)
+  poser(partie, 0, -2)
   jouer(partie, enPas(2))
   const { argent } = partie.etat
   expect(partie.etat.emplacements).toMatchObject([{ etat: 'vide' }])
@@ -508,11 +450,11 @@ test('détruite, une pièce posée ne se relève pas : ni par E, ni contre de l�
 })
 
 test('S4 : on démonte la plus proche des pièces alignées, jamais à travers un mur du décor, et pendant une vague aussi ; les autres gardent leur place', async () => {
-  const partie = await creer({ kitsMur: 1 })
-  poserUnMur(partie, 0, -2.5)
+  const partie = await creer()
+  poser(partie, 0, -2.5)
   poser(partie, 0, -1.5)
   jouer(partie, 60, { demonter: true })
-  expect(partie.etat.emplacements).toMatchObject([{ nom: 'pose-1', sorte: 'mur', etat: 'intacte' }])
+  expect(partie.etat.emplacements).toMatchObject([{ nom: 'pose-1', sorte: 'barricade', etat: 'intacte' }])
   jouer(partie, 120, { avant: 1 })
   expect(partie.etat.joueur.z).toBeGreaterThan(-2.5)
   partie.liberer()
@@ -535,9 +477,9 @@ test('S4 : on démonte la plus proche des pièces alignées, jamais à travers u
 
 test('S6 : enfermé entre quatre pièces, le joueur se libère en en démontant une ; démontée après une vague, elle ne ferme plus rien aux ennemis', async () => {
   const ouvert: Decor = { paves: [COULOIR.paves[0]!], depart: { x: 0, z: 4 } }
-  const partie = await creerPartie({ decor: ouvert, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, VAGUES[1]!] }, kits: 2, kitsMur: 2 })
-  poserUnMur(partie, 0, 2.4)
-  poserUnMur(partie, 0, 5.6)
+  const partie = await creerPartie({ decor: ouvert, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1 }, VAGUES[1]!] }, kits: 4 })
+  poser(partie, 0, 2.4)
+  poser(partie, 0, 5.6)
   poser(partie, -1.75, 4, Math.PI / 2)
   poser(partie, 1.75, 4, Math.PI / 2)
   expect(partie.etat.emplacements).toHaveLength(4)
@@ -563,15 +505,14 @@ test('S6 : enfermé entre quatre pièces, le joueur se libère en en démontant 
   partie.liberer()
 })
 
-test.for([['goule', 'barricade', 0], ['goule', 'barricade', 1], ['goule', 'mur', 0], ['brute', 'barricade', 0]] as const)('enclos fermé : %s devant trois murs et une pièce (%s) du côté opposé, le joueur au milieu ou collé au mur (%s) ; la goule va casser la barricade, un mur seulement s’il n’y a qu’eux ; la brute casse le mur devant elle', async ([type, derriere, avance]) => {
+test.for(['goule', 'brute'] as const)('enclos fermé de quatre barricades : la %s casse celle qui est devant elle', async (type) => {
   const ouvert: Decor = { paves: [COULOIR.paves[0]!], depart: { x: 0, z: 4 } }
-  const partie = await creerPartie({ decor: ouvert, difficulte: { ...B, vagues: [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), cadence: 1 }] }, kits: 1, kitsMur: 4 })
-  poserUnMur(partie, 0, 2.4)
-  poserUnMur(partie, -1.75, 4, Math.PI / 2)
-  poserUnMur(partie, 1.75, 4, Math.PI / 2)
-  jouer(partie, 1, { apercu: { lacet: 0, sorte: derriere, ou: { x: 0, z: 5.6 } }, poser: true })
-  expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur', 'mur', 'mur', derriere])
-  jouer(partie, 60, { avant: avance })
+  const partie = await creerPartie({ decor: ouvert, difficulte: { ...B, vagues: [{ goules: +(type === 'goule'), brutes: +(type === 'brute'), cadence: 1 }] }, kits: 4 })
+  poser(partie, 0, 2.4)
+  poser(partie, -1.75, 4, Math.PI / 2)
+  poser(partie, 1.75, 4, Math.PI / 2)
+  poser(partie, 0, 5.6)
+  expect(partie.etat.emplacements).toHaveLength(4)
   jouer(partie, 40, { ecourter: true })
   const frappes: { emplacement: string; degats: number }[] = []
   for (let n = 0; n < enPas(20) && frappes.length < 3; n++) {
@@ -579,7 +520,7 @@ test.for([['goule', 'barricade', 0], ['goule', 'barricade', 1], ['goule', 'mur',
     for (const e of partie.etat.evenements) if (e.type === 'frappe') frappes.push({ emplacement: e.emplacement, degats: e.degats })
   }
   const { degats } = B.ennemis[type]
-  const attendu = type === 'goule' && derriere === 'barricade' ? { emplacement: 'pose-4', degats } : { emplacement: 'pose-1', degats: coupSur('mur', type, degats) }
+  const attendu = { emplacement: 'pose-1', degats }
   expect(frappes).toEqual([attendu, attendu, attendu])
   partie.liberer()
 })
@@ -587,10 +528,10 @@ test.for([['goule', 'barricade', 0], ['goule', 'barricade', 1], ['goule', 'mur',
 const OUVERT: Decor = { paves: [{ type: 'sol', centre: [0, -0.5, 0], taille: [40, 1, 40] }], depart: { x: 0, z: 0 } }
 const UNE_GOULE = { ...B, vagues: [{ goules: 1, brutes: 0, cadence: 1 }] }
 
-test.for([['entre deux murs de 6 m, elle y entre', 0.75, []], ['un mur et un bâtiment, trop serré : elle tend le bras du bout', 0.75, [{ type: 'mur', centre: [-1.5, 2, 0], taille: [2, 4, 12] }]]] as const)('un passage étroit ouvert aux deux bouts n’est pas un abri : %s', async ([, x, paves]) => {
-  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...paves] as Decor['paves'], depart: { x: 0, z: 0.5 } }, difficulte: UNE_GOULE, kitsMur: 4 })
+test.for([['entre deux barrages de 6 m, elle y entre', 0.75, []], ['une barricade et un bâtiment, trop serré : elle tend le bras du bout', 0.75, [{ type: 'mur', centre: [-1.5, 2, 0], taille: [2, 4, 12] }]]] as const)('un passage étroit ouvert aux deux bouts n’est pas un abri : %s', async ([, x, paves]) => {
+  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...paves] as Decor['paves'], depart: { x: 0, z: 0.5 } }, difficulte: UNE_GOULE, kits: 4 })
   const murs = paves.length ? [[x, 0]] : [[x, -1.51], [x, 1.51], [-x, -1.51], [-x, 1.51]]
-  for (const [a, b] of murs) poserUnMur(partie, a!, b!, Math.PI / 2)
+  for (const [a, b] of murs) poser(partie, a!, b!, Math.PI / 2)
   expect(partie.etat.emplacements).toHaveLength(murs.length)
   jouer(partie, 40, { ecourter: true })
   let touche = false
@@ -599,25 +540,6 @@ test.for([['entre deux murs de 6 m, elle y entre', 0.75, []], ['un mur et un bâ
     touche = partie.etat.evenements.some((e) => e.type === 'coup')
   }
   expect(touche).toBe(true)
-  partie.liberer()
-})
-
-test('une tourelle murée au fond d’une impasse n’attire pas la goule : elle va au joueur', async () => {
-  const impasse = [[-2.6, 0, 2, 4], [2.6, 0, 2, 4], [0, -2, 7, 1]].map(([x, z, large, long]) => ({ type: 'mur', centre: [x, 2, z], taille: [large, 4, long] })) as Decor['paves']
-  const partie = await creerPartie({ decor: { ...OUVERT, paves: [...OUVERT.paves, ...impasse], depart: { x: 0, z: 3 } }, difficulte: UNE_GOULE, kitsMur: 1, kitsTourelle: 1 })
-  arriverPar({ x: 8, z: 4, pieds: 0 })
-  jouer(partie, 1, { apercu: { lacet: 0, sorte: 'tourelle', ou: { x: 0, z: 0 } }, poser: true })
-  poserUnMur(partie, 0, 1.6)
-  expect(partie.etat.emplacements).toHaveLength(2)
-  jouer(partie, 100, { avant: 1, lacet: Math.PI / 2 })
-  jouer(partie, 40, { ecourter: true })
-  let [touche, frappees] = [false, 0]
-  for (let n = 0; n < enPas(15) && !touche; n++) {
-    jouer(partie, 1)
-    touche = partie.etat.evenements.some((e) => e.type === 'coup')
-    frappees += partie.etat.evenements.filter((e) => e.type === 'frappe').length
-  }
-  expect([touche, frappees]).toEqual([true, 0])
   partie.liberer()
 })
 
@@ -690,14 +612,14 @@ test('pendant une vague aussi : les goules déjà en jeu gardent leur place, voi
 const miner = (partie: Partie, x: number, z: number) => jouer(partie, 1, { apercu: { lacet: 0, sorte: 'mine', ou: { x, z } }, poser: true })
 
 test('une mine se pose contre un kit, pas sur une autre, n’arrête personne et ne saute pas sous le joueur', async () => {
-  const partie = await creer({ kitsMine: 3, kitsMur: 1, kitsTourelle: 1 })
+  const partie = await creer({ kitsMine: 3, kitsTourelle: 1 })
   miner(partie, 0, -2)
   expect(partie.etat).toMatchObject({ kitsMine: 2, emplacements: [], mines: [{ x: 0, z: -2, pieds: expect.closeTo(0, 2) }] })
   miner(partie, 0.3, -2)
   expect(partie.etat.apercu!.refus).toBe('encombre')
   expect(partie.etat.kitsMine).toBe(2)
   // Rien ne se dresse dessus : la pièce étoufferait l'explosion.
-  for (const sorte of ['barricade', 'mur', 'tourelle'] as const) {
+  for (const sorte of ['barricade', 'tourelle'] as const) {
     jouer(partie, 1, { apercu: { lacet: 0, sorte, ou: { x: 0, z: -2.2 } }, poser: true })
     expect(partie.etat.apercu!.refus, sorte).toBe('encombre')
   }
@@ -740,9 +662,9 @@ test('la goule qui marche sur une mine armée la fait sauter : elle meurt, celle
 test('une mine saute quand un ennemi passe juste à côté, pas de l’autre côté d’un mur', async () => {
   for (const mur of [false, true]) {
     // La goule longe la mine à 1,15 m : son corps ne passe pas au-dessus.
-    const partie = await creer({ kitsMine: 1, kitsMur: 1, depart: { x: 1.15, z: 0 }, ennemis: [{ type: 'goule', x: 1.15, z: -10 }] })
+    const partie = await creer({ kitsMine: 1, depart: { x: 1.15, z: 0 }, ennemis: [{ type: 'goule', x: 1.15, z: -10 }] })
     miner(partie, 0, -3)
-    if (mur) jouer(partie, 1, { apercu: { lacet: Math.PI / 2, sorte: 'mur', ou: { x: 0.55, z: -3 } }, poser: true })
+    if (mur) jouer(partie, 1, { apercu: { lacet: Math.PI / 2, ou: { x: 0.55, z: -3 } }, poser: true })
     expect(partie.etat.emplacements).toHaveLength(+mur)
     let [declic, auPlusPres] = [false, Infinity]
     for (let n = 0; n < enPas(6) && !declic && !partie.etat.ennemis[0]?.signal; n++) {
@@ -775,12 +697,12 @@ test('une mine pas encore armée ne saute pas', async () => {
 const barbeler = (partie: Partie, x: number, z: number, lacet = 0) => jouer(partie, 1, { apercu: { lacet, sorte: 'barbele', ou: { x, z } }, poser: true })
 
 test('des barbelés se posent contre un kit, rien ne se pose dessus, et le joueur les traverse sans ralentir', async () => {
-  const partie = await creer({ kitsBarbele: 3, kitsMine: 1, kitsMur: 1, kitsTourelle: 1 })
+  const partie = await creer({ kitsBarbele: 3, kitsMine: 1, kitsTourelle: 1 })
   barbeler(partie, 0, -2)
   expect(partie.etat).toMatchObject({ kitsBarbele: 2, emplacements: [], barbeles: [{ nom: 'barbele-1', x: 0, z: -2, lacet: 0, reste: 1 }] })
   expect(partie.etat.evenements).toContainEqual(expect.objectContaining({ type: 'barbele', etape: 'pose', barbele: 'barbele-1' }))
   // En croix, aucun coin de l'un n'est dans l'autre : ils se recouvrent quand même.
-  for (const [sorte, lacet] of [['barbele', Math.PI / 2], ['barbele', 0], ['barricade', 0], ['mur', 0], ['tourelle', 0], ['mine', 0]] as const) {
+  for (const [sorte, lacet] of [['barbele', Math.PI / 2], ['barbele', 0], ['barricade', 0], ['tourelle', 0], ['mine', 0]] as const) {
     jouer(partie, 1, { apercu: { lacet, sorte, ou: { x: 0, z: -2.2 } }, poser: true })
     expect(partie.etat.apercu!.refus, sorte).toBe('encombre')
   }

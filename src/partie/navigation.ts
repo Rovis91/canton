@@ -113,9 +113,8 @@ export interface Navigation {
   /**
    * Refait le maillage avec les barricades posées par le joueur, en plus des surfaces du décor : environ 0,15 s dans le quartier.
    * Les ennemis en jeu passent au nouveau plan, là où ils sont, ou au point ouvert le plus proche. Elles sont fermées aussitôt ; `fermer` les rouvre ensuite par leur nom.
-   * `murs` : les noms des murs, dont le prix n'est jamais celui d'une barricade.
    */
-  refaire(posees: Record<string, Volume>, murs?: string[]): void
+  refaire(posees: Record<string, Volume>): void
   /**
    * Ôte ces volumes du sol des ennemis, fermetures debout et passages pas encore fabriqués (#113), et refait le maillage : ce qu'ils séparent du départ
    * n'a plus ni place d'apparition, ni passage hors du sol. Ils ne sont pas à casser : aucune percée ne les traverse. Une liste vide : tout est ouvert.
@@ -172,15 +171,16 @@ function triangles(paves: Pave[]) {
 }
 
 /**
- * Le numéro d'aire de chaque pièce posée, à partir de `premier` : le plus petit que ne porte aucune pièce assez proche pour que leurs surfaces
- * se touchent, ni aucune de l'autre sorte (`murs[i]`), le prix d'une percée se réglant par numéro (`percee`).
+ * Le numéro d'aire de chaque pièce posée, à partir de `premier` : un à elle seule tant qu'il en reste, car son prix se règle par numéro
+ * (`percee`) ; puis le plus petit que ne porte aucune pièce assez proche pour que leurs surfaces se touchent.
  * shortcut: autour d'un même endroit, plus de pièces serrées qu'il n'y a de numéros se partageraient le dernier et ne feraient qu'une surface ; 200 collées sur 12 m n'en prennent pas la moitié (essai), marquer par couches si cela arrive.
  */
-export function numeroter(posees: Volume[], murs: boolean[], premier: number): number[] {
+export function numeroter(posees: Volume[], premier: number): number[] {
   const larges = posees.map((v): Volume => ({ ...v, taille: [v.taille[0] + 2 * (RAYON_ETROIT + CELLULE), v.taille[1], v.taille[2] + 2 * (RAYON_ETROIT + CELLULE)] }))
   const numeros: number[] = []
-  for (const [i, large] of larges.entries()) {
-    const pris = new Set(numeros.filter((_, j) => murs[i] !== murs[j] || seRecouvrent(large, larges[j]!)))
+  for (const large of larges) {
+    const libre = Math.max(premier, ...numeros.map((n) => n + 1)) <= MAX_SURFACES
+    const pris = new Set(libre ? numeros : numeros.filter((_, j) => seRecouvrent(large, larges[j]!)))
     let numero = Math.min(premier, MAX_SURFACES)
     while (pris.has(numero) && numero < MAX_SURFACES) numero++
     numeros.push(numero)
@@ -411,11 +411,11 @@ function marcher(decor: Decor): Pave[] {
 }
 
 /** `duDecor` : les passages du décor, déjà cherchés, tout ouvert ; les pièces posées en ferment ou en ajoutent, et `absents` (`Navigation.barrer`) en ferme. */
-function mailler(decor: Decor, posees: Record<string, Volume> = {}, murs: string[] = [], duDecor?: Lien[], absents: Volume[] = []): Maillage {
+function mailler(decor: Decor, posees: Record<string, Volume> = {}, duDecor?: Lien[], absents: Volume[] = []): Maillage {
   const paves = marcher(decor)
   const { surfaces = {}, emplacements = {}, bidons = {} } = decor
   const noms = Object.keys(surfaces)
-  const numeros = numeroter(Object.values(posees), Object.keys(posees).map((nom) => murs.includes(nom)), noms.length + 1)
+  const numeros = numeroter(Object.values(posees), noms.length + 1)
   /** La surface qui porte ce numéro ici : parmi les pièces qui le partagent, la plus proche. */
   const surfaceEn = (aire: number, centre: Point) =>
     noms[aire - 1] ?? Object.entries(posees).filter((_, i) => numeros[i] === aire).map(([nom, volume]) => ({ nom, loin: distanceAuVolume(centre, volume) })).sort((a, b) => a.loin - b.loin)[0]?.nom
@@ -510,7 +510,7 @@ function duDecor(decor: Decor, absents: Volume[] = []): Maillage {
   if (!maillages.has(decor)) maillages.set(decor, new Map())
   const faits = maillages.get(decor)!
   const cle = absents.map(({ centre }) => centre.join()).sort().join(' ')
-  if (!faits.has(cle)) faits.set(cle, absents.length ? mailler(decor, {}, [], duDecor(decor).liens, absents) : mailler(decor))
+  if (!faits.has(cle)) faits.set(cle, absents.length ? mailler(decor, {}, duDecor(decor).liens, absents) : mailler(decor))
   return faits.get(cle)!
 }
 
@@ -528,7 +528,6 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
   /** Les surfaces que `fermer` connaît : celles du décor, puis les barricades posées. */
   let posees: string[] = []
   let volumes: Record<string, Volume> = {}
-  let murs: string[] = []
   /** Ce qu'on parcourt de cette surface en la traversant au plus court (m) : son prix s'y répartit. */
   const epaisseurDe = (nom: string) => {
     const posee = volumes[nom]
@@ -645,7 +644,7 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
     const entrer = [...vivants].map((passer) => passer())
     liberer()
     base = duDecor(decor, absents)
-    partage = posees.length ? mailler(decor, volumes, murs, duDecor(decor).liens, absents) : base
+    partage = posees.length ? mailler(decor, volumes, duDecor(decor).liens, absents) : base
     ;({ maillage, requete, polygones } = partage)
     surfaceDe = new Map(polygones.map((p) => [p.ref, p.surface]))
     etendues = new Map(polygones.map((p) => [p.ref, p.etendue]))
@@ -885,11 +884,10 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
       partage.inscrites = undefined
       changements++
     },
-    refaire(pieces, mursPoses = []) {
+    refaire(pieces) {
       for (const nom of posees) fermees.delete(nom)
       volumes = pieces
       posees = Object.keys(pieces)
-      murs = mursPoses
       for (const nom of posees) fermees.add(nom)
       refaire()
     },
@@ -952,10 +950,8 @@ export async function creerNavigation(decor: Decor): Promise<Navigation> {
         const traversees = [...new Set(direct?.points.flatMap((p) => (p.surface && fermees.has(p.surface) ? [p.surface] : [])))]
         return direct && { ...direct, traversees, total: traversees.reduce((somme, nom) => somme + prix(nom), direct.cout) }
       }
-      // Le joueur collé à un mur est dans sa surface : c'est le point ouvert à côté de lui qu'on cherche à atteindre.
-      const auPlusPres = la !== undefined && murs.includes(la) && arrivee ? traverser(arrivee, perce) : null
-      // Un prix se paie au mètre : couper un mur en biais le fausse. Au vrai prix, le plus court peut l'emporter, entre des murs qui se valent.
-      const [direct] = [auPlusPres, traverser(vers, perce), traverser(vers, traverse)].flatMap((t) => t ?? []).sort((a, b) => a.total - b.total)
+      // Un prix se paie au mètre : couper une pièce en biais le fausse. Au vrai prix, le plus court peut l'emporter, entre des pièces qui se valent.
+      const [direct] = [traverser(vers, perce), traverser(vers, traverse)].flatMap((t) => t ?? []).sort((a, b) => a.total - b.total)
       if (!direct) return null
       const { longueur, cout, points, traversees } = direct
       // Le point où le chemin entre dans la première surface fermée, reculé de 0,3 m vers celui d'avant : hors de la surface.

@@ -76,7 +76,7 @@ export interface Physique {
   /** Vrai si la capsule du joueur recoupe un pavé du décor. */
   joueurDansLeDecor(): boolean
   /**
-   * Distance du premier pavé du décor ou mur plein sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée.
+   * Distance du premier pavé du décor ou volume plein sur ce rayon (direction unitaire), ou null s'il n'y en a pas avant la portée.
    * Une balle traverse les barricades et les rambardes ajourées ; avec `obstacles`, le rayon s'arrête à tout ce qui arrête un corps
    * (ligne de vue d'un coup) ; avec 'murs', aux seuls murs, planchers et escaliers du quartier (`CACHENT`).
    */
@@ -118,7 +118,7 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   }
 
   const autourDeY = (lacet = 0) => ({ x: 0, y: Math.sin(lacet / 2), z: 0, w: Math.cos(lacet / 2) })
-  // Un mur plein arrête ce que le décor arrête : les balles et la vue autant que les corps.
+  // Un volume plein arrête ce que le décor arrête : les balles et la vue autant que les corps.
   const dresser = ({ centre, taille, lacet }: Volume, plein: boolean | 'mur' = false) =>
     monde.createCollider(RAPIER.ColliderDesc.cuboid(taille[0] / 2, taille[1] / 2, taille[2] / 2).setTranslation(...centre).setRotation(autourDeY(lacet)).setCollisionGroups(plein === 'mur' ? MUR : plein ? DECOR : BARRICADE).setEnabled(false))
   const barricades = volumes.map((volume) => dresser(volume))

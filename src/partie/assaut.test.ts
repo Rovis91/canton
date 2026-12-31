@@ -63,10 +63,10 @@ test('au pied nu de la barricade, elle tape dedans ; devant une dune de morts, e
   expect(await assaut(60, { cote: 1 })).toMatchObject({ passe: false, haut: 0 })
   // En foule, aucune ne la traverse à mi-corps.
   expect((await assaut(40, { goules: 10 })).bord).toBeGreaterThan(2)
-  // Un mur plein, que les rayons voient, non plus.
-  const mur = await assaut(40, { plein: true })
-  expect(mur).toMatchObject({ passe: true })
-  expect(mur.bord).toBeGreaterThan(2)
+  // Une pièce pleine, que les rayons voient (une porte du quartier), non plus.
+  const pleine = await assaut(40, { plein: true })
+  expect(pleine).toMatchObject({ passe: true })
+  expect(pleine.bord).toBeGreaterThan(2)
 })
 
 test('qui tient un couloir plein de morts reste frappé, si haut que soient les goules sur le tas', async () => {

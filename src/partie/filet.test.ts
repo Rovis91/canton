@@ -81,12 +81,12 @@ test('un mur, une façade ou une pièce debout arrête le filet ; à couvert, le
   // Un muret plus haut que ses mains, entre eux : il en fait le tour.
   const ferme = await jouer({ decor: place(mur(9, 2.4, 4), mur(11, 2.4, 4), { type: 'mur', centre: [-2.25, 1.2, 10], taille: [0.5, 2.4, 2.5] }), ennemis: pecheur(10, -8), difficulte: DIFFICULTES.B }, 15)
   expect(ferme.pas.some((p) => p.evenements.some((e) => e.type === 'coup' || (e.type === 'filet' && e.etape === 'prise')))).toBe(true)
-  // Un mur posé qui ferme un couloir : il ne lance rien à travers, il le frappe.
+  // Une barricade qui ferme un couloir : il ne lance rien à travers, il la frappe.
   // Il débouche au nord, où ses murs cachent de quoi apparaître.
   const couloir = place(...[-2, 2].map((x): Pave => ({ type: 'mur', centre: [x, 5, 7.5], taille: [1, 10, 45] })))
   // Le plan de marche tient compte des pièces à partir de la vague.
   const vagues = [{ goules: 1, pecheurs: 1, brutes: 0, cadence: 1 }]
-  const pose = await jouer({ decor: couloir, difficulte: { ...B, vagues }, kitsMur: 1 }, 20, (_, n) => (n === 0 ? { apercu: { lacet: 0, ou: { x: 0, z: 7.3 }, sorte: 'mur' }, poser: true } : { ecourter: true }))
+  const pose = await jouer({ decor: couloir, difficulte: { ...B, vagues }, kits: 1 }, 20, (_, n) => (n === 0 ? { apercu: { lacet: 0, ou: { x: 0, z: 7.3 } }, poser: true } : { ecourter: true }))
   expect([pose.filet('prise').length, pose.filet('lance').length]).toEqual([0, 0])
   expect(pose.pas.some((p) => p.evenements.some((e) => e.type === 'frappe'))).toBe(true)
 })

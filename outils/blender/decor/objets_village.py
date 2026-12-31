@@ -651,6 +651,37 @@ def nasses(d):
     return o
 
 
+def pirogue(d):
+    """Une pirogue de 3,8 m creusée d'un tronc : deux bancs, une pagaie, une corde. y = 0 est sa ligne d'eau."""
+    o = Objet('pirogue', d)
+    r = Rep(o, mat='bois', teinte='brun', usure=0.65, mousse=0.5, ton=0.42)
+    L, B = 1.9, 0.4
+    lb = lambda u: max(0.02, B * (1 - abs(u) ** 3.4))
+    yb = lambda u: 0.26 + 0.2 * abs(u) ** 3
+    fond = lambda u: -0.2 + 0.36 * abs(u) ** 3
+    for s in (-1, 1):
+        for j in range(2):
+            f = lambda t, c, j=j, s=s: (lambda u, q: (u * L, fond(u) + (yb(u) - fond(u)) * q, s * lb(u) * (0.7 + 0.3 * q)))((2 * t - 1) * s, (j + c) / 2)
+            r.avec(ton=0.38 + 0.1 * j).nappe(f, 12, 1, 3.8, 0.24)
+            r.avec(ton=0.3).nappe(lambda t, c, f=f, s=s: V(f(1 - t, c)) - V((0, 0, 0.03 * s)), 12, 1, 3.8, 0.24)
+        r.avec(teinte='noyer', usure=0.75).tube([(u * L, yb(u) + 0.005, s * lb(u)) for u in (-1 + k / 6 for k in range(13))], 0.024, 5)
+    # Le fond est au-dessus de l'eau : plus bas, la rivière passait dans la coque.
+    r.avec(ton=0.32).nappe(lambda s, t: (lambda u: (u * L * 0.97, max(0.05, fond(u) + 0.03), (0.5 - t) * 2 * lb(u) * 0.88))(2 * s - 1), 12, 1, 3.7, 0.7)
+    for x in (-0.85, 0.8):
+        r.avec(ton=0.6).boite(x - 0.1, x + 0.1, 0.17, 0.205, -0.35, 0.35, 'gdhb', long='w')
+    r.avec(ton=0.62).barre((-0.7, 0.24, 0.1), (0.75, 0.24, -0.08), 0.03)
+    r.avec(ton=0.6).boite(0.7, 1.15, 0.225, 0.25, -0.16, 0.0, 'frgdhb')
+    r.avec(mat='ecorce', teinte='corde').tube([(1.4 + 0.12 * math.cos(a), 0.09 + 0.012 * a, 0.12 * math.sin(a)) for a in (0.7 * k for k in range(28))], 0.018, 4)
+    return o
+
+
+def sous_dalle(nom, d):
+    """La terre tassée sous les dalles du quai, 4 × 4 m : entre deux pierres on la voit, jamais l'eau."""
+    o = Objet(nom, d)
+    Rep(o, mat='vase', mousse=0.3, ton=0.3).boite(-2, 2, -0.5, -0.09, -2, 2, 'hfrgd', pas=2)
+    return o
+
+
 def barque(d):
     """Un sampan de 5,4 m, amarré : fond plat, bancs, son demi-tonneau de nattes. Il flotte : y = 0 est sa ligne d'eau."""
     o = Objet('barque', d)
@@ -934,10 +965,11 @@ def vigie(d):
     o = Objet('vigie', d)
     r = Rep(o, mat='ecorce', teinte='bambou', usure=0.45, mousse=0.45, ton=0.5)
     b = r.avec(mat='bois', teinte='brun', ton=0.48)
-    for s in (-1, 1):                                        # deux coques jumelles et leur plancher
+    f = r.avec(mat='tole', teinte='rouille', usure=0.65)
+    for s in (-1, 1):                                        # deux flotteurs de tôle et leur plancher
         for k in range(3):
-            b.avec(ton=0.4 + 0.1 * k).nappe(lambda t, c, k=k: ((2 * t - 1) * 3, -0.75 + 0.24 * (k + c) + 0.35 * abs(2 * t - 1) ** 3, s * 1.25 + (0.42 - 0.3 * abs(2 * t - 1) ** 3) * (0.7 + 0.1 * (k + c))), 10, 1, 6, 0.25)
-            b.avec(ton=0.4 + 0.1 * k).nappe(lambda t, c, k=k: ((1 - 2 * t) * 3, -0.75 + 0.24 * (k + c) + 0.35 * abs(2 * t - 1) ** 3, s * 1.25 - (0.42 - 0.3 * abs(2 * t - 1) ** 3) * (0.7 + 0.1 * (k + c))), 10, 1, 6, 0.25)
+            f.avec(ton=0.4 + 0.1 * k).nappe(lambda t, c, k=k: ((2 * t - 1) * 3, -0.75 + 0.24 * (k + c) + 0.35 * abs(2 * t - 1) ** 3, s * 1.25 + (0.42 - 0.3 * abs(2 * t - 1) ** 3) * (0.7 + 0.1 * (k + c))), 10, 1, 6, 0.25)
+            f.avec(ton=0.4 + 0.1 * k).nappe(lambda t, c, k=k: ((1 - 2 * t) * 3, -0.75 + 0.24 * (k + c) + 0.35 * abs(2 * t - 1) ** 3, s * 1.25 - (0.42 - 0.3 * abs(2 * t - 1) ** 3) * (0.7 + 0.1 * (k + c))), 10, 1, 6, 0.25)
     lattes_sol(b.place(0, 0.02, 0), 4.2, 3.2, 'v', 0.28)
     P = 4.72
     for x in (-1, 1):
@@ -969,7 +1001,7 @@ def vigie(d):
     return o
 
 
-OBJETS = {'echelle-eau': echelle, 'caisses-poisson': caisses_poisson, 'sechoir-filets': sechoir_filets, 'sechoir-poisson': sechoir_poisson, 'nasses': nasses, 'barque': barque, 'tonneaux': tonneaux,
+OBJETS = {'echelle-eau': echelle, 'caisses-poisson': caisses_poisson, 'sechoir-filets': sechoir_filets, 'sechoir-poisson': sechoir_poisson, 'nasses': nasses, 'barque': barque, 'pirogue': pirogue, 'tonneaux': tonneaux,
           'cordages': cordages, 'viviers': viviers, 'lanternes': lanternes, 'lampion': lampion, 'enseigne': enseigne, 'bacs-plantes': bacs_plantes, 'bassin-filet': bassin_filet, 'pile-planches': pile_planches, 'grue-bois': grue_bois, 'vigie': vigie}
 
 FICHES = [
@@ -978,7 +1010,7 @@ FICHES = [
     fiche('Le bateau-restaurant', ['mur-laque', 'linteau-laque', 'toit-tuiles', 'colonne', 'plancher', 'escalier'], 'le village flottant', 'avant', 'vu', "Un restaurant flottant à galeries : colonnes rouges, verres de couleur, grand toit aux coins relevés."),
     fiche("La jonque de l'armée", ['coque-jonque', 'pont-jonque', 'mat'], 'le village flottant', 'pendant', 'supposé', "Une jonque réquisitionnée, échouée ; sa voile lattée pend, son œil peint regarde encore les pontons."),
     fiche('Le chantier de bateaux', ['coque-cale', 'coque-retournee', 'echafaudage', 'pile-planches', 'grue-bois'], 'le village flottant', 'avant', 'décrit', "Une coque en membrures sur sa cale, une autre à calfater quille en l'air."),
-    fiche('Sampans', ['barque', 'vigie'], 'le village flottant', 'avant', 'vu', "Fond plat, bancs, demi-tonneau de nattes. Trois d'entre eux portent la tour d'un guetteur."),
+    fiche('Pirogues et tours de guet', ['pirogue', 'vigie', 'barque'], 'le village flottant, le temple', 'maintenant', 'supposé', "Des troncs creusés après les bombes. Trois tours de bambou montées sur des flotteurs de tôle portent un guetteur. Au temple, un sampan."),
     fiche('Outils de pêche', ['sechoir-filets', 'sechoir-poisson', 'nasses', 'caisses-poisson', 'tonneaux', 'cordages', 'bassin-filet', 'viviers'], 'le village flottant', 'avant', 'vu', "Filets, claies de poisson séché, nasses d'osier, bassins d'élevage : tout ce qui abrite le joueur ici sert à la pêche."),
     fiche('Lanternes et fanions', ['lanternes', 'guirlande', 'enseigne', 'auvent', 'bacs-plantes'], 'le village flottant', 'avant', 'supposé', "Tendus entre deux perches, ils montrent de loin par où passent les pontons."),
 ]

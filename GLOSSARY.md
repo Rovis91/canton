@@ -150,13 +150,11 @@ _Éviter_ : boutique, magasin, shop, marchand
 
 **Article** : ce qui s'achète à un point d'achat.
 
-**Construction** : ce que le joueur pose : barricade, mur, tourelle, mine, barbelés, guirlande de pétards. Les trois premières sont intactes, abîmées ou détruites.
+**Construction** : ce que le joueur pose : barricade, tourelle, mine, barbelés, guirlande de pétards. Les deux premières sont intactes, abîmées ou détruites.
 _Éviter_ : bâtiment (le décor, qui reste debout), défense, structure
 
 **Barricade** : la construction qui laisse passer les balles et arrête les corps, ceux des ennemis et celui du joueur.
-_Éviter_ : barrière, planche, mur (un mur arrête aussi les balles et la vue)
-
-**Mur** : la construction qui arrête les corps, les balles, les souffles et la vue. Dire « mur posé » quand le texte parle aussi d'un mur du décor.
+_Éviter_ : barrière, planche, mur (un mur est du décor ; on n'en pose plus)
 
 **Tourelle** : la construction qui tire seule sur les ennemis. Dans l'histoire : la **vigie**.
 _Éviter_ : robot, sentinelle
@@ -173,7 +171,7 @@ _Éviter_ : craft
 **Aperçu** : la construction montrée avant la pose, là où elle irait, en blanc transparent, ou en rouge si elle ne peut pas s'y poser.
 _Éviter_ : fantôme (dans le jeu)
 
-**Démonter** : retirer une barricade ou un mur, à tout moment ; le kit est perdu. Une tourelle, elle, se **déplace**.
+**Démonter** : retirer une barricade, à tout moment ; le kit est perdu. Une tourelle, elle, se **déplace**.
 
 **Réparation** : remettre intacte une construction encore debout. Seulement dans l'arène ; dans le quartier, rien ne se répare.
 
@@ -250,7 +248,7 @@ _Éviter_ : abri, planque
 **Accès** : une des façons d'arriver à l'endroit où est le joueur (un escalier, un pont, une rue, un mur à grimper). Les ennemis se les partagent.
 _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
-**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le **coût** du détour au temps de la casser, et prend le moins cher. Casser ne coûte presque rien à la brute. Un mur ne cède vraiment qu'à elle et au soldat aux braises.
+**Détour ou destruction** : la règle d'un ennemi devant une construction debout : il compare le **coût** du détour au temps de la casser, et prend le moins cher. Casser ne coûte presque rien à la brute.
 
 **Coût** : ce que vaut un chemin pour un ennemi, compté en temps de marche ; un objet, un mur, une foule arrêtée ou des morts l'alourdissent.
 

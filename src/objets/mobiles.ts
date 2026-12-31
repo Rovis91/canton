@@ -25,7 +25,6 @@ export const MOBILES = donneesMobiles as unknown as { objets: Record<string, { t
 /** Les trois états de chaque sorte d'emplacement : intact, abîmé, détruit. */
 export const ETATS = {
   barricade: ['barricade', 'barricade-abimee', 'barricade-detruite'],
-  mur: ['mur', 'mur-abime', 'mur-detruit'],
   tourelle: ['tourelle-pied', 'tourelle-pied-abime', 'tourelle-detruite'],
   cloison: ['cloison', 'cloison-abimee', 'debris'],
   palissade: ['palissade', 'palissade-abimee', 'debris'],
@@ -90,7 +89,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
     const vigies = sorte === 'tourelle' ? [monterVigie(exemplaire), monterVigie(exemplaire, true)] : []
     const etats: THREE.Object3D[] = ETATS[sorte].map((modele, k) => vigies[k]?.groupe ?? exemplaire(modele))
     groupe.add(...etats)
-    if (sorte === 'barricade' || sorte === 'mur' || sorte === 'tourelle') {
+    if (sorte === 'barricade' || sorte === 'tourelle') {
       const tache = tacheDeKit.clone() // sans elle, un kit posé flotte
       if (sorte === 'tourelle') tache.scale.set(1.7, tache.scale.y, 1.7)
       else tache.scale.set(3.8, tache.scale.y, 1.5)
@@ -111,7 +110,7 @@ export async function creerMobiles(moteur: THREE.WebGLRenderer, scene: THREE.Obj
   const fantome = creerFantome()
   const enMain = new THREE.Group()
   enMain.name = 'fantome'
-  const tenus = { barricade: exemplaire('barricade', fantome), mur: exemplaire('mur', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe, mine: exemplaire('mine', fantome), barbele: exemplaire('barbeles', fantome) }
+  const tenus = { barricade: exemplaire('barricade', fantome), tourelle: monterVigie((nom) => exemplaire(nom, fantome)).groupe, mine: exemplaire('mine', fantome), barbele: exemplaire('barbeles', fantome) }
   enMain.add(...Object.values(tenus))
   for (const m of enMain.getObjectsByProperty('isMesh', true)) m.add(creerLisere((m as THREE.Mesh).geometry))
   enMain.visible = false
