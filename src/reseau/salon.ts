@@ -120,19 +120,19 @@ export function rejoindreSalon({ equipee, version, niveau, invite, dire, surPart
     lien?.fermer()
     surFin(pourquoi)
   }
-  async function chercher(phrase: string) {
+  async function chercher(phrase: string, perdu = false) {
     for (let essai = 0; !fini; essai++) {
       dire(phrase)
       try {
         lien = await appeler(equipee.code)
         break
       } catch (echec) {
-        if (essai >= ESSAIS) return finir(RATES[echec as Echec] ?? RATES.injoignable)
+        if (essai >= ESSAIS) return finir(perdu ? 'L’hôte ne répond plus' : RATES[echec as Echec] ?? RATES.injoignable)
         await new Promise((r) => setTimeout(r, ENTRE_DEUX))
       }
     }
     if (!lien || fini) return lien?.fermer()
-    lien.surFin = () => void (!fini && chercher('Liaison perdue : je rappelle l’hôte…'))
+    lien.surFin = () => void (!fini && chercher('Liaison perdue : je rappelle l’hôte…', true))
     lien.surMessage = (texte) => {
       const m = lire(texte)
       if (!m || fini) return
