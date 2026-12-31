@@ -2,7 +2,7 @@
 import { COMMANDES_NEUTRES, type Commandes, type Equipement, type Geste, type Partie } from '../partie/partie.ts'
 import { EQUIPE } from '../partie/equipe.ts'
 import { aplatir, appliquer, ecart, type Arbre } from './ecart.ts'
-import { lireGeste, nomPropre, SORTES, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
+import { lireGeste, nomPropre, REPRISE, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
 
 /** Un état tous les deux pas : trente par seconde. */
 const CADENCE = 2
@@ -32,12 +32,12 @@ interface Invite {
   evenements: Arbre[]
 }
 
-const CLES = Object.keys(SORTES) as (keyof Commandes)[]
+const CLES = Object.keys(REPRISE) as (keyof Commandes)[]
 const choisir = (c: Commandes, cles: (keyof Commandes)[]) => Object.fromEntries(cles.map((cle) => [cle, c[cle]])) as Partial<Commandes>
 /** Le second geste, avec ce que le premier demandait et que lui ne demande pas. */
-const reunir = (un: Commandes, deux: Commandes): Commandes => ({ ...deux, ...choisir(un, CLES.filter((cle) => SORTES[cle] !== 'tenu' && deux[cle] === COMMANDES_NEUTRES[cle])) })
+const reunir = (un: Commandes, deux: Commandes): Commandes => ({ ...deux, ...choisir(un, CLES.filter((cle) => REPRISE[cle] !== 'tenu' && deux[cle] === COMMANDES_NEUTRES[cle])) })
 /** Le même geste, continué : ce qui se demande une fois ne se redemande pas. */
-const continuer = (c: Commandes): Commandes => ({ ...c, ...choisir(COMMANDES_NEUTRES, CLES.filter((cle) => SORTES[cle] === 'une fois')) })
+const continuer = (c: Commandes): Commandes => ({ ...c, ...choisir(COMMANDES_NEUTRES, CLES.filter((cle) => REPRISE[cle] === 'une fois')) })
 
 export interface OptionsDeLHote {
   version: string
@@ -175,10 +175,11 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
       const solides = pas % CADENCE === 0 || finie ? aplatir(partie.solides()) : null
       for (const i of invites) {
         if (i.rang === null) continue
-        const { evenements, journal: _, ...vue } = partie.vueDe(i.rang)
+        const { evenements, journal: _, ennemis, equipiers, sanctuaire, ...vue } = partie.vueDe(i.rang)
         i.evenements.push(...(aplatir(evenements) as Arbre[]))
         if (!solides || (i.lien.charge() > ENGORGE && !finie)) continue
-        const etat: Arbre = { ...(aplatir(vue) as Record<string, Arbre>), solides }
+        // Ceux qu'il ne fait que voir, au centimètre : ce sont eux qui pèsent.
+        const etat: Arbre = { ...(aplatir(vue) as Record<string, Arbre>), ...(aplatir({ ennemis, equipiers, sanctuaire }, 100) as Record<string, Arbre>), solides }
         dire(i, { t: 'etat', partie: numero, pas, fait: i.dernier?.n ?? -1, d: ecart(i.base, etat) ?? 0, e: i.evenements })
         i.base = etat
         i.evenements = []

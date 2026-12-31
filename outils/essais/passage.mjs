@@ -74,8 +74,9 @@ try {
   await photo('lunette')
   await dire(`document.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 2 }))`)
 
+  // La place est celle du joueur (`Personnel`), que l'état ne fait que relire : c'est en l'écrivant qu'on trouve à qui elle est.
   // La hallebarde : on l'y place, l'invite la propose, la touche la prend.
-  await dire(`{ const la = { x: 39.2, z: 169.4, pieds: 4.2, auSol: true, yeux: 1.65 }; Object.defineProperty(canton.etat, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.vue, { lacet: Math.PI / 2, tangage: -0.1 }) }`)
+  await dire(`{ const la = { x: 39.2, z: 169.4, pieds: 4.2, auSol: true, yeux: 1.65 }; let lui; const vrai = Object.assign; Object.assign = (a, ...b) => vrai((lui = a), ...b); canton.etat.joueur = la; Object.assign = vrai; Object.defineProperty(lui, 'joueur', { get: () => la, set() {}, configurable: true, enumerable: true }); Object.assign(canton.vue, { lacet: Math.PI / 2, tangage: -0.1 }) }`)
   await jusqua(`/hallebarde/.test(document.querySelector('.invite').textContent)`, 'la hallebarde se propose')
   await photo('temple')
   await touche('KeyE', 'e', 69)

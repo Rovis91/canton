@@ -4,10 +4,11 @@ import { STAND_DE_TIR } from '../partie/decor.ts'
 import { DECORS } from '../partie/decors.ts'
 import { COMMANDES_NEUTRES, creerPartie, emporter, PERSONNEL, type Commandes, type Options, type Partie } from '../partie/partie.ts'
 import { COMPTEURS, KITS, type SorteDeKit } from '../partie/pose.ts'
+import { DE_QUOI_COMMENCER } from '../jeu/niveaux.ts'
 import { aplatir, appliquer, ecart, entre, type Arbre } from './ecart.ts'
 import { creerHote } from './hote.ts'
 import { creerInvite, creerSolides } from './invite.ts'
-import { lireGeste, nomPropre, SORTES, type DeLHote, type Lien } from './messages.ts'
+import { lireGeste, nomPropre, REPRISE, type DeLHote, type Lien } from './messages.ts'
 
 describe('les écarts', () => {
   it('refont l’état d’après, et ne disent rien de ce qui n’a pas changé', () => {
@@ -144,38 +145,35 @@ const aplatirPourDepart = (partie: Partie) => ({ ...partie.etat, ouvertures: { .
 describe('un invité', () => {
   it('compte ses propres kits, de chaque sorte', () => expect(PERSONNEL).toEqual(expect.arrayContaining(COMPTEURS)))
 
-  it('voit sans retard tout ce qui est à lui, aux trois niveaux', async () => {
+  it.each(['xiguan', 'village', 'temple'] as const)('voit sans retard tout ce qui est à lui : %s', async (nom) => {
     // Montré autrement (`A_PART`, invite.ts).
     const aPart = ['joueur', 'arme', 'evenements', 'grappin']
-    for (const nom of ['xiguan', 'village', 'temple'] as const) {
-      const { decor, difficultes } = DECORS[nom]
-      const partie = await creerPartie({ decor, difficulte: difficultes.B })
-      const invite = creerInvite(await creerSolides(decor), aplatirPourDepart(partie))
-      fin.push(() => partie.liberer(), () => invite.liberer())
-      partie.rejoindre('Lin')
-      // Un accesseur resté dans sa vue, relu plus tard, parlerait de l'hôte.
-      expect(propres(partie.vueDe(1))).toEqual([])
-      const chemins = propres(partie.etat).filter(([cle]) => !aPart.includes(cle!))
-      expect(chemins).toEqual(expect.arrayContaining(PERSONNEL.filter((cle) => !aPart.includes(cle)).map((cle) => [cle])))
+    const { decor, difficultes } = DECORS[nom]
+    const partie = await creerPartie({ decor, difficulte: difficultes.B })
+    const invite = creerInvite(await creerSolides(decor), aplatirPourDepart(partie))
+    fin.push(() => partie.liberer(), () => invite.liberer())
+    partie.rejoindre('Lin')
+    // Un accesseur resté dans sa vue, relu plus tard, parlerait de l'hôte.
+    expect(propres(partie.vueDe(1))).toEqual([])
+    const chemins = propres(partie.etat).filter(([cle]) => !aPart.includes(cle!))
+    expect(chemins).toEqual(expect.arrayContaining(PERSONNEL.filter((cle) => !aPart.includes(cle)).map((cle) => [cle])))
 
-      const { evenements: _, journal: __, ...vue } = partie.vueDe(1)
-      const avant = { ...(aplatir(vue) as Record<string, Arbre>), solides: aplatir(partie.solides()) }
-      const apres = structuredClone(avant)
-      const lire = (o: unknown, chemin: string[]) => chemin.reduce((la, cle) => (la as Record<string, unknown>)[cle], o)
-      for (const chemin of chemins) {
-        const v = lire(avant, chemin)
-        ;(lire(apres, chemin.slice(0, -1)) as Record<string, unknown>)[chemin.at(-1)!] = typeof v === 'number' ? v + 1 : typeof v === 'boolean' ? !v : [0.5]
-      }
-      invite.relier({ envoyer: () => {}, charge: () => 0, surMessage: () => {}, surFin: () => {}, fermer: () => {} })
-      invite.entendre({ t: 'partie', partie: 1, commence: true })
-      invite.entrer()
-      for (const [pas, d] of [[100, [avant]], [102, ecart(avant, apres)!]] as const) {
-        invite.entendre({ t: 'etat', partie: 1, pas, fait: -1, d: d as [Arbre], e: [] })
-        invite.avancer(faire())
-      }
-      expect(chemins.filter((chemin) => differences(lire(apres, chemin), lire(invite.etat, chemin)).length).map((chemin) => chemin.join('.'))).toEqual([])
-      fin.splice(0).forEach((f) => f())
+    const { evenements: _, journal: __, ...vue } = partie.vueDe(1)
+    const avant = { ...(aplatir(vue) as Record<string, Arbre>), solides: aplatir(partie.solides()) }
+    const apres = structuredClone(avant)
+    const lire = (o: unknown, chemin: string[]) => chemin.reduce((la, cle) => (la as Record<string, unknown>)[cle], o)
+    for (const chemin of chemins) {
+      const v = lire(avant, chemin)
+      ;(lire(apres, chemin.slice(0, -1)) as Record<string, unknown>)[chemin.at(-1)!] = typeof v === 'number' ? v + 1 : typeof v === 'boolean' ? !v : [0.5]
     }
+    invite.relier({ envoyer: () => {}, charge: () => 0, surMessage: () => {}, surFin: () => {}, fermer: () => {} })
+    invite.entendre({ t: 'partie', partie: 1, commence: true })
+    invite.entrer()
+    for (const [pas, d] of [[100, [avant]], [102, ecart(avant, apres)!]] as const) {
+      invite.entendre({ t: 'etat', partie: 1, pas, fait: -1, d: d as [Arbre], e: [] })
+      invite.avancer(faire())
+    }
+    expect(chemins.filter((chemin) => differences(lire(apres, chemin), lire(invite.etat, chemin)).length).map((chemin) => chemin.join('.'))).toEqual([])
   })
 
   it('marche tout de suite chez lui, l’hôte le suit, et ils finissent au même endroit', async () => {
@@ -333,14 +331,14 @@ describe('un invité', () => {
     expect(invite.etat.finie).toBe(false)
   })
 
-  it('ne perd aucun appui bref quand l’hôte joue deux gestes d’un coup, et ne répète pas ce qui se demande une fois', async () => {
+  it('garde ce que `REPRISE` dit de garder quand l’hôte joue deux gestes d’un coup, E compris, et ne répète pas ce qui se demande une fois', async () => {
     const { frapper, hote } = await monter({ ennemis: [] })
     const lui = frapper('b')
     lui.dire({ t: 'entre', partie: 1 })
     let n = 0
     const envoyer = (...gestes: Partial<Commandes>[]) => lui.dire({ t: 'gestes', partie: 1, n: (n += gestes.length) - gestes.length, g: gestes.map((c) => [{ c }]) })
     const joue = () => hote.gestes()[2]!.commandes
-    const gardees = (Object.keys(SORTES) as (keyof Commandes)[]).filter((cle) => SORTES[cle] !== 'tenu')
+    const gardees = (Object.keys(REPRISE) as (keyof Commandes)[]).filter((cle) => REPRISE[cle] !== 'tenu')
     expect(gardees).toContain('interagir')
     for (const cle of gardees) {
       const demande = COMMANDES_NEUTRES[cle] === null ? 3 : true
@@ -349,7 +347,7 @@ describe('un invité', () => {
       for (let i = 0; i < 7; i++) expect(joue()[cle]).toBe(COMMANDES_NEUTRES[cle])
       envoyer({ [cle]: demande })
       expect(joue()[cle]).toBe(demande)
-      expect([cle, joue()[cle]]).toEqual([cle, SORTES[cle] === 'une fois' ? COMMANDES_NEUTRES[cle] : demande])
+      expect([cle, joue()[cle]]).toEqual([cle, REPRISE[cle] === 'une fois' ? COMMANDES_NEUTRES[cle] : demande])
     }
   })
 
@@ -389,27 +387,46 @@ describe('un invité', () => {
     expect(touches).toBe(tirs)
   })
 
-  it('voit la même partie que l’hôte au quartier, au village et au temple, pour moins de 60 Ko par seconde', async () => {
-    for (const nom of ['xiguan', 'village', 'temple'] as const) {
-      const { decor, difficultes } = DECORS[nom]
-      const { partie, invite, jouer, fil } = await monter({ decor, graine: 3, difficulte: difficultes.B, ouvert: 4, sortie: true })
-      jouer(1, {}, { ecourter: true })
-      jouer(60, {}, { ecourter: true })
-      partie.etat.vie = 1e6
+  it('à quatre, au plus fort du temple, reçoit moins de 60 Ko dans la pire seconde', async () => {
+    const { decor, difficultes: { B } } = DECORS.temple
+    const { partie, jouer, frapper, fil } = await monter({ decor, graine: 3, equipement: DE_QUOI_COMMENCER, difficulte: { ...B, vagues: [B.vagues[7]!], derniere: 1 } })
+    for (const jeton of ['x', 'y']) frapper(jeton).dire({ t: 'entre', partie: 1 })
+    jouer(10)
+    expect(partie.etat.equipiers.filter((e) => e.present)).toHaveLength(4)
+    let [pire, foule] = [0, 0]
+    for (let seconde = 0; seconde < 15; seconde++) {
       const avant = fil().octets()
-      jouer(900, {}, { lacet: 1 })
-      expect(partie.etat.ennemis.length).toBeGreaterThan(3)
-      expect((fil().octets() - avant) / 15).toBeLessThan(60_000)
-      expect(invite.etat.ennemis.map((e) => e.id)).toEqual(expect.arrayContaining(partie.etat.ennemis.slice(0, 3).map((e) => e.id)))
-      expect(invite.etat.vague).toBe(partie.etat.vague)
-      // Au repos : l'hôte arrêté, l'invité rattrape le dernier état et doit montrer le même, champ par champ.
-      jouer(30)
-      partie.etat.finie = true
-      jouer(40)
-      // Le journal et les événements ne voyagent pas dans l'état ; le recul est celui de son arme, jouée chez lui ; l'état s'arrête au pas montré.
-      const expres = ['journal', 'evenements', 'arme.recul']
-      expect(differences(partie.vueDe(1), invite.etat).filter((chemin) => !expres.some((debut) => chemin === debut || chemin.startsWith(`${debut}.`)))).toEqual([])
-      fin.splice(0).forEach((f) => f())
+      for (let n = 0; n < 60; n++) {
+        const t = seconde * 60 + n
+        partie.etat.vie = 1e6
+        foule = Math.max(foule, partie.etat.ennemis.length)
+        jouer(1, { avant: Math.sin(t / 50), lacet: Math.PI + Math.sin(t / 40), tir: n < 30 }, { ecourter: true, avant: Math.cos(t / 60), lacet: Math.PI + Math.cos(t / 40), tir: n >= 30 })
+      }
+      pire = Math.max(pire, fil().octets() - avant)
     }
+    expect(foule).toBeGreaterThan(25)
+    expect(pire).toBeGreaterThan(20_000)
+    expect(pire).toBeLessThan(57_000)
+  }, 60_000)
+
+  it.each(['xiguan', 'village', 'temple'] as const)('voit la même partie que l’hôte, pour moins de 60 Ko par seconde : %s', async (nom) => {
+    const { decor, difficultes } = DECORS[nom]
+    const { partie, invite, jouer, fil } = await monter({ decor, graine: 3, difficulte: difficultes.B, ouvert: 4, sortie: true })
+    jouer(1, {}, { ecourter: true })
+    jouer(60, {}, { ecourter: true })
+    partie.etat.vie = 1e6
+    const avant = fil().octets()
+    jouer(900, {}, { lacet: 1 })
+    expect(partie.etat.ennemis.length).toBeGreaterThan(3)
+    expect((fil().octets() - avant) / 15).toBeLessThan(60_000)
+    expect(invite.etat.ennemis.map((e) => e.id)).toEqual(expect.arrayContaining(partie.etat.ennemis.slice(0, 3).map((e) => e.id)))
+    expect(invite.etat.vague).toBe(partie.etat.vague)
+    // Au repos : l'hôte arrêté, l'invité rattrape le dernier état et doit montrer le même, champ par champ.
+    jouer(30)
+    partie.etat.finie = true
+    jouer(40)
+    // Le journal et les événements ne voyagent pas dans l'état ; le recul est celui de son arme, jouée chez lui.
+    const expres = ['journal', 'evenements', 'arme.recul']
+    expect(differences(partie.vueDe(1), invite.etat).filter((chemin) => !expres.some((debut) => chemin === debut || chemin.startsWith(`${debut}.`)))).toEqual([])
   })
 })

@@ -305,7 +305,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'palanquin') bruire(DU_PALANQUIN[e.etape], e.point)
         else if (e.type === 'petards') bruire(DES_PETARDS[e.etape], e.point)
         else if (e.type === 'dragon') bruire(DU_DRAGON[e.etape], e.point)
-        else if (e.type === 'hallebarde') moteur.jouer('livraison-prise', { vitesse: 0.75 })
+        else if (e.type === 'hallebarde' && e.par === undefined) moteur.jouer('livraison-prise', { vitesse: 0.75 })
         else if (e.type === 'replique') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'parole') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'compagnon' && (e.etape === 'touche' || e.etape === 'aTerre' || e.etape === 'mort')) {

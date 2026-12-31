@@ -213,6 +213,7 @@ export interface Invite {
   geste: number
 }
 
+/** Un champ propre à un joueur se déclare aussi dans `PERSONNEL`, plus bas ; tout autre est à toute l'équipe. */
 export interface Etat extends Kits {
   /** Nombre de pas joués. */
   pas: number
@@ -414,14 +415,14 @@ export interface Options extends /** Les kits portés au début de la partie, po
   version?: string
 }
 
-/** Ce qu'un joueur porte et emmène d'un niveau à l'autre. */
-const PORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', ...COMPTEURS, 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
+/** Ce qui est recopié tel quel d'un niveau à l'autre (`emporter`) ; `argent`, `poches` et `score` sont à toute l'équipe, et l'arme n'emmène que `portees` et `enMain` : `Equipement` les ajoute. */
+const EMPORTE = ['vie', 'vieMax', 'armure', 'atouts', 'rabais', ...COMPTEURS, 'reserveDeGrenades', 'reserveDeCocktails'] as const satisfies readonly (keyof Etat)[]
 /** Ce que l'état dit d'un joueur, et qui change avec lui ; tout le reste est à tous. L'invité (invite.ts) en tire ce qu'il montre sans retard. */
-export const PERSONNEL = [...PORTE, 'rang', 'chute', 'remis', 'joueur', 'arme', 'liste', 'panier', 'entrave', 'grappin', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'evenements'] as const satisfies readonly (keyof Etat)[]
+export const PERSONNEL = [...EMPORTE, 'rang', 'chute', 'remis', 'joueur', 'arme', 'liste', 'panier', 'entrave', 'grappin', 'caisseDevant', 'tasDevant', 'pistolets', 'pistoletDevant', 'scelleDevant', 'passageVu', 'passageDevant', 'invite', 'apercu', 'demontage', 'signal', 'evenements'] as const satisfies readonly (keyof Etat)[]
 type Personnel = Pick<Etat, (typeof PERSONNEL)[number]>
 
 /** Ce qu'on garde d'un niveau à l'autre (#121) : tout ce qu'on porte, rien de ce qui est posé. */
-export interface Equipement extends Pick<Etat, (typeof PORTE)[number] | 'argent' | 'poches' | 'score'> {
+export interface Equipement extends Pick<Etat, (typeof EMPORTE)[number] | 'argent' | 'poches' | 'score'> {
   portees: EtatArme['portees']
   enMain: number
 }
@@ -430,8 +431,8 @@ const PRESQUE_VIDE = 60
 /** L'équipement d'un joueur à cet instant ; ce qu'il a payé et n'a pas encore pris lui est donné. */
 export function emporter(etat: Etat): Equipement {
   const { argent, poches, score, arme: { portees, enMain } } = etat
-  const porte = Object.fromEntries(PORTE.map((cle) => [cle, etat[cle]])) as Pick<Etat, (typeof PORTE)[number]>
-  return structuredClone({ ...porte, argent, poches, score, portees, enMain })
+  const recopie = Object.fromEntries(EMPORTE.map((cle) => [cle, etat[cle]])) as Pick<Etat, (typeof EMPORTE)[number]>
+  return structuredClone({ ...recopie, argent, poches, score, portees, enMain })
 }
 
 /** Un joueur, avec ce que la partie garde de lui d'un pas à l'autre. */
@@ -1224,8 +1225,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   /** Où remettre celui qui arrive ou revient : à côté d'un coéquipier debout, les pieds au sec ; sans personne, au départ. */
   function placer(j: Joueur) {
-    const hote = joueurs.find((h) => h !== j && h.present && !h.perso.chute && h.perso.joueur.auSol && h.perso.joueur.pieds > (decor.lagune?.eau ?? -Infinity) - 0.2)?.perso.joueur
-    const la = hote ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
+    const places = joueurs.filter((h) => h !== j && h.present && !h.perso.chute).map((h) => h.perso.joueur).sort((a, b) => Number(b.auSol) - Number(a.auSol)).map(({ x, z, pieds, auSol }) => {
+      // Tous sautent : le sol sous l'un d'eux.
+      const sous = auSol ? 0 : physique.lancerRayon([x, pieds + 0.2, z], [0, -1, 0], 20, true)
+      return { x, z, pieds: sous === null ? -Infinity : auSol ? pieds : pieds + 0.2 - sous }
+    })
+    const la = places.find((p) => p.pieds > (decor.lagune ? decor.lagune.eau - 0.2 : -1e3)) ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
     pour(j, () => {
       moi.allant = auRepos()
       lagune?.sortirDeLEau()

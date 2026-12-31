@@ -245,6 +245,35 @@ describe('ce que tout le monde reçoit, ou un seul', () => {
     expect(lui().sanctuaire!.hallebarde).toBe(true)
   })
 
+  it('au temple, une porte ne se barre pas sur un joueur à terre, et chacun compte pour les palanquins', async () => {
+    const { decor, difficultes: { B } } = DECORS.temple
+    const nom = decor.sanctuaire!.lignes[0]!.portes[0]!
+    const { centre: [x, , z] } = decor.sanctuaire!.portes[nom]!
+    for (const vie of [0, 100]) {
+      partie = await creerPartie({ decor: { ...decor, depart: { ...decor.depart, x, z, pieds: decor.sanctuaire!.lignes[0]!.devant.y } }, graine: 7, difficulte: { ...B, vagues: [{ goules: 0, brutes: 0, cadence: 1, palanquins: 2 }], derniere: 9 } })
+      partie.rejoindre('Lin', { ...emporter(partie.etat), vie })
+      // L'hôte s'écarte de la porte ; Lin y reste, à terre ou relevé.
+      jouer(90, { avant: 1 })
+      for (let n = 0; n < 300 && !partie.etat.vague; n++) jouer(1, { ecourter: true })
+      expect(partie.etat.vague).toBe(1)
+      expect(partie.etat.restants).toBe(21)
+      const porte = partie.etat.sanctuaire!.portes.find((p) => p.nom === nom)!
+      expect(lui().chute?.etape).toBe(vie ? undefined : 'aTerre')
+      expect(porte.etape).toBe('ouverte')
+      if (!vie) {
+        // Parti, il ne la tient plus ouverte.
+        partie.presenter(1, false)
+        jouer(5)
+        expect(porte.etape).toBe('barree')
+        partie.liberer()
+      }
+      else {
+        jouer(120, {}, { avant: 1 })
+        expect(porte.etape).toBe('barree')
+      }
+    }
+  }, 30_000)
+
   it('au temple, ce que le village apporte au calme est pour chacun, sauf l’argent, versé une fois', async () => {
     const { decor, difficultes: { B } } = DECORS.temple
     const gagne = async (nombre: number) => {
@@ -264,6 +293,19 @@ describe('ce que tout le monde reçoit, ou un seul', () => {
     expect(lui().vie).toBeGreaterThan(50)
     expect(lui().arme.portees.some((p) => p.reserve > 0)).toBe(true)
   }, 30_000)
+})
+
+it('met celui qui arrive au sol, à côté d’un ami, même si l’ami saute', async () => {
+  partie = await creerPartie({ ennemis: [] })
+  const { x, z } = partie.etat.joueur
+  jouer(120, { avant: 1 })
+  jouer(12, { saut: true })
+  const { joueur } = partie.etat
+  expect(joueur.auSol).toBe(false)
+  expect(Math.hypot(joueur.x - x, joueur.z - z)).toBeGreaterThan(3)
+  partie.rejoindre('Lin')
+  expect(Math.hypot(lui().joueur.x - joueur.x, lui().joueur.z - joueur.z)).toBeLessThan(1)
+  expect(lui().joueur.pieds).toBeLessThan(0.1)
 })
 
 describe('les ennemis', () => {
