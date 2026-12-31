@@ -59,13 +59,13 @@ def cadre(d):
         for x in (-0.1, 0.0, 0.1):
             fer_de(q).tube([(x, 0.30, 0.06), (x, 0.36, 0.23), (x, 0.64, 0.23), (x, 0.70, 0.06)], 0.012, 4)
     n = a.avec(mat='toile', teinte='charbon', usure=0.0, mousse=0.0, ton=0.0)
-    n.rect((-X, 0, -0.78), (X, 0, -0.78), (-X, HAUT, -0.78), 2.0)
+    n.rect((-X, 0, -0.32), (X, 0, -0.32), (-X, HAUT, -0.32), 2.0)
     for k in range(4):                                                   # au fond, les nervures du tunnel : on devine qu'il continue
         x, h = X * (0.86 - 0.17 * k), HAUT * (0.90 - 0.14 * k)
         c = n.avec(mat='acier', ton=0.16 - 0.03 * k)
         for s in (-1, 1):
-            c.boite(min(s * x, s * (x - 0.10)), max(s * x, s * (x - 0.10)), 0, h, -0.77, -0.75 + 0.01 * k, 'fgd')
-        c.boite(-x, x, h, h + 0.10, -0.77, -0.75 + 0.01 * k, 'fhb')
+            c.boite(min(s * x, s * (x - 0.10)), max(s * x, s * (x - 0.10)), 0, h, -0.31, -0.29 + 0.01 * k, 'fgd')
+        c.boite(-x, x, h, h + 0.10, -0.31, -0.29 + 0.01 * k, 'fhb')
     o.volume((0, (HAUT + 1) / 2, 0), (LARGE + 2 * PILE, HAUT + 1, 1.6))
     return o
 

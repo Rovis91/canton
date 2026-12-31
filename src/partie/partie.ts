@@ -1400,7 +1400,12 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const { x, z } = etat.joueur
         const la = etat.sortie
         if (!options.sortie || (!decor.blindee && !lagune)) etat.finie = --resteDeVictoire <= 0
-        else if (la && x >= la.x[0] && x <= la.x[1] && z >= la.z[0] && z <= la.z[1]) etat.finie = true
+        else if (la && x >= la.x[0] && x <= la.x[1] && z >= la.z[0] && z <= la.z[1]) {
+          // Ce qu'il avait payé et pas encore pris part avec lui.
+          for (const nom of etat.panier.arrivee) recevoir(nom)
+          etat.panier.arrivee = []
+          etat.finie = true
+        }
         else if (!la && --resteDeVictoire <= 0 && (etat.sortie = decor.blindee?.sortie ?? lagune!.etat.depart)) etat.evenements.push({ type: 'sortie' })
       }
       else if (etat.vie <= 0) {

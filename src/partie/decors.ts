@@ -82,7 +82,5 @@ export const DECORS = {
 } satisfies Record<string, { decor: Decor; difficultes: Record<NomDifficulte, Difficulte> }>
 export type NomDecor = keyof typeof DECORS
 
-/** Le décor où le jeu s'ouvre. */
-export const DECOR_DU_JEU: NomDecor = 'xiguan'
 /** Le décor que jouent la simulation et le balayage sans autre consigne (`-- --decor arene` pour l'arène de E2). */
 export const DECOR_DES_OUTILS: NomDecor = 'xiguan'

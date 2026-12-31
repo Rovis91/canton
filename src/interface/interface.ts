@@ -24,6 +24,9 @@ export interface Reglages {
 export interface Prise {
   /** Les réglages en cours, relus à chaque affichage. */
   reglages: Readonly<Reglages>
+  /** Le niveau de cette page, et ce qui en ouvre un autre. */
+  niveau: Readonly<{ numero: 1 | 2; titre: string; chinois: string; phrase: string; vague: string }>
+  changerDeNiveau(numero: 1 | 2): void
   difficultes: Record<string, { nom: string; derniere?: number; vagues?: readonly { boss?: boolean }[] }>
   regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]): void
   /** « Jouer », « Reprendre » ou « Rejouer », dans le geste du joueur : la souris peut être capturée. */
@@ -46,6 +49,8 @@ export interface Bilan {
   secondes: number
   tues: number
   score: number
+  /** Ce qu'il emporte, dit sous le score ; vide : rien. */
+  emporte: string
   /** Le meilleur score d'avant cette partie, à cette difficulté ; null : la partie ne compte pas. */
   record: number | null
 }
@@ -117,7 +122,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   let racine: Racine | null = null
   let ecran: Ecran | null = null
   let ouvertA = 0
-  let bilan: Bilan = { victoire: false, vague: 0, secondes: 0, tues: 0, score: 0, record: null }
+  let bilan: Bilan = { victoire: false, vague: 0, secondes: 0, tues: 0, score: 0, emporte: '', record: null }
   let pret = { oui: false, texte: 'Chargement…' }
 
   const img = (nom: string, x: number, y: number, h: number) => `<img class="p" alt="" src="${url(nom)}" style="left:${x}px;top:${y}px;height:${h}px">`
@@ -139,12 +144,13 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
 
+  const fins = { 1: ['Tu as tenu.', 'Le quartier s’est tu.'], 2: ['Tu es parti. À suivre…', 'Le village s’est tu.'] } as const
   const DESSINS: Record<Ecran, () => string> = {
     accueil: () => `<img class="p planche" alt="" src="${url('planche-accueil')}"><div class="p cote milieu"><div class="p encre use titre">${zh('廣州')}<b>CANTON</b></div>
-      <h1 class="p use" style="${boite(1300, 300, 540, 110)}">Vous avez été désigné comme le sonneur.</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
+      <h1 class="p use" style="${boite(1300, 300, 540, 110)}">${prise.niveau.phrase}</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
     pause: () => composer(`${lieu('lieu-grue', 'height:100%;opacity:.8')}`, img('gravure-sonneur-dos', 80, 110, 1180), enseigne('暫停', 'PAUSE') + panneau(1062, 260, 640, 560, 0.7, menuVide(66, 76, 508))),
     fin: () => composer(`${lieu('lieu-quartier', 'height:818px')}<div class="p ciel"></div>`, bilan.victoire ? `${tombee('gravure-brute', 1060, 640, 640)}${tombee('gravure-goule-traine', 420, 700, 520)}${img('gravure-sonneur', -60, 60, 1330)}` : `${img('gravure-goule-bras', 60, 520, 640)}${img('gravure-goule-traine', 640, 540, 620)}${img('gravure-brute', 230, 250, 900)}${img('gravure-goule-griffe', 20, 620, 560)}`,
-      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${bilan.victoire ? 'Tu as tenu.' : 'Le quartier s’est tu.'}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>Vague ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span></p>${menuVide(66, 372, 508)}`)),
+      enseigne('廣州', 'CANTON') + panneau(1062, 160, 640, 760, -0.8, `<h1 class="p use" style="${boite(74, 104, 500, 60)}">${fins[prise.niveau.numero][bilan.victoire ? 0 : 1]}</h1><p class="p encre use bilan" style="${boite(74, 176, 512, 200)}">${zh(`第${chiffresChinois(bilan.vague)}波`)}<b>${prise.niveau.vague} ${bilan.vague}<small>${surCombien()}</small></b><span class="main">${Math.floor(bilan.secondes / 60)} min ${bilan.secondes % 60} s, ${nombre(bilan.tues)} goule${bilan.tues > 1 ? 's abattues' : ' abattue'}</span><span class="main score">${nombre(bilan.score)} points${bilan.record === null ? '' : bilan.score > bilan.record ? ' : nouveau record' : `, record : ${nombre(bilan.record)}`}</span>${bilan.emporte ? `<span class="main">${bilan.emporte}</span>` : ''}</p>${menuVide(66, 372, 508)}`)),
     reglages: () => composer('', `<div class="p portrait">${img('gravure-portrait-sonneur', -160, 30, 1130)}</div>`, enseigne('廣州', 'CANTON') + panneau(762, 210, 940, 660, -0.6, titre('Réglages', '設置', 66) + menuVide(66, 172, 808))),
     touches: () => composer('', img('gravure-haleuse', -170, 60, 1080), enseigne('廣州', 'CANTON') + panneau(762, 40, 940, 1000, 0.5, `${titre('Les touches', '按鍵', 58)}<ul class="p touches encre use" style="${boite(78, 152, 784, 660)}">${TOUCHES.map(([touche, action, chinois]) => `<li><b>${touche}</b><span class="main">${action}</span>${zh(chinois)}</li>`).join('')}</ul>${menuVide(66, 808, 808)}`)),
   }
@@ -167,6 +173,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   }
   const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
+  const autreNiveau = (): Choix => (prise.niveau.numero === 1 ? { texte: 'Niveau 2', chinois: '第二', va: quandPret(() => prise.changerDeNiveau(2)) } : { texte: 'Niveau 1', chinois: '第一', va: quandPret(() => prise.changerDeNiveau(1)) })
   const CHOIX: Record<Ecran, () => Choix[]> = {
     accueil: () => [
       jouer('Jouer', '開始'),
@@ -179,10 +186,11 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
           if (pret.oui) prise.regler('difficulte', nom)
         }, true),
       },
+      autreNiveau(),
       ...reglagesEtTouches,
     ],
     pause: () => [jouer('Reprendre', '繼續'), ...reglagesEtTouches, { texte: 'Recommencer', chinois: '重新開始', va: quandPret(prise.quitter) }],
-    fin: () => [jouer('Rejouer', '再來'), reglagesEtTouches[0]!, { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
+    fin: () => [...(bilan.victoire && prise.niveau.numero === 1 ? [{ texte: 'Continuer', chinois: '繼續', va: quandPret(() => prise.changerDeNiveau(2)) }, jouer('Rejouer', '再來')] : [jouer('Rejouer', '再來'), reglagesEtTouches[0]!]), { texte: 'Accueil', chinois: '首頁', va: quandPret(prise.quitter) }],
     reglages: () => [
       { texte: 'Volume', chinois: '音量', regle: regle(() => jauge(Math.round(reglages.volume * 10)), (sens) => prise.regler('volume', cran(Math.round(reglages.volume * 10), sens) / 10)) },
       { texte: 'Souris', chinois: '鼠標', regle: regle(() => jauge(plusProche(reglages.sensibilite)), (sens) => prise.regler('sensibilite', VITESSES[cran(plusProche(reglages.sensibilite), sens)]!)) },
@@ -510,7 +518,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     evenement(evenement, { liste }) {
       if (evenement.type === 'vague') {
         const annonce = $('.annonce')
-        annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="Vague ${evenement.numero}${surCombien()}">${evenement.numero}<small>${surCombien()}</small></b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
+        annonce.innerHTML = `<div class="use">${brosse(600, 330, 83)}<b class="p encre" aria-label="${prise.niveau.vague} ${evenement.numero}${surCombien()}">${evenement.numero}<small>${surCombien()}</small></b>${zh(`第${chiffresChinois(evenement.numero)}波`)}</div>`
       }
       if (evenement.type === 'refus' && commande && liste) commande.avis = refus(evenement.article, evenement.raison, liste)
       if (evenement.type === 'achat' && evenement.point === 'atelier' && commande) commande.avis = `${NOMS[evenement.article]} : c’est fait, tu l’as sur toi`

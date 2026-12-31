@@ -4,10 +4,10 @@ import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
-import { DECORS, DECOR_DU_JEU } from '../partie/decors.ts'
+import { DECORS } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
-import { COMMANDES_NEUTRES, PAS, creerPartie, type Etat, type Partie } from '../partie/partie.ts'
+import { COMMANDES_NEUTRES, PAS, creerPartie, emporter, type Etat, type Partie } from '../partie/partie.ts'
 import type { RefusDePose, SorteDeKit } from '../partie/pose.ts'
 import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
@@ -20,17 +20,19 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
+import { adresseDe, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
 
-/** Le décor où le jeu se joue, et ses préréglages de difficulté. */
-const { decor, difficultes: DIFFICULTES } = DECORS[DECOR_DU_JEU]
+const parametres = new URLSearchParams(location.search)
+/** Le niveau de cette page : son décor et ses préréglages de difficulté. */
+const niveau = niveauDemande(parametres)
+const { decor, difficultes: DIFFICULTES } = DECORS[niveau.decor]
 const DANS = decor.aLEcran?.dans ?? decor.nom ?? 'le décor'
 const element = <T extends HTMLElement>(id: string) => document.querySelector<T>(`#${id}`)!
 const canvas = element<HTMLCanvasElement>('scene')
 // `?robot` dans l'adresse : le robot joue le circuit du décor, vu par ses yeux, sans la souris. `?robot=econome`, `campeur`
 // ou `coureur` : ce robot joue une partie entière, celle de graine 1, jusqu'à l'écran de fin. `&vitesse=8` (ou `?robot=8` pour
 // le circuit) le fait jouer huit fois plus vite, pour les vérifications de l'agent.
-const parametres = new URLSearchParams(location.search)
 const parametreRobot = parametres.get('robot')
 const nomRobot = ROBOTS.find((nom) => nom === parametreRobot) ?? null
 const vitesse = Math.max(1, Number(parametres.get('vitesse') ?? parametreRobot) || 1)
@@ -86,7 +88,7 @@ async function creerLaPartie() {
   robotJoueur?.liberer()
   robotJoueur = nomRobot && (await creerRobotJoueur(nomRobot, DIFFICULTES[reglages.difficulte], graine, decor))
   const identite = { rang: (journaux.at(-1)?.rang ?? 0) + 1, date: new Date().toISOString(), version: VERSION_DU_JEU }
-  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot && { ouvert: true as const }) })
+  return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero === 2 && { equipement: equipementDArrivee(stockage) }) })
 }
 
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
@@ -95,6 +97,11 @@ let charge = false
 let capture = Promise.resolve()
 const ihm = creerInterface(element('interface'), {
   reglages,
+  niveau,
+  changerDeNiveau(numero) {
+    garder(false)
+    location.search = adresseDe(parametres, numero)
+  },
   difficultes: DIFFICULTES,
   regler,
   outils: element('outils'),
@@ -177,8 +184,7 @@ let chiffre: number | null = null
 let molette = 0
 /** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
 let enPose: { crans: number; sorte: SorteDeKit; /** La tourelle debout qu'il change de place. */ deplace?: string } | null = null
-/** Au pied de la grue, on regarde le quartier, dos à l'eau. */
-const VUE_DU_DEPART: Vue = { lacet: Math.PI, tangage: 0 }
+const VUE_DU_DEPART: Vue = niveau.vueDuDepart
 let vue: Vue = VUE_DU_DEPART
 let enJeu = false
 let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
@@ -209,9 +215,20 @@ const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${
 function afficherMenu() {
   const { pas, finie, victoire, vague, compteurs, score } = partie.etat
   const secondes = Math.floor(pas * PAS)
+  // Il part : son équipement passe au niveau suivant ; le compagnon vivant lui laisse son fusil.
+  let emporte = ''
+  if (finie && victoire && !nomRobot) {
+    if (niveau.numero === 1) {
+      rangerArrivee(emporter(partie.etat), stockage)
+      emporte = 'Tout ce que tu portes te suit.'
+    } else if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') {
+      gagnerLeFusil(stockage)
+      emporte = 'Ton compagnon est vivant : il te laisse son fusil de précision.'
+    }
+  }
   // Échap pendant l'ouverture met en pause : on n'est déjà plus à l'accueil.
   const accueil = pas === 0 && !(ouverture && (ouverture.etape === 'cable' || ouverture.depuis))
-  if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues, score, record: marquerLeRecord() })
+  if (finie) ihm.menu('fin', { victoire, vague, secondes, tues: compteurs.tues, score, emporte, record: marquerLeRecord() })
   else ihm.menu(accueil ? 'accueil' : 'pause')
   element('temps').textContent = accueil ? '' : `Temps joué : ${secondes} s — Replacements : ${compteurs.replacements} — Retours au départ : ${compteurs.sorties}`
   garder(false)
@@ -227,7 +244,7 @@ function garder(relance: boolean) {
 }
 
 /** Retient le score de la partie s'il est le meilleur, et rend le record d'avant ; null pour un robot, qui n'en a pas. */
-const marquerLeRecord = () => (robot || nomRobot ? null : rangerRecord(records, partie.etat.journal.difficulte, partie.etat.score, stockage))
+const marquerLeRecord = () => (robot || nomRobot ? null : rangerRecord(records, partie.etat.journal.difficulte + (niveau.numero === 2 ? ' (niveau 2)' : ''), partie.etat.score, stockage))
 
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
