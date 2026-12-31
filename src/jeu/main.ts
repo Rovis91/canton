@@ -4,11 +4,11 @@ import { creerMusique } from '../son/musique.ts'
 import { OUVERTURE_EN_CHINOIS, traduire } from './paroles.ts'
 import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
-import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
+import { DU_MATERIAU, PASSAGES, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
 import { BOURSE } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
-import { GRENADES, type Article } from '../partie/achats.ts'
+import { GRENADES } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
@@ -18,6 +18,7 @@ import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
+import { PAS_D_ANNONCE, PIECES, annonceDuPas, type Annonce } from './annonces.ts'
 import { creerMarques } from './marques.ts'
 import { CHUTE, aTerre, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
@@ -308,8 +309,7 @@ let avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis, equipier
 let mort: number | null = null
 let reste = 0
 /** Le dernier message (vague qui commence, prime reçue, achat fait ou refusé), montré jusqu'à ce pas de la partie. */
-let message = { texte: '', fin: 0 }
-const PAS_DE_MESSAGE = 3 * 60
+let message: Annonce = { texte: '', fin: 0 }
 
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
@@ -325,10 +325,7 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   porte: 'Laisse la porte libre',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
-const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
 const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele, petards: partie.etat.kitsPetards })
-/** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
-const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 /** Chez l'hôte : ce que chaque invité emporte au niveau suivant ; et la vraie partie, celle d'où il le lit. */
 let equipements: Equipee['equipements'] = {}
 let premiereOuSuivante: Partie = premiere
@@ -688,17 +685,6 @@ function templeDevant({ sanctuaire }: typeof partie.etat) {
   return porte.etape === 'barree' ? 'E tenue : rouvrir la porte' : 'E tenue : barrer la porte'
 }
 const CE_QU_IL_FAIT = { soigneuse: 'ici, elle te soigne', charpentier: 'ici, il barre une porte à chaque assaut', veilleur: 'ici, il tire avec toi' }
-/** Ce qui se passe au temple, en une phrase. */
-function direLeTemple(e: Etat['evenements'][number]): string {
-  if (e.type === 'clochettes') return `Des clochettes ${decor.sanctuaire!.cotes[e.cote].ou}`
-  if (e.type === 'hallebarde') return 'La hallebarde remplace la mailloche. F : tout ce qui est devant recule'
-  if (e.type === 'palanquin') return e.etape === 'vient' ? 'Un palanquin blindé : tire ses porteurs, par le côté' : 'Le palanquin est par terre'
-  if (e.type === 'survivant') return { pris: `Ils emportent ${e.qui} !`, libre: `${majuscule(e.qui)} est libre`, perdu: `Tu as perdu ${e.qui}`, part: `${majuscule(e.qui)} descend au bateau`, sauve: `${majuscule(e.qui)} est à bord` }[e.etape]
-  if (e.type === 'porte') return e.etape === 'cedee' ? `${majuscule(DECORS.temple.decor.aLEcran?.emplacements[e.nom] ?? 'la porte')} a cédé !` : ''
-  if (e.type === 'dragon') return { vient: 'Le dragon de toile !', pare: 'Sa tête arrête les balles : tire ceux qui le portent', perd: '', avale: 'Il a pris quelqu’un : tue un porteur, il le lâchera', lache: 'Il l’a lâché !', seul: 'Il est seul : sa tête ne le protège plus', mort: 'Le dragon est mort' }[e.etape]
-  return ''
-}
-const majuscule = (texte: string) => texte.charAt(0).toUpperCase() + texte.slice(1)
 /** N'écrit que ce qui change : l'écran est relu à chaque image. */
 const ecrire = (id: string, texte: string) => { if (element(id).textContent !== texte) element(id).textContent = texte }
 /** À plusieurs : à terre, hors de combat, ou devant quelqu'un à relever. */
@@ -732,14 +718,6 @@ function afficherEtat(etat = partie.etat) {
   ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
 }
 
-/** Ce que l'auteur seul lit : ses coéquipiers le voient. */
-const DE_L_AUTEUR = new Set<Etat['evenements'][number]['type']>(['pose', 'mine', 'barbele', 'demontage', 'passage', 'hallebarde'])
-function direLEquipe({ rang, geste }: Extract<Etat['evenements'][number], { type: 'equipier' }>) {
-  const { rang: moi, equipiers } = partie.etat
-  if (rang === moi) return { releve: 'Te revoilà debout', revient: 'C’est le calme : te revoilà', tir: '', coup: '', aTerre: '', mort: '', arrive: '', part: '' }[geste]
-  const nom = equipiers[rang]?.nom
-  return nom ? { tir: '', coup: '', aTerre: `${nom} est à terre !`, releve: `${nom} est debout`, mort: `${nom} est hors de combat, de retour au prochain calme`, revient: `${nom} est de retour`, arrive: `${nom} rejoint la partie`, part: `${nom} a quitté la partie` }[geste] : ''
-}
 /** De 0, debout, à 1, à terre : la vue y va en une demi-seconde. */
 let couche = 0
 /** Hors de combat : le rang de celui par les yeux de qui il voit ; un clic en change. */
@@ -879,40 +857,10 @@ function image(instant: number) {
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'seisme') affichage.trembler()
         if (evenement.type === 'corpsACorps') affichage.cogner()
-        const deLEquipe = evenement.type === 'equipier' ? direLEquipe(evenement) : ''
-        if (deLEquipe) message = { texte: deLEquipe, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        // Ce qu'un coéquipier pose ou refait se voit : le dire ferait croire que c'est soi.
-        if (evenement.par !== undefined && DE_L_AUTEUR.has(evenement.type)) continue
-        if (evenement.type === 'prime') message = { texte: `${niveau.numero > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'commande') message = { texte: partie.etat.victoire ? 'Ta commande redescend tout de suite' : 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'explosion') affichage.souffler(evenement.point, evenement.rayon)
         if (evenement.type === 'vague' && niveau.numero < 3 && evenement.numero >= (niveau.numero === 1 ? 10 : 5)) preparerLaSuite()
-        const auTemple = decor.sanctuaire ? direLeTemple(evenement) : ''
-        if (auTemple) message = { texte: auTemple, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'bateau' && evenement.etape === 'cloche' && !partie.etat.victoire && decor.lagune) message = { texte: `Une cloche : le bateau vient à quai, devant ${decor.lagune.escales.find((e) => e.nom === evenement.escale)!.lieu}`, fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
-        if (evenement.type === 'bateau' && evenement.etape === 'part') message = { texte: 'Le bateau repart', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'compagnon' && evenement.etape === 'secouru') message = { texte: 'Il se bat avec toi. S’il finit vivant, tu gagnes son fusil', fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
-        if (evenement.type === 'compagnon' && evenement.etape === 'mort') message = { texte: 'Ton compagnon est mort', fin: partie.etat.pas + 2 * PAS_DE_MESSAGE }
-        if (evenement.type === 'livraison') message = { texte: evenement.lancees ? 'Les veilleurs te lancent des munitions !' : `Livraison prise : ${enListe(evenement.articles)}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'passage' && evenement.etape === 'fait' && evenement.sorte === 'passage') message = { texte: `${PASSAGES[evenement.nom]} : refait`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'pistolet') message = { texte: evenement.nom === 'paire' ? 'Un pistolet dans chaque main' : 'Pistolet pris', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        const piece = PIECES[('emplacement' in evenement && partie.etat.emplacements.find((e) => e.nom === evenement.emplacement)?.sorte) || 'barricade']
-        if (evenement.type === 'pose')
-          message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'barbele' && evenement.etape === 'pose') message = { texte: 'Barbelés posés', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'butin') message = { texte: `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'acces' && evenement.etape === 'ouvert') message = { texte: `Accès ouvert : tes points comptent × ${fois(partie.etat.multiplicateur)} — ${ACCES.materiaux} bois, ${ACCES.materiaux} ferraille, ${ACCES.materiaux} poudre`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'brulure') message = { texte: `Le feu te brûle : −${evenement.degats}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'explosion') {
-          affichage.souffler(evenement.point, evenement.rayon)
-          const quoi = evenement.bidon ? 'Bidon explosé' : evenement.mine ? 'Mine' : 'Grenade'
-          if (evenement.bidon || evenement.degats) message = { texte: evenement.degats ? `${quoi} : −${evenement.degats}` : quoi, fin: partie.etat.pas + PAS_DE_MESSAGE }
-        }
       }
-      if (partie.etat.grappin?.etape === 'tient') message = { texte: `Le boss te tire à lui : fais-lui lâcher prise (${Math.ceil(partie.etat.grappin.reste * 100)} %)`, fin: partie.etat.pas + 1 }
-      // Gagnée, elle le dit jusqu'au bout : une livraison ou un bidon n'en prend pas la place.
-      if (partie.etat.victoire && niveau.numero === 1) message = { texte: 'Tu as tenu', fin: partie.etat.pas + PAS_DE_MESSAGE }
+      message = annonceDuPas(partie.etat, decor, niveau.numero) ?? message
     }
     // Le journal de chaque vague porte ses images, comptées et en retard : celles qui sont dessinées pendant qu'on la joue, pas pendant la chute du joueur.
     const vague = (images[partie.etat.journal.vagues.length - 1] ??= { images: 0, imagesEnRetard: 0 })
@@ -922,7 +870,7 @@ function image(instant: number) {
       if (saccade(instant - imagePrecedente) && !choisie && !nomRobot && !robot) {
         choisie = allegeeSeule = true
         alleger(true)
-        message = { texte: 'Image allégée : le jeu saccadait (à changer dans les réglages)', fin: partie.etat.pas + PAS_DE_MESSAGE }
+        message = { texte: 'Image allégée : le jeu saccadait (à changer dans les réglages)', fin: partie.etat.pas + PAS_D_ANNONCE }
       }
     }
     imagePrecedente = instant
