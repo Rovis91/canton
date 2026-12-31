@@ -722,14 +722,15 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     return objet as { nom: string; distance: number } | null
   }
 
-  /** Allume le premier bidon en vue que cette balle frôle : l'écart permis grandit avec la distance, comme la dispersion. */
-  function frolerUnBidon(origine: Triplet, balle: Triplet) {
-    const frole = bidons.find(([, { centre }], rang) => {
+  /** Allume le premier bidon en vue que cette balle frôle : l'écart permis grandit avec la distance, comme la dispersion. Tirée sans viser, elle touche le sol un peu avant lui ; arrêtée bien plus tôt, elle n'y est pour rien. */
+  function frolerUnBidon(origine: Triplet, balle: Triplet, impact: number) {
+    const frole = bidons.find(([nom, { centre }], rang) => {
       const vers = centre.map((c, axe) => c - origine[axe]!) as Triplet
       const loin = Math.hypot(...vers)
       const le = vers[0] * balle[0] + vers[1] * balle[1] + vers[2] * balle[2]
-      if (etat.bidons[rang]!.etat !== 'pose' || le <= 0 || Math.sqrt(Math.max(0, loin * loin - le * le)) > Math.min(1.5, 0.3 + BIDON_FROLE * loin)) return false
-      return physique.lancerRayon(origine, [vers[0] / loin, vers[1] / loin, vers[2] / loin], loin - 0.5) === null
+      if (etat.bidons[rang]!.etat !== 'pose' || le <= 0 || impact < 0.6 * le || Math.sqrt(Math.max(0, loin * loin - le * le)) > Math.min(1.5, 0.3 + BIDON_FROLE * loin)) return false
+      const droit: Triplet = [vers[0] / loin, vers[1] / loin, vers[2] / loin]
+      return physique.lancerRayon(origine, droit, loin - 0.5) === null && obstacle(origine, droit, loin)?.nom === nom
     })
     if (frole) allumer(frole[0], 'balle')
   }
@@ -1055,7 +1056,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
             continue
           }
           // De loin, une balle qui passe tout près d'un bidon l'allume aussi : sinon il fallait être dessus (porteur, #122).
-          if (!objet) frolerUnBidon(yeux, balle)
+          if (!objet) frolerUnBidon(yeux, balle, distance)
           etat.evenements.push({ type: 'impact', point: [yeux[0] + balle[0] * distance, yeux[1] + balle[1] * distance, yeux[2] + balle[2] * distance] })
           // Elle allume le bidon, ou retire ses dégâts au cassable.
           if (objet && decor.bidons?.[objet.nom]) allumer(objet.nom, 'balle')
@@ -1213,7 +1214,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
       const regard = { ...etat.joueur, lacet, pris: etat.entrave > 0 || tire !== null, grappin: etat.grappin !== null }
       if (!ouvertures.enAttente()) vagues.apparaitre(regard)
-      if (etat.moment === 'vague' && !etat.victoire) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
+      if (etat.moment === 'vague' && !etat.victoire && !ouvertures.enAttente()) revenants.avancer(etat.vague, vagues.vide(), (g) => ennemis.relever(g, difficulte.ennemis[g.type].vie, etat.joueur))
       etat.gisants = revenants.etat()
       tourelles()
 

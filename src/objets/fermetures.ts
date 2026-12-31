@@ -43,7 +43,7 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
       racine.add(groupe)
       return etats
     })
-    return { nom, sorte, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, recus: 0, forcee: false }
+    return { nom, sorte, mode, bascule: BASCULE.has(sorte), morceaux, montre: -1, chute: 1, coups: Infinity, recus: 0, forcee: false }
   })
   const passages = Object.entries(decor.passages ?? {}).map(([nom, { volume: { centre: [x, y, z], taille } }]) => {
     const enX = taille[0] > taille[2]
@@ -65,10 +65,11 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
   return {
     /** À chaque porte son affiche, la même en rang : on la reconnaît de loin, et aucune autre ne la porte. Elle tombe avec la porte. */
     coller(feuille: (nom: string) => THREE.Mesh, metres: (nom: string) => THREE.Vector3) {
-      for (const [rang, { sorte, morceaux }] of fermetures.filter((f) => f.sorte in COLLAGE).entries()) {
+      for (const [rang, { sorte, mode, morceaux }] of fermetures.filter((f) => f.sorte in COLLAGE).entries()) {
         const nom = `affiche-${AFFICHES[rang]}`
         for (const [i, etats] of morceaux.entries())
-          for (const [k, [x, y, z, dos]] of COLLAGE[sorte]!.entries())
+          for (const [k, [x, y, z, dos]] of COLLAGE[sorte]!.entries()) {
+            if (dos && mode !== 'barree') continue // le dos d'une percée ne se voit pas : elle tombe avant qu'on y entre
             // Fendue, il n'en reste que ce qui tenait hors de la brèche.
             for (const etat of k % 2 ? [0] : [0, 1]) {
               const f = feuille(nom)
@@ -78,6 +79,7 @@ export function creerFermetures(decor: Pick<Decor, 'fermetures' | 'passages' | '
               f.scale.copy(metres(nom)).multiply(new THREE.Vector3(Math.sign(etats[0]!.parent!.scale.x), 1, 1))
               etats[etat]!.add(f)
             }
+          }
       }
     },
     /** On frappe à celles-ci : elles sautent à chaque coup. */
