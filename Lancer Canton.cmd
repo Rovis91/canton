@@ -12,7 +12,7 @@ if errorlevel 1 (
   goto :attendre
 )
 
-rem Deja lance : on rouvre seulement le navigateur, a la meme adresse.
+rem Deja lance, peut-etre depuis un autre dossier : on l'arrete, pour ne jamais rouvrir une autre version.
 netstat -ano | findstr /R /C:":4173 .*LISTENING" >nul
 if errorlevel 1 goto :lancer
 curl.exe -s --max-time 3 "%ADRESSE%" | findstr /C:"Canton" >nul
@@ -21,9 +21,8 @@ if errorlevel 1 (
   echo A rapporter tel quel : "port 4173 pris".
   goto :attendre
 )
-echo Canton tourne deja : j'ouvre le navigateur.
-start "" "%ADRESSE%"
-exit /b 0
+echo Un Canton tourne deja : je l'arrete et je lance celui de ce dossier.
+for /f "tokens=5" %%P in ('netstat -ano ^| findstr /R /C:":4173 .*LISTENING"') do taskkill /F /PID %%P >nul 2>nul
 
 :lancer
 
@@ -48,8 +47,11 @@ echo Canton s'ouvre dans ton navigateur : %ADRESSE%
 echo Laisse cette fenetre ouverte pendant que tu joues. Ferme-la pour arreter.
 echo.
 call npx vite preview --port 4173 --strictPort --bypass-lock --open
-if errorlevel 1 goto :echec
-exit /b 0
+if not errorlevel 1 exit /b 0
+echo.
+echo Canton est arrete. Si tu viens de le relancer, ferme cette fenetre : le jeu continue dans la nouvelle.
+echo Sinon, copie les lignes ci-dessus et rapporte-les telles quelles.
+goto :attendre
 
 :echec
 echo.
