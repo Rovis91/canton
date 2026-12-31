@@ -24,9 +24,9 @@ test('les gestes de la commande, joués dans une vraie partie : cocher, décoche
   for (let n = 0; n < 2; n++) faire('moins', rang('kit'))
   expect(inscrits()).toEqual([['soins', 1]])
   faire('cocher', rang('munitions'))
+  expect(inscrits()).toEqual([['munitions', 1], ['soins', 1]])
   faire('cocher', rang('munitions'))
-  expect(inscrits()).toEqual([['munitions', 2], ['soins', 1]])
-  for (let n = 0; n < 2; n++) faire('moins', rang('munitions'))
+  expect(inscrits()).toEqual([['soins', 1]])
   faire('payer', 0)
   expect(partie.etat.panier.enRoute).toEqual(['soins'])
   partie.liberer()
@@ -52,7 +52,7 @@ test('à l’atelier, un clic ou Espace fabrique la ligne choisie ; rien ne s’
   for (const quoi of ['cocher', 'payer'] as const) expect(geste(quoi, 2, liste)).toEqual({ choisie: 2, demandes: [{ ...RIEN, acheter: 2 }] })
   for (const quoi of ['plus', 'moins'] as const) expect(geste(quoi, 2, liste).demandes).toEqual([])
   expect(geste('bas', 2, liste).choisie).toBe(3)
-  expect(refus('kitMur', 'manque', liste)).toBe('Kit de mur : il te manque des matériaux')
+  expect(refus('kit', 'manque', liste)).toBe('Kit de barricade : il te manque des matériaux')
   expect(refus('grenades', 'manque', liste)).toBe('Grenades : il te manque des matériaux')
   // Au panier, un ticket devenu trop cher ne part pas.
   expect([-1, 0].map((reste) => geste('payer', 2, { ...liste, point: 'panier', total: 60, reste }).demandes.length)).toEqual([0, 1])
@@ -65,7 +65,7 @@ test('la commande se lit en quatre sections, chaque article dans la sienne', () 
     if (SECTIONS[nom]) sections.push([SECTIONS[nom].nom])
     sections.at(-1)!.push(nom)
   }
-  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele']])
+  expect(sections).toEqual([['Armes', 'chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails'], ['Soins', 'soins', 'armure'], ['Atouts', 'mainsSures', 'cuirEpais', 'bricoleur'], ['À construire', 'kit', 'kitTourelle', 'kitMine', 'kitBarbele']])
 })
 
 test('chaque article du panier a son nom, son effet et son nom chinois', () => {

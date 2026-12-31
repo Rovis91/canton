@@ -113,15 +113,15 @@ test('son coup prévient deux fois plus longtemps que celui d’une goule, et ne
   partie.liberer()
 })
 
-test('les tourelles le visent avant un ennemi plus proche ; il va droit à la tourelle, et casse un mur en peu de coups', async () => {
-  // Le mur, puis la tourelle derrière lui, loin du joueur ; posés une fois la terre calmée (#122).
+test('les tourelles le visent avant un ennemi plus proche ; il va droit à la tourelle, et casse une barricade en peu de coups', async () => {
+  // La barricade, puis la tourelle derrière elle, loin du joueur ; posés une fois la terre calmée (#122).
   arriverPar({ x: 0, z: -20, pieds: 0 })
   const couloir: Decor = { paves: [SOL, ...[-2, 2].map((x): Pave => ({ type: 'mur', centre: [x, 5, 0], taille: [1, 10, 60] }))], depart: { x: 0, z: 10 } }
-  const partie = await creerPartie({ decor: couloir, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 0, brutes: 0, cadence: 0.1, boss: true }] }, kitsMur: 1, kitsTourelle: 1 })
+  const partie = await creerPartie({ decor: couloir, difficulte: { ...DIFFICULTES.B, vagues: [{ goules: 0, brutes: 0, cadence: 0.1, boss: true }] }, kits: 1, kitsTourelle: 1 })
   jouer(partie, 1, () => ({ ecourter: true }), () => partie.etat.moment === 'vague')
-  jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 7.3 }, sorte: 'mur' }, poser: true }))
+  jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 7.3 } }, poser: true }))
   jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 9 }, sorte: 'tourelle' }, poser: true }))
-  expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['mur', 'tourelle'])
+  expect(partie.etat.emplacements.map((e) => e.sorte)).toEqual(['barricade', 'tourelle'])
   const { vus } = jouer(partie, 60, () => ({}), () => partie.etat.emplacements.every((e) => e.solidite <= 0))
   const frappes = vus.filter((e) => e.type === 'frappe').map((e) => e.emplacement)
   expect(frappes.filter((nom) => nom === 'pose-1').length).toBeLessThanOrEqual(5)
@@ -135,13 +135,13 @@ test('les tourelles le visent avant un ennemi plus proche ; il va droit à la to
   place.liberer()
 })
 
-test.for([8, 14])('un mur ferme le seul passage, %i goules y sont avant lui : il fend la foule et le casse en peu de coups', async (goules) => {
+test.for([8, 14])('une barricade ferme le seul passage, %i goules y sont avant lui : il fend la foule et la casse en peu de coups', async (goules) => {
   const mur = (x: number, z: number, l: number, p: number): Pave => ({ type: 'mur', centre: [x, 5, z], taille: [l, 10, p] })
   // Une porte de 3 m, puis un couloir de 3 m de large.
   for (const paves of [[SOL, mur(-15.75, 0, 28.5, 1), mur(15.75, 0, 28.5, 1)], [SOL, mur(-2, 0, 1, 60), mur(2, 0, 1, 60)]]) {
     const difficulte = { ...DIFFICULTES.B, vagues: [{ goules, brutes: 0, cadence: 0.3, boss: true }] }
-    const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 3 } }, difficulte, kitsMur: 1 })
-    jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 0 }, sorte: 'mur' }, poser: true }))
+    const partie = await creerPartie({ decor: { paves, depart: { x: 0, z: 3 } }, difficulte, kits: 1 })
+    jouer(partie, PAS, () => ({ apercu: { lacet: 0, ou: { x: 0, z: 0 } }, poser: true }))
     expect(partie.etat.emplacements).toHaveLength(1)
     const { fini, vus } = jouer(partie, 40, () => ({ ecourter: true }), () => partie.etat.emplacements[0]!.solidite <= 0)
     expect([fini, vus.filter((e) => e.type === 'frappe' && e.degats > 100).length <= 5]).toEqual([true, true])

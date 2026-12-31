@@ -124,7 +124,7 @@ const LOINTAIN = VILLAGE
 vec3 lointain(vec3 d, vec3 fond) {
   vec2 s = normalize(${vec3(SOLEIL.toArray())}.xz), h = normalize(d.xz + 1e-5);
   float vers = dot(h, s) * 0.5 + 0.5;
-  return mix(vec3(0.34, 0.37, 0.44), mix(fond, vec3(1.35, 0.80, 0.38), pow(vers, 6.0)), smoothstep(0.0, 0.85, vers));
+  return mix(vec3(0.17, 0.17, 0.27), mix(fond, vec3(1.65, 0.66, 0.22), pow(vers, 6.0)), smoothstep(0.0, 0.85, vers));
 }`
   : 'vec3 lointain(vec3 d, vec3 fond) { return fond; }'
 const NIVEAUX = LUMIERE.sondes.niveaux
@@ -543,14 +543,14 @@ export const creerEau = (couches: THREE.DataArrayTexture, brume: THREE.Color) =>
         r.y = abs(r.y) + 1e-3;
         vec3 miroir = refleter(vPos, r, 1.2);
         ${VILLAGE ? `// Au loin, le ciel seul : le reflet est pris d'où l'on est, et le toit de nattes du sampan voisin s'y étalait comme une plage (porteur, 2026-12-31).
-        vec3 ciel = mix(lointain(r, brume), mix(vec3(0.15, 0.25, 0.38), vec3(0.42, 0.40, 0.40), pow(max(dot(r, ${vec3(SOLEIL.toArray())}), 0.0), 2.0)), smoothstep(0.0, 0.42, r.y));
+        vec3 ciel = mix(lointain(r, brume), mix(vec3(0.07, 0.10, 0.23), vec3(0.50, 0.26, 0.32), pow(max(dot(r, ${vec3(SOLEIL.toArray())}), 0.0), 2.0)), smoothstep(0.0, 0.42, r.y));
         // Au ras de l'eau, ce sont les rives qu'elle renvoie : sombres, sinon l'eau vers le soleil a la couleur du sable.
-        ciel *= mix(vec3(0.30, 0.40, 0.46), vec3(1.0), smoothstep(0.02, 0.34, r.y));
+        ciel *= mix(vec3(0.42, 0.40, 0.48), vec3(1.0), smoothstep(0.02, 0.34, r.y));
         miroir = mix(miroir, ciel, smoothstep(9.0, 26.0, loin));` : ''}
-        vec3 c = ${VILLAGE ? 'vec3(0.020, 0.050, 0.048)' : TEMPLE ? 'vec3(0.010, 0.018, 0.030)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + miroir * f * 0.9;
+        vec3 c = ${VILLAGE ? 'vec3(0.012, 0.026, 0.036)' : TEMPLE ? 'vec3(0.010, 0.018, 0.030)' : 'vec3(0.016, 0.030, 0.022)'} * mix(1.4, 0.8, obscurite) + miroir * f * 0.9;
         ${VILLAGE || TEMPLE ? `// Le chemin de soleil, ou de lune : des éclats sur les seules vagues qui le renvoient.
         vec3 vague = normalize(vec3((a.r + b.b - 1.0) * 0.55, 1.0, (a.b + b.r - 1.0) * 0.55));
-        c += ${TEMPLE ? 'vec3(0.55, 0.72, 1.0)' : 'vec3(2.2, 1.25, 0.55)'} * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3(SOLEIL.toArray())}));` : ''}
+        c += ${TEMPLE ? 'vec3(0.55, 0.72, 1.0)' : 'vec3(3.0, 1.20, 0.36)'} * smoothstep(0.985, 0.999, dot(reflect(regard, vague), ${vec3(SOLEIL.toArray())}));` : ''}
         // La brume n'est qu'au loin, sur l'eau ; les silhouettes du fond sont peintes vers sa couleur.
         c = mix(c, lointain(regard, brume), smoothstep(${VILLAGE || TEMPLE ? '50.0, 260.0' : '14.0, 55.0'}, loin));
         gl_FragColor = vec4(etalonner(c), 1.0);
@@ -592,10 +592,10 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
         ${VILLAGE ? `const vec3 S = ${vec3(SOLEIL.toArray())};
         vec3 bas = lointain(d, horizon);
         float pres = max(dot(d, S), 0.0), nuage = smoothstep(0.46, 0.80, n);
-        vec3 haut = mix(vec3(0.15, 0.25, 0.38), vec3(0.42, 0.40, 0.40), pow(pres, 2.0));
-        haut = mix(haut, mix(vec3(0.42, 0.36, 0.38), vec3(1.30, 0.74, 0.40), pow(pres, 1.5)), nuage * 0.8);
+        vec3 haut = mix(vec3(0.07, 0.10, 0.23), vec3(0.50, 0.26, 0.32), pow(pres, 2.0));
+        haut = mix(haut, mix(vec3(0.30, 0.20, 0.30), vec3(1.60, 0.52, 0.24), pow(pres, 1.5)), nuage * 0.8);
         vec3 c = mix(bas, haut, smoothstep(0.0, 0.42, d.y));
-        c += vec3(1.0, 0.58, 0.24) * (0.45 * pow(pres, 10.0) + 3.0 * smoothstep(0.9986, 0.9998, pres) * (1.0 - 0.7 * nuage));
+        c += vec3(1.0, 0.46, 0.14) * (0.6 * pow(pres, 10.0) + 3.0 * smoothstep(0.9986, 0.9998, pres) * (1.0 - 0.7 * nuage));
         // Les montagnes, au lavis : quatre crêtes l'une derrière l'autre, plus pâles au loin, et la brume qui monte de l'eau entre elles.
         vec2 tour = normalize(d.xz + 1e-5);
         float pente = d.y / max(length(d.xz), 1e-3);
@@ -603,7 +603,7 @@ export const creerCiel = (couches: THREE.DataArrayTexture, horizon: THREE.Color)
           float K = float(k), crete = relief(tour * (3.1 + 1.15 * K) + 7.3 * K, K) * (0.27 - 0.055 * K);
           float bord = fwidth(pente) + 0.0012 + 0.0008 * (3.0 - K);
           float dedans = (1.0 - smoothstep(crete - bord, crete + bord, pente)) * step(-0.02, pente);
-          vec3 encre = mix(vec3(0.17, 0.215, 0.245), bas, 0.74 - 0.19 * K);
+          vec3 encre = mix(vec3(0.10, 0.09, 0.15), bas, 0.74 - 0.19 * K);
           // Le lavis : plus sombre à la crête, noyé au pied.
           float pied = smoothstep(0.0, 1.0, pente / max(crete, 0.01));
           encre *= 1.0 + 0.10 * (n - 0.5);

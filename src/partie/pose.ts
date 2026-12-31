@@ -2,15 +2,15 @@
 import { MEME_NIVEAU, coins, distanceAuVolume, type Decor, type Surface, type Volume } from './decor.ts'
 import type { Physique, Triplet } from './physique.ts'
 
-/** Ce que le joueur pose : la barricade laisse passer les balles et la vue, le mur plein les arrête ; la tourelle tire (tourelle.ts) ; la mine attend sous les pas ; les barbelés freinent ; les pétards attirent. */
-export const SORTES = ['barricade', 'mur', 'tourelle', 'mine', 'barbele', 'petards'] as const
+/** Ce que le joueur pose : la barricade laisse passer les balles et la vue ; la tourelle tire (tourelle.ts) ; la mine attend sous les pas ; les barbelés freinent ; les pétards attirent. */
+export const SORTES = ['barricade', 'tourelle', 'mine', 'barbele', 'petards'] as const
 export type SorteDeKit = (typeof SORTES)[number]
 /** Celles qui se dressent et arrêtent les corps. */
 export type SorteDePiece = Exclude<SorteDeKit, 'mine' | 'barbele' | 'petards'>
 export const seDresse = (sorte: SorteDeKit): sorte is SorteDePiece => sorte !== 'mine' && sorte !== 'barbele' && sorte !== 'petards'
-/** Une barricade ou un mur, en mètres : sa largeur, sa hauteur, son épaisseur. Valeurs de départ, à régler en jouant. */
+/** Une barricade, en mètres : sa largeur, sa hauteur, son épaisseur. Valeurs de départ, à régler en jouant. */
 export const PIECE: Triplet = [3, 3, 0.4]
-export const TAILLES: Record<SorteDeKit, Triplet> = { barricade: PIECE, mur: PIECE, tourelle: [1, 1.5, 1], mine: [0.4, 0.12, 0.4], barbele: [3, 1, 1], petards: [0.4, 1.5, 0.4] }
+export const TAILLES: Record<SorteDeKit, Triplet> = { barricade: PIECE, tourelle: [1, 1.5, 1], mine: [0.4, 0.12, 0.4], barbele: [3, 1, 1], petards: [0.4, 1.5, 0.4] }
 /**
  * La mine : les secondes avant qu'elle soit armée, à quelle distance du bord d'un ennemi elle se déclenche (m), les secondes de son signal avant de sauter, le rayon de l'explosion, ce qu'elle
  * retire de près, jusqu'où en entier (au-delà, la perte baisse en ligne droite jusqu'à 0 au bord), et la part qu'en prend le joueur. Il marche dessus sans risque.

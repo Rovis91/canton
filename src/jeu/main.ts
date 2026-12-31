@@ -2,13 +2,14 @@
 import { creerMenu } from '../son/menu.ts'
 import { creerMusique } from '../son/musique.ts'
 import { OUVERTURE_EN_CHINOIS, traduire } from './paroles.ts'
-import { Timer } from 'three'
+import { DefaultLoadingManager, Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
 import { BOURSE, type Apport } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
+import { ARMES } from '../partie/arme.ts'
 import { DECORS } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
@@ -97,6 +98,8 @@ async function creerLaPartie() {
   return creerPartie(robot ? { decor, ennemis: [] } : { decor, graine, difficulte: DIFFICULTES[reglages.difficulte], ...identite, depart: departDe(ouverture, decor), ...(nomRobot ? { ouvert: true as const } : { sortie: true }), ...(niveau.numero !== 1 && { equipement: equipementDArrivee(stockage, niveau.numero) }) })
 }
 
+/** Un niveau en charge au moins autant : la barre ne se croit pas pleine après les premiers. */
+const FICHIERS_AU_MOINS = 20
 /** Le décor et les modules sont chargés : un réglage changé avant attend la fin du chargement. */
 let charge = false
 /** Allégée par le jeu et non par le joueur : pour cette visite seulement, un ralentissement passager ne doit pas lui gâcher les suivantes. */
@@ -154,6 +157,8 @@ if (!robot && !nomRobot && !parametres.has(ENTRER)) {
 }
 ihm.menu(robot || nomRobot ? null : 'chargement')
 ihm.pret(false)
+// Chaque fichier du décor compte dans la barre ; le reste, jusqu'à « Commencer », ce sont les pièces qui se préparent.
+DefaultLoadingManager.onProgress = (_, faits, total) => ihm.avancer((0.85 * faits) / Math.max(total, FICHIERS_AU_MOINS))
 // Rechargée, la page revient à l'accueil.
 if (parametres.has(ENTRER)) {
   parametres.delete(ENTRER)
@@ -214,6 +219,8 @@ const souris = { tir: false, viser: false }
 let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
+/** B sans rien à poser : le menu des pièces, jusqu'à B encore, un clic ou ce pas (porteur, 2026-12-31). */
+let menuDesPieces = 0
 /** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
 let enPose: { crans: number; sorte: SorteDeKit; /** La tourelle debout qu'il change de place. */ deplace?: string } | null = null
 const VUE_DU_DEPART: Vue = niveau.vueDuDepart
@@ -227,22 +234,23 @@ let reste = 0
 let message = { texte: '', fin: 0 }
 const PAS_DE_MESSAGE = 3 * 60
 
+const OU_LES_PRENDRE = `${decor.lagune ? 'achète-le au bateau' : decor.sanctuaire ? 'achète-le à la marchande' : 'commande-le au panier'}, ou fabrique-le à l’atelier`
 /** Ce qui empêche de poser la pièce en main. */
 const REFUS_DE_POSE: Record<RefusDePose, string> = {
-  sansKit: 'Il te faut un kit : commande-le au panier, ou fabrique-le à l’atelier',
+  sansKit: `Il te faut un kit : ${OU_LES_PRENDRE}`,
   vide: 'Il faut un sol plat : ni meuble, ni escalier, ni bord',
   encombre: 'La place est prise',
   panier: 'Laisse la place du panier',
   atelier: 'Laisse la place devant l’atelier',
   gong: 'Laisse la place devant le gong',
-  poids: 'Ce ponton en porte déjà trop : il coulerait',
+  poids: 'Ce ponton ne peut pas porter plus d’objets : il coulerait',
   tourelles: `${decor.tourelles} tourelles au plus ici : change-les de place avec X`,
   escale: 'Laisse la place du bateau',
   porte: 'Laisse la porte libre',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
-const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, mur: { nom: 'le mur', Nom: 'Mur', e: '' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
-const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele, petards: partie.etat.kitsPetards })
+const PIECES: Record<SorteDeKit, { nom: string; Nom: string; e: string }> = { barricade: { nom: 'la barricade', Nom: 'Barricade', e: 'e' }, tourelle: { nom: 'la tourelle', Nom: 'Tourelle', e: 'e' }, mine: { nom: 'la mine', Nom: 'Mine', e: 'e' }, barbele: { nom: 'les barbelés', Nom: 'Barbelés', e: 's' }, petards: { nom: 'les pétards', Nom: 'Pétards', e: 's' } }
+const portes = () => ({ barricade: partie.etat.kits, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele, petards: partie.etat.kitsPetards })
 /** Les articles d'une commande, comptés : « Fusil de chasse, Kit de barricade × 2 ». */
 const enListe = (articles: Article[]) => [...new Set(articles)].map((nom) => `${NOMS[nom]}${articles.filter((a) => a === nom).length > 1 ? ` × ${articles.filter((a) => a === nom).length}` : ''}`).join(', ')
 // Le menu : accueil avant le premier pas, écran de fin quand la partie est finie, pause entre les deux.
@@ -293,6 +301,7 @@ async function recommencer() {
   ;[partie] = await Promise.all([creerLaPartie(), capture])
   images = []
   avant = { joueur: partie.etat.joueur, ennemis: partie.etat.ennemis }
+  menuDesPieces = 0
   vue = VUE_DU_DEPART
   mort = null
   affichage.nettoyer()
@@ -547,10 +556,11 @@ const marques = creerMarques(element('marques'))
 const montrerLesReperes = creerReperes(element('reperes'))
 const DANS_LA_CAISSE = { munitions: 'les munitions', grenades: 'la grenade', soins: 'les soins', mine: 'la mine' }
 /** Devant une caisse scellée : la touche pour l'ouvrir, puis pour prendre, ou ce qui y reste faute de place. */
-function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades, lagune }: typeof partie.etat) {
+function caisseDevant({ caisses, caisseDevant, vie, vieMax, reserveDeGrenades, lagune, arme }: typeof partie.etat) {
   const caisse = caisses.find((c) => c.nom === caisseDevant)
   if (!caisse || (caisse.ouverte && !caisse.reste)) return ''
   if (caisse.ouverte && caisse.contenu === 'soins' && vie >= vieMax) return lagune?.compagnon.etape === 'suit' && lagune.compagnon.vie < 1 ? 'E : soigner ton compagnon' : 'Des soins y restent : ta vie est pleine'
+  if (caisse.ouverte && caisse.contenu === 'munitions' && arme.portees.length && arme.portees.every(({ nom, reserve }) => reserve >= ARMES[nom].reserve)) return 'Des munitions y restent : tes réserves sont pleines'
   if (caisse.ouverte && caisse.contenu === 'grenades' && reserveDeGrenades >= GRENADES.auPlus) return 'Une grenade y reste : tu n’as plus de place'
   if (caisse.ouverte) return `E : prendre ${DANS_LA_CAISSE[caisse.contenu]}`
   return caisse.force ? 'Ouverture…' : 'E tenue : ouvrir la caisse'
@@ -618,7 +628,7 @@ function afficherEtat(etat = partie.etat) {
     : etat.pistoletDevant ? 'E : prendre le pistolet'
     : tas ? `E : ramasser ${DU_MATERIAU[tas.sorte]}${tas.lot ? ` (${tas.lot})` : ''}`
     : caisseDevant(etat) || accesDevant(etat) || passageDevant(etat) || templeDevant(etat)
-  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase }, joue)
+  ihm.image(etat, { message: pas < message.fin ? message.texte : '', invite: lachee !== null && performance.now() - lachee > 500 ? 'Clic : reprendre la souris — Échap : le menu' : phrase, pieces: apercu && !apercu.deplace ? '' : pas < menuDesPieces ? `Rien à poser : ${OU_LES_PRENDRE}` : null }, joue)
 }
 
 /** Secondes. */
@@ -691,6 +701,7 @@ function image(instant: number) {
       // B la sort et la range, un clic droit aussi ; la commande la range.
       if (frappees.has('KeyB')) {
         const sorte = enPose?.deplace ? null : kitSuivant(enPose?.sorte ?? null, portes())
+        menuDesPieces = !sorte && !enPose && partie.etat.pas >= menuDesPieces ? partie.etat.pas + 8 * 60 : 0
         enPose = sorte && { crans: enPose?.crans ?? 0, sorte }
       }
       // X prend en main la tourelle qu'on regarde : la vraie reste à sa place jusqu'au clic.
@@ -700,6 +711,7 @@ function image(instant: number) {
         enPose = null
         souris.viser = false
       }
+      if (clicEnAttente || ihm.ouverte) menuDesPieces = 0
       const poser = enPose !== null && clicEnAttente
       if (enPose) {
         enPose.crans += molette
@@ -757,7 +769,7 @@ function image(instant: number) {
           message = { texte: `${piece.Nom} posé${piece.e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'mine') message = { texte: 'Mine posée', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'barbele' && evenement.etape === 'pose') message = { texte: 'Barbelés posés', fin: partie.etat.pas + PAS_DE_MESSAGE }
-        if (evenement.type === 'butin') message = { texte: `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: `des soins, +${Math.ceil(evenement.combien)}`, mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        if (evenement.type === 'butin') message = { texte: `Pris dans la caisse : ${{ munitions: 'des munitions', grenades: 'une grenade', soins: 'des soins, toute la vie revient', mine: 'une mine' }[evenement.contenu]}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'acces' && evenement.etape === 'ouvert') message = { texte: `Accès ouvert : tes points comptent × ${fois(partie.etat.multiplicateur)} — ${ACCES.materiaux} bois, ${ACCES.materiaux} ferraille, ${ACCES.materiaux} poudre`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'demontage') message = { texte: `${PIECES[evenement.sorte].Nom} démonté${PIECES[evenement.sorte].e}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'brulure') message = { texte: `Le feu te brûle : −${evenement.degats}`, fin: partie.etat.pas + PAS_DE_MESSAGE }

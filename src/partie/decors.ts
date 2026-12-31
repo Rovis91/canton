@@ -35,8 +35,6 @@ const partDesEchafaudeurs = (numero: number) => (numero < 3 || numero === 11 ? 0
 const chiensDeLaVague = (numero: number) => (numero < 5 || numero === 11 ? 0 : numero < 10 ? 1 : 2)
 const vaguesDuQuartier = (nom: NomDifficulte): Difficulte => ({
   ...DIFFICULTES[nom],
-  // Une pièce posée ferme la moitié d'une porte (pose.ts) : elle coûte la moitié de la barricade de l'arène.
-  barricade: { ...DIFFICULTES[nom].barricade, prix: DIFFICULTES[nom].barricade.prix / 2 },
   vagues: [...VAGUES[nom].map(([goules, brutes, cadence], rang) => ({
     goules, brutes, cadence,
     sprinteuses: Math.round(goules * partDesSprinteuses(rang + 1)),

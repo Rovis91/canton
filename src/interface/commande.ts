@@ -1,6 +1,6 @@
 // La commande au pied de la grue et l'atelier, côté écran : la ligne choisie et ce que demande chaque touche. La règle (ticket, total, refus,
 // paiement) est dans la partie ; ici on ne fait que traduire. Logique pure : `interface.ts` la dessine.
-import { MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, type Article, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
+import { COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, type Article, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
 import type { Commandes, Etat, EtatArticle } from '../partie/partie.ts'
 import { NOMS, nombre } from './textes.ts'
 
@@ -20,8 +20,8 @@ export function geste(quoi: Geste, choisie: number, { point, articles, total, re
   if (quoi === 'haut' || quoi === 'bas') return { choisie: Math.min(articles.length - 1, Math.max(0, choisie + (quoi === 'bas' ? 1 : -1))), demandes: [] }
   // Le bateau ravitailleur vend de la main à la main, lui non plus n'a pas de ticket.
   if (point !== 'panier') return { choisie, demandes: quoi === 'cocher' || quoi === 'payer' ? [ajouter] : [] }
-  // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit, des munitions, des grenades ou des cocktails s'ajoutent.
-  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'munitions' && nom !== 'grenades' && nom !== 'cocktails' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
+  // Ce qui ne se prend qu'une fois se coche et se décoche ; un kit, des grenades ou des cocktails s'ajoutent.
+  if (quoi === 'cocher') return { choisie, demandes: [inscrits && nom !== 'grenades' && nom !== 'cocktails' && !(nom in SORTE_DU_KIT) ? enlever : ajouter] }
   if (quoi === 'payer') return { choisie, demandes: total && reste >= 0 ? [{ ...RIEN, valider: true }] : [] }
   return { choisie, demandes: [quoi === 'plus' ? ajouter : enlever] }
 }
@@ -35,7 +35,7 @@ export function refus(article: Article, raison: Exclude<EtatArticle, 'disponible
     tropCher: `il manque ${nombre(prix - reste)}`,
     possede: 'tu l’as déjà',
     plein: 'déjà au maximum',
-    inscrit: article === 'munitions' ? `${MUNITIONS.parCommande} au plus` : article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : article === 'kitMur' ? `${MURS_PAR_COMMANDE} au plus` : article === 'kitMine' ? `${MINES_PAR_COMMANDE} au plus` : article === 'kitBarbele' ? `${BARBELES_PAR_COMMANDE} au plus` : 'un seul suffit',
+    inscrit: article === 'kit' ? `${KITS_PAR_COMMANDE} au plus` : article === 'kitMine' ? `${MINES_PAR_COMMANDE} au plus` : article === 'kitBarbele' ? `${BARBELES_PAR_COMMANDE} au plus` : 'un seul suffit',
     commande: 'déjà commandé',
     manque: 'il te manque des matériaux',
     tropTot: `à partir de la vague ${TOURELLE_DES_LA_VAGUE}`,

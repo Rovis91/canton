@@ -10,7 +10,7 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 
 | Sujet | Issues | Ce qu'on attend de lui |
 |---|---|---|
-| Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; la musique de l'accueil ; le combat du crabe. La voix chinoise dépend du navigateur |
+| Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; le quai, plus peuplé ; le coucher de soleil ; le menu de la touche B et la barre de chargement ; la voix du compagnon (sans voix chinoise dans Windows, une voix de remplacement à l'accent faux) |
 | Temple | #123 | à rejouer : la dureté, la lisibilité du début, les scènes du village, les bruits. La voix chinoise des habitants dépend du navigateur ; les haut-parleurs du quartier s'y entendent encore |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
 | Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
@@ -40,7 +40,7 @@ La machine ne porte qu'un calcul lourd à la fois : chacun passe par `npm run to
 1. D'où vient l'album que jouent les haut-parleurs, pour en lire la licence, et s'il entre en ligne malgré le doute ; sans réponse, du souffle. La branche `claude/son-design-sonore-291c5c`, sur le dépôt public depuis le 26, en contient neuf morceaux : la retirer ou non.
 2. L'ancien échantillon de style de l'étape 3 (`echantillon.html`, `src/echantillon/`, `Lancer Echantillon.cmd`, issue #24) peut-il disparaître ? Seul `src/echantillon/poids.ts` sert encore.
 3. La goule de base et la brute lui conviennent-elles ?
-4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits, souffle des haut-parleurs, pose du mur, qui garde un peu de la terre refusée ailleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
+4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), souffle des haut-parleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
 7. Combien de corps bouchent un passage.
@@ -66,7 +66,7 @@ En jeu :
 - Le son est resté muet 2,5 s après « Jouer » une reprise sur trois, sur une machine chargée ; cause non trouvée, non reproduit depuis.
 - Les images en retard tiennent le seuil machine au calme, plus quand elle travaille à côté (`recherche/mesures-objets.md`). Jamais mesuré avec des explosions de grenades, ni sur l'écran du porteur.
 - Poser une pièce en pleine vague fige l'image 0,25 à 0,55 s avec trente ennemis ; une goule serrée contre la pièce peut ressortir de l'autre côté.
-- Enfermé entre quatre murs, ou au milieu d'un passage de 6 m et de moins d'1,2 m de large, le joueur peut faire durer la vague une demi-heure s'il ne reste qu'une goule.
+- Au milieu d'un passage de 6 m et de moins d'1,2 m de large, le joueur peut faire durer la vague une demi-heure s'il ne reste qu'une goule.
 - Accroupi à l'étage, tout le quartier se dessine (`src/objets/vues.ts`) : rien ne manque à l'écran, l'image peut ralentir.
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.

@@ -93,7 +93,7 @@ const PORTE = { z: 21.2, demi: 5.1 }
   sol(QUAI_X, QUAI_Z)
   bloc('mur-quai', 'mur', [QUAI_X[1] - 0.4, QUAI_X[1]], [-2.6, -EPAIS], QUAI_Z)
   lieuDe(QUAI_X, QUAI_Z, 0, QUAI!, 'ciel ouvert', 'quai')
-  pontons.push({ nom: 'quai', x: QUAI_X, z: QUAI_Z, niveau: 0, charge: 4 })
+  pontons.push({ nom: 'quai', x: QUAI_X, z: QUAI_Z, niveau: 0, charge: Infinity }) // du béton : tout le poids qu'on veut (porteur, 2026-12-31)
   let nord = QUAI_Z[0]
   for (const [z, coude] of RUELLES) {
     const [porte, a] = [PORTE.z - PORTE.demi, PORTE.z + PORTE.demi]
@@ -244,14 +244,15 @@ maison('cabane', FERME!, [19, 28], [101.6, 105.8], { nord: [[20.4, 22.8]], sud: 
 
 // --- Le chantier : deux coques sur cales, un échafaudage qui fait le tour de la première, un hangar ---
 {
-  bloc('coque-cale', 'mur', [86.4, 98], [0, ECHAFAUDAGE - 0.3], [94.4, 99.4])
-  plancher('echafaudage', [86, 98.4], [93, 100.6], ECHAFAUDAGE, 0.25)
-  rampe('passerelle', 'x', 80.4, 86, [95.4, 98], 0, ECHAFAUDAGE)
+  bloc('coque-cale', 'mur', [88.8, 98], [0, ECHAFAUDAGE - 0.3], [94.4, 99.4])
+  plancher('echafaudage', [88.4, 98.4], [93, 100.6], ECHAFAUDAGE, 0.25)
+  // Le pied de la rampe à près de trois mètres du bord (porteur, 2026-12-31).
+  rampe('passerelle', 'x', 82.8, 88.4, [95.4, 98], 0, ECHAFAUDAGE)
   rampe('passerelle', 'x', 104, 98.4, [95.4, 98], 0, ECHAFAUDAGE)
-  for (const [axe, place, de, a] of [['x', 93.06, 86, 98.4], ['x', 100.54, 86, 98.4]] as ['x' | 'z', number, number, number][]) garde(axe, place, de, a, ECHAFAUDAGE)
+  for (const [axe, place, de, a] of [['x', 93.06, 88.4, 98.4], ['x', 100.54, 88.4, 98.4]] as ['x' | 'z', number, number, number][]) garde(axe, place, de, a, ECHAFAUDAGE)
   bloc('coque-retournee', 'mur', [106, 117.6], [0, 2.3], [95.6, 99.8])
   maison('hangar', CHANTIER!, [107.4, 120.6], [103.4, 109.4], { nord: [[109, 112]], ouest: [[105, 107.6]], est: [[105, 107.6]] }, 0, 3.6)
-  lieuDe([86, 98.4], [93, 100.6], ECHAFAUDAGE, CHANTIER!, 'terrasse', 'echafaudage')
+  lieuDe([88.4, 98.4], [93, 100.6], ECHAFAUDAGE, CHANTIER!, 'terrasse', 'echafaudage')
 }
 
 /**
@@ -300,15 +301,12 @@ const fond: Pave[] = []
 for (let x = 4; x < LARGE.x[1]; x += GRILLE) for (let z = LARGE.z[0]; z < LARGE.z[1]; z += GRILLE) fond.push({ type: 'fond', centre: [x + 2, FOND - 0.5, z + 2], taille: [GRILLE, 1, GRILLE] })
 const large: Pave[] = ([[[LARGE.x[0] - 1, LARGE.x[0]], LARGE.z], [[LARGE.x[1], LARGE.x[1] + 1], LARGE.z], [LARGE.x, [LARGE.z[0] - 1, LARGE.z[0]]], [LARGE.x, [LARGE.z[1], LARGE.z[1] + 1]]] as [Bornes, Bornes][]).map(([x, z]) => ({ type: 'fond', centre: [(x[0] + x[1]) / 2, 4, (z[0] + z[1]) / 2], taille: [x[1] - x[0], 14, z[1] - z[0]], ajoure: true }))
 
-/** Les sampans amarrés : x, z, cap (0 : la coque le long de x). 5,4 m sur 1,6. Aucun ne touche une planche ni une autre coque : village.test.ts. */
+/** Les pirogues amarrées : x, z, cap (0 : la coque le long de x). 3,8 m sur 0,8. Peu nombreuses, et rien d'autre en bois sur l'eau : tout a brûlé ou coulé (porteur, 2026-12-31). Aucune ne touche une planche ni une autre coque : village.test.ts. */
 export const BARQUES: [number, number, number][] = [
   // autour des pontons
-  [21, 28.4, 2], [36, 28.3, -3], [47, 24.4, -2], [54, 16.6, 5], [76, 10.6, -4], [99, 33.6, 3], [107, 16.6, -6], [113, 24.4, 4], [120, 16.6, 3], [69, 41, 92], [76.4, 55, 86], [68.7, 82, 96], [76.4, 70, 268], [12.7, 49.4, 93], [12.6, 67, 85], [47.4, 51, 94], [48, 66.6, 88], [36, 72.4, -2], [20, 72.5, 5],
-  [26, 79, 92], [33.4, 76, 84], [12.7, 93, 94], [12.7, 105.4, 86], [20, 111.4, 2], [56, 111.5, -4], [77, 104.4, 3], [92, 111.4, -2], [114, 111.5, 4], [129, 95.4, -5], [144.4, 88, 93], [158.4, 33, 95], [135.6, 47, 92], [56, 62.4, 3], [40, 86.6, -2],
+  [36, 28.3, -3], [54, 16.6, 5], [76, 10.6, -4], [107, 16.6, -6], [69, 41, 92], [76.4, 70, 268], [12.7, 49.4, 93], [47.4, 51, 94], [20, 72.5, 5], [33.4, 76, 84], [12.7, 105.4, 86], [56, 111.5, -4], [92, 111.4, -2], [129, 95.4, -5], [135.6, 47, 92], [40, 86.6, -2],
   // au quai
-  [5.4, 9, 91], [5.4, 31.4, 88], [5.5, 38.6, 93], [5.4, 47, 90], [5.4, 68, 92], [5.5, 87, 87], [5.4, 109, 91],
-  // au large
-  [40, 38, 78], [95, 63, 30], [58, 68, 14], [62, 82, 100], [121, 40, 100], [38, -9, 20], [70, -12, -30], [52, 131, 10], [88, 130, -15], [122, 131, 24], [176, 40, 80], [178, 92, 64], [155, 10, 34], [160, 112, -40], [126, 116, 60],
+  [5.4, 31.4, 88], [5.4, 68, 92], [5.4, 109, 91],
 ]
 
 /** Les escales : où le bateau s'amarre et son cap, son carré d'achat sur le ponton, et le chemin d'eau qui y mène depuis le large, sous le pont en arc. */

@@ -57,8 +57,6 @@ export interface Difficulte {
    * les secondes de touche tenue pour la poser ou la réparer, et la part du prix que coûte une réparation.
    */
   barricade: { prix: number; solidite: number; pose: number; partReparation: number }
-  /** Le mur plein du quartier : son prix et sa solidité, toujours plus grande que celle d'une barricade (porteur, 2026-12-26 : la brute le casse « plus lentement »). Les autres ne l'entament presque pas : `contreUnMur`, ennemis.ts. */
-  mur: { prix: number; solidite: number }
   /** La tourelle : son prix, sa solidité, jusqu'où elle vise (m, de son axe au buste d'un ennemi), les secondes entre deux tirs, et ce qu'une balle retire, tête comprise. */
   tourelle: { prix: number; solidite: number; portee: number; delai: number; degats: number }
   mine: { prix: number }
@@ -83,7 +81,7 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 // en B, une sur vingt en C (porteur, 2026-12-28) : ses parties jugent. Des règles tiennent les trois tables, à garder quand on change une valeur :
 // - au quartier, l'argent de départ, les gains et les primes des vagues 1 à 9 ne paient pas ensemble le fusil de chasse, le fusil d'assaut et les trois atouts :
 //   personne n'a tout acheté avant la vague 10 (GDD § 6), même les atouts à moitié prix depuis le 2026-12-28 ;
-// - l'argent de départ paie une barricade ; une goule seule met si longtemps à la casser qu'elle contourne plus souvent ;
+// - l'argent de départ paie une barricade en A ; une goule seule met si longtemps à la casser qu'elle contourne plus souvent ;
 // - une brute meurt d'un coup de fusil de chasse, de près : jamais plus de vie que ses huit plombs n'en retirent (porteur, 2026-12-27) ;
 // - aucun coup ne tue un joueur en pleine vie ; les plus lents pressent le pas en B et en C, mais le joueur sème la vague en marchant, et ses derniers en courant ;
 // - un pêcheur au filet vaut une goule en tout ; une sprinteuse et un échafaudeur frappent et rapportent comme une goule, à qui ils prennent la place, avec moins de vie : une balle
@@ -108,10 +106,9 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 10, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
+    prix: { chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 30, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
     chanceMunitions: 0.2,
-    barricade: { prix: 80, solidite: 530, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 100, solidite: 800 },
+    barricade: { prix: 100, solidite: 800, pose: 1.5, partReparation: 0.5 },
     tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.5625, degats: 9 },
     mine: { prix: 30 },
     barbele: { prix: 25 },
@@ -137,10 +134,9 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 35,
     argentDeDepart: 110,
-    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 14, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
+    prix: { chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 42, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
     chanceMunitions: 0.1,
-    barricade: { prix: 100, solidite: 600, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 140, solidite: 900 },
+    barricade: { prix: 140, solidite: 900, pose: 1.5, partReparation: 0.5 },
     tourelle: { prix: 425, solidite: 240, portee: 14, delai: 0.625, degats: 9 },
     mine: { prix: 50 },
     barbele: { prix: 45 },
@@ -166,10 +162,9 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 20,
     argentDeDepart: 100,
-    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 16, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
+    prix: { chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 48, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
     chanceMunitions: 0.05,
-    barricade: { prix: 100, solidite: 500, pose: 1.5, partReparation: 0.5 },
-    mur: { prix: 170, solidite: 800 },
+    barricade: { prix: 170, solidite: 800, pose: 1.5, partReparation: 0.5 },
     tourelle: { prix: 550, solidite: 210, portee: 13, delai: 0.6875, degats: 15 },
     mine: { prix: 70 },
     barbele: { prix: 60 },

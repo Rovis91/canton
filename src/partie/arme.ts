@@ -16,7 +16,7 @@ interface Arme {
   /** Balles ou plombs qui partent à chaque tir, chacun avec sa dispersion. */
   plombs: number
   chargeur: number
-  /** Munitions portées hors du chargeur, au plus ; sans borne pour les pistolets. */
+  /** Munitions portées hors du chargeur, au plus. */
   reserve: number
   /** Durée du rechargement, en secondes. */
   rechargement: number
@@ -34,14 +34,15 @@ interface Arme {
 }
 
 export const ARMES = {
-  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: Infinity, rechargement: 1.1, recul: 3, dispersion: 2, dispersionVisee: 0.6 },
+  // Sa réserve : de quoi tenir la huitième vague de la difficulté C avec lui seul, en manquant un tir sur deux (panier.test.ts).
+  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: 540, rechargement: 1.1, recul: 3, dispersion: 2, dispersionVisee: 0.6 },
   // Un pistolet dans chaque main (porteur, 2026-12-30) : ils tirent tour à tour, deux fois plus vite et deux fois plus longtemps, mais moins droit et sans viser.
-  paire: { continu: false, delai: 0.08, degats: 15, plombs: 1, chargeur: 16, reserve: Infinity, rechargement: 2, recul: 3, dispersion: 4, dispersionVisee: 4, double: true },
+  paire: { continu: false, delai: 0.08, degats: 15, plombs: 1, chargeur: 16, reserve: 540, rechargement: 2, recul: 3, dispersion: 4, dispersionVisee: 4, double: true },
   // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
   chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 11, dispersion: 5, dispersionVisee: 3 },
   assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
-  // Une balle par goule en difficulté A, deux en B et en C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quinze secondes (#104).
-  sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 180, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
+  // Une balle par goule en difficulté A, deux en B et en C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quarante-cinq secondes (#104) ; autant de balles que le pistolet, qui en portait mille (porteur, 2026-12-31).
+  sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 540, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
   // Celui du compagnon (#121), qui ne s'achète pas : à la lunette, une balle juste qui traverse ceux qu'elle tue ; à verrou, un coup à la fois.
   precision: { continu: false, delai: 1, degats: 200, plombs: 1, chargeur: 5, reserve: 40, rechargement: 2.2, recul: 7, dispersion: 4, dispersionVisee: 0, perce: 3 },
 } satisfies Record<string, Arme>
@@ -110,6 +111,10 @@ export function creerArme(hasard: () => number, balles: number | null = Infinity
   let tirTenu = false
   /** Les balles achetées avant d'avoir de quoi les tirer : elles viennent avec le pistolet. */
   let enPoche = 0
+  /** Sans fin, une réserve le reste. */
+  const completer = (portee: Portee, balles: number) => {
+    if (portee.reserve < ARMES[portee.nom].reserve) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + balles)
+  }
   const etat: EtatArme = { portees: balles === null ? [] : [{ ...neuve('pistolet'), reserve: balles }], enMain: 0, recul: 0, recharge: 0, vise: false }
 
   return {
@@ -126,7 +131,8 @@ export function creerArme(hasard: () => number, balles: number | null = Infinity
       const premier = etat.portees.find((portee) => portee.nom === 'pistolet')
       const pris = neuve(premier ? 'paire' : 'pistolet')
       if (premier) pris.balles = premier.balles + PISTOLET.chargeur
-      pris.reserve = (premier ? premier.reserve : enPoche) + balles
+      pris.reserve = premier ? premier.reserve : enPoche
+      completer(pris, balles)
       enPoche = 0
       etat.portees = [pris, ...etat.portees.filter((portee) => portee !== premier)]
       etat.enMain = 0
@@ -136,16 +142,13 @@ export function creerArme(hasard: () => number, balles: number | null = Infinity
     lacher() {
       etat.recharge = 0
     },
-    /** Rend à la réserve de chaque arme payante portée cette part de son plein, sans le dépasser. */
-    remplir(part: number) {
-      for (const portee of etat.portees.filter(({ nom }) => !estPistolet(nom))) portee.reserve = Math.min(ARMES[portee.nom].reserve, portee.reserve + Math.ceil(part * ARMES[portee.nom].reserve))
+    /** Rend à la réserve de chaque arme portée cette part de son plein, sans le dépasser, et ces `balles` au pistolet, ou les garde pour lui ; sans rien de dit, le plein. */
+    remplir(part = 1, balles = PISTOLET.reserve) {
+      for (const portee of etat.portees) completer(portee, estPistolet(portee.nom) ? balles : Math.ceil(part * ARMES[portee.nom].reserve))
+      if (!etat.portees.some(({ nom }) => estPistolet(nom))) enPoche = Math.min(PISTOLET.reserve, enPoche + balles)
     },
-    /** Donne ces balles au pistolet, ou les garde pour lui. */
-    fournir(combien: number) {
-      const pistolet = etat.portees.find(({ nom }) => estPistolet(nom))
-      if (pistolet) pistolet.reserve += combien
-      else enPoche += combien
-    },
+    /** Toutes les réserves sont pleines. */
+    plein: () => etat.portees.every(({ nom, reserve }) => reserve >= ARMES[nom].reserve) && (enPoche >= PISTOLET.reserve || etat.portees.some(({ nom }) => estPistolet(nom))),
     /** Avance d'un pas ; si un tir part, rend la direction (vecteur unitaire) de chacune de ses balles ou de ses plombs. */
     avancer({ tir, viser, recharger, prendre, rechargement, lacet, tangage }: CommandesArme): [number, number, number][] | null {
       for (const nom of ORDRE) attentes[nom]--

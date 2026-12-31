@@ -21,7 +21,7 @@ test('l’adresse dit le niveau, et garde ses autres paramètres', () => {
 test('ce qu’il porte en sortant du quartier est ce qu’il porte au village, soigné', async () => {
   const stockage = tiroir()
   const { village } = DECORS
-  const porte = { ...structuredClone(DE_QUOI_COMMENCER), vie: 12, argent: 431, atouts: ['cuirEpais' as const], vieMax: 150, kitsMur: 4 }
+  const porte = { ...structuredClone(DE_QUOI_COMMENCER), vie: 12, argent: 431, atouts: ['cuirEpais' as const], vieMax: 150, kits: 4 }
   const premiere = await creerPartie({ ...village, difficulte: village.difficultes.B, equipement: porte })
   rangerArrivee(emporter(premiere.etat), stockage)
   premiere.liberer()
@@ -44,4 +44,12 @@ test('sans rien, avec un contenu abîmé ou un navigateur qui refuse : l’équi
   expect(avec.portees.map((p) => p.nom)).toEqual(['paire', 'chasse', 'assaut'])
   rangerArrivee(avec, stockage)
   expect(equipementDArrivee(stockage).portees).toHaveLength(3)
+})
+
+test('rangé du temps des murs : chaque mur en poche devient une barricade', () => {
+  const stockage = tiroir()
+  rangerArrivee({ ...structuredClone(DE_QUOI_COMMENCER), kits: 1, kitsMur: 2 } as never, stockage)
+  const arrive = equipementDArrivee(stockage)
+  expect(arrive.kits).toBe(3)
+  expect(arrive).not.toHaveProperty('kitsMur')
 })

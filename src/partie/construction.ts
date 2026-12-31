@@ -17,7 +17,7 @@ const MARGE_VOLUME = 0.05
 const PAS_DE_DEMONTAGE = enPas(1)
 const PORTEE_DE_DEMONTAGE = 3
 /** Les kits portés de chaque sorte, dans l'état. */
-export const KITS = { barricade: 'kits', mur: 'kitsMur', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele', petards: 'kitsPetards' } as const
+export const KITS = { barricade: 'kits', tourelle: 'kitsTourelle', mine: 'kitsMine', barbele: 'kitsBarbele', petards: 'kitsPetards' } as const
 
 /** Ce que coûte la pose d'une barricade, ou sa réparation si elle est debout, rabais de « Bricoleur » compris. */
 export const prixDuGeste = ({ prix, partReparation }: Difficulte['barricade'], debout: boolean, rabais: number) => Math.round(prix * (debout ? partReparation : 1) * (1 - rabais))
@@ -134,7 +134,7 @@ export function creerConstruction(
       else etat[KITS[sorte]]--
       emplacements.push([nom, volume])
       marques.push(0)
-      rangs.push(physique.ajouter(volume, sorte === 'mur'))
+      rangs.push(physique.ajouter(volume))
       etat.emplacements.push({ nom, solidite: 0, etat: 'vide', touche: false, posee: true, sorte, volume, ...(sorte === 'tourelle' && { regard: { lacet: volume.lacet ?? 0, tangage: 0 }, proche: null }) })
       regler(emplacements.length - 1, solidite)
       etat.evenements.push({ type: 'pose', emplacement: nom, prix: 0 })
@@ -151,7 +151,7 @@ export function creerConstruction(
           return sorte && distance !== null && distance <= PORTEE_DE_DEMONTAGE ? [{ nom, sorte, volume, distance }] : []
         })
         .sort((a, b) => a.distance - b.distance)
-      // Un mur du décor devant elle la cache ; un mur posé arrête ce rayon à sa propre surface.
+      // Un mur du décor devant elle la cache.
       const cache = visee && (physique.lancerRayon(yeux, direction, visee.distance) ?? Infinity) < visee.distance - MARGE_VOLUME
       if (!visee || cache) {
         etat.demontage = null
@@ -173,7 +173,7 @@ export function creerConstruction(
     dresserLePlan() {
       if (!perime) return
       const debout = emplacements.filter((_, rang) => etat.emplacements[rang]!.posee && etat.emplacements[rang]!.solidite > 0)
-      navigation.refaire(Object.fromEntries(debout), etat.emplacements.filter((e) => e.sorte === 'mur').map((e) => e.nom))
+      navigation.refaire(Object.fromEntries(debout))
       auPlan = new Set(debout.map(([nom]) => nom))
       perime = false
     },
@@ -203,7 +203,7 @@ export function creerConstruction(
       return construit
     },
     /**
-     * Les coups des ennemis du pas : chacun retire à la barricade les dégâts de son type, à un mur une part seulement (`contreUnMur`) ; à zéro elle tombe, et les coups
+     * Les coups des ennemis du pas : chacun retire à la barricade les dégâts de son type ; à zéro elle tombe, et les coups
      * suivants du pas sont perdus. Rend les emplacements dont la barricade vient de tomber.
      */
     frapper(frappes: ReturnType<Ennemis['avancer']>['frappes']): string[] {
@@ -212,7 +212,7 @@ export function creerConstruction(
       for (const { ennemi, type, barricade, part } of frappes) {
         const piece = etat.emplacements.find((e) => e.nom === barricade && e.solidite > 0)
         if (!piece) continue
-        const degats = coupSur(piece.sorte, type, difficulte.ennemis[type].degats * part)
+        const degats = coupSur(type, difficulte.ennemis[type].degats * part)
         etat.evenements.push({ type: 'frappe', emplacement: barricade, ennemi, degats })
         if (abimer(barricade, degats)) tombees.push(barricade)
       }

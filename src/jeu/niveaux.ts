@@ -44,7 +44,7 @@ const plein = (nom: NomArme): Equipement['portees'][number] => ({ nom, balles: A
 
 /** Sans être passé par le niveau d'avant : de quoi tenir le début de celui-ci. */
 export const DE_QUOI_COMMENCER: Equipement = {
-  vie: JOUEUR.vie, vieMax: JOUEUR.vie, armure: JOUEUR.armure, argent: 2500, atouts: [], rabais: 0, kits: 2, kitsMur: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 1, kitsPetards: 0, reserveDeGrenades: 2, reserveDeCocktails: 1,
+  vie: JOUEUR.vie, vieMax: JOUEUR.vie, armure: JOUEUR.armure, argent: 2500, atouts: [], rabais: 0, kits: 3, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 1, kitsPetards: 0, reserveDeGrenades: 2, reserveDeCocktails: 1,
   poches: { bois: 4, ferraille: 3, poudre: 2 }, score: 0, portees: [{ ...plein('paire'), reserve: 160 }, plein('chasse'), plein('assaut')], enMain: 2,
 }
 /** Un équipement relu du navigateur ne vaut que s'il a la forme du nôtre : abîmé, il ferait tomber la partie. */
@@ -82,8 +82,11 @@ export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equip
   let lu: unknown = null
   try {
     lu = JSON.parse(lire(stockage, CLE_ARRIVEE[niveau]) ?? 'null')
-    // Rangé avant les pétards.
-    if (typeof lu === 'object' && lu !== null) lu = { kitsPetards: 0, ...lu }
+    // Rangé avant les pétards, ou du temps des murs : chacun devient une barricade.
+    if (typeof lu === 'object' && lu !== null) {
+      const { kitsMur = 0, ...reste } = lu as { kitsMur?: number; kits?: number }
+      lu = { kitsPetards: 0, ...reste, kits: (reste.kits ?? NaN) + kitsMur }
+    }
   } catch {
     // Illisible : l'équipement d'essai.
   }

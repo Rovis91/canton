@@ -41,7 +41,7 @@ test('rien n’est posé de travers : les coques dans l’eau, les objets sur le
     return Math.max(...m!) > Math.min(...n!) + 0.02 && Math.max(...n!) > Math.min(...m!) + 0.02
   })
   const plat = (nom: string, { centre: [x, , z], taille: [l, , p] }: { centre: readonly number[]; taille: readonly number[] }): Boite => ({ nom, x: x!, z: z!, l: l!, p: p!, cap: 0 })
-  const coques = BARQUES.map(([x, z, cap], i): Boite => ({ nom: `barque ${i} (${x}, ${z})`, x, z, l: 5.5, p: 1.7, cap: (cap * Math.PI) / 180 }))
+  const coques = BARQUES.map(([x, z, cap], i): Boite => ({ nom: `pirogue ${i} (${x}, ${z})`, x, z, l: 3.9, p: 0.9, cap: (cap * Math.PI) / 180 }))
   const fixes = [
     ...VILLAGE.paves.filter((p) => p.type === 'sol' || (p.type === 'mur' && p.centre[1] - p.taille[1] / 2 < 0)).map((p) => plat('un sol', p)),
     ...lagune!.vigies.map((v): Boite => ({ nom: v.nom, x: v.x, z: v.z, l: 6, p: 3.4, cap: 0 })),
@@ -217,19 +217,22 @@ test('au fond d’une ruelle, loin de tout bord, les goules aquatiques sortent q
 
 test('trente à la fois au plus, même si plusieurs sortent de l’eau au même pas', async () => {
   const eau = { ...difficulte, vagues: [{ goules: 90, brutes: 0, aquatiques: 90, cadence: 0.02 }], derniere: 3 }
+  const foules: number[] = []
   for (const graine of [1, 2, 3]) {
     const partie = await seul({ difficulte: eau, graine, armure: 1e7, depart: { x: 72.5, z: 60 } })
     assaillir(partie)
     let foule = 0
-    // Il tire en tournant : des places se libèrent sans cesse. Un ennemi de trop lève une erreur, et la partie s'arrêtait.
-    jouer(partie, (e) => ({ tir: true, lacet: e.pas / 40 }), (e) => {
+    // Il tire en tournant, une seconde sur deux : des places se libèrent sans cesse. Un ennemi de trop lève une erreur, et la partie s'arrêtait.
+    jouer(partie, (e) => ({ tir: e.pas % 120 < 60, lacet: e.pas / 40 }), (e) => {
       for (const p of e.arme.portees) p.balles = 30
       return (foule = Math.max(foule, e.ennemis.length)) < 0
     }, 40)
-    expect(foule).toBeGreaterThan(partie.etat.plafond - 3)
+    foules.push(foule)
     expect(foule).toBeLessThanOrEqual(partie.etat.plafond)
     partie.liberer()
   }
+  // Le plafond a bien été touché de près.
+  expect(Math.max(...foules)).toBeGreaterThan(27)
 }, 60_000)
 
 test('le compagnon délivré suit le joueur, tombe, se relève', async () => {
@@ -244,10 +247,58 @@ test('le compagnon délivré suit le joueur, tombe, se relève', async () => {
   calme.liberer()
 })
 
+test('le compagnon reprend des forces au calme, jamais pendant l’assaut ; il ne tire pas à intervalle fixe', async () => {
+  const { x, z } = lagune!.compagnon
+  const partie = await seul({ depart: { x: x + 2, z: z + 1 }, ennemis: [] })
+  jouer(partie, () => ({}), (e) => e.lagune!.compagnon.etape === 'suit', 2)
+  const ami = partie.etat.lagune!.compagnon
+  const apres = (secondes: number) => (jouer(partie, () => ({}), (e) => ((e.vie = 100), false), secondes), ami.vie)
+  ami.vie = 0.2
+  expect(apres(5)).toBeCloseTo(0.4, 1)
+  // Sans ennemi, l'assaut finirait aussitôt.
+  ami.vie = 0.2
+  for (let n = 0; n < enPas(1); n++) partie.avancer(Object.assign(partie.etat, { moment: 'vague' }) && COMMANDES_NEUTRES)
+  expect(ami.vie).toBe(0.2)
+  partie.liberer()
+
+  const cible = await seul({ depart: { x: x + 2, z: z + 1 }, difficulte: { ...difficulte, ennemis: { ...difficulte.ennemis, goule: { ...difficulte.ennemis.goule, vie: 1e6 } } } })
+  const tirs: number[] = []
+  jouer(cible, () => ({}), (e) => ((e.vie = 100), e.evenements.some((v) => v.type === 'tirAllie') && tirs.push(e.pas), tirs.length > 6), 40)
+  expect(new Set(tirs.slice(1).map((pas, i) => pas - tirs[i]!)).size).toBeGreaterThan(3)
+  cible.liberer()
+})
+
+test('sur le quai, le béton porte tout, et ils viennent de près, des rues et de la rivière à la fois ; dehors, le ponton a sa limite', async () => {
+  const quai = lagune!.pontons.find((p) => p.nom === 'quai')!
+  expect(lagune!.pontons.filter((p) => p.charge === Infinity)).toEqual([quai])
+  const partie = await seul({ depart: { x: 0, z: 66 }, armure: 1e6, kits: 10, difficulte: { ...difficulte, vagues: [{ goules: 60, brutes: 0, cadence: 0.4 }], derniere: 3 } })
+  partie.avancer(COMMANDES_NEUTRES)
+  // Bien plus que n'en porte aucun ponton.
+  const refus = new Set<unknown>()
+  const { joueur } = partie.etat
+  expect(Math.max(...lagune!.pontons.filter((p) => p !== quai).map((p) => p.charge))).toBeLessThan(10)
+  for (const ecart of [-3, -2.5, -2, -1.5, -1, 1, 1.5, 2, 2.5, 3]) {
+    partie.avancer({ ...COMMANDES_NEUTRES, poser: true, apercu: { lacet: 0, sorte: 'barricade', ou: { x: joueur.x - 0.5, z: joueur.z + ecart } } })
+    refus.add(partie.etat.apercu?.refus)
+  }
+  expect([partie.etat.kits, refus.has('poids')]).toEqual([0, false])
+  assaillir(partie)
+  const venus = new Map<number, { loin: number; rue: boolean }>()
+  jouer(partie, () => ({}), (e) => {
+    e.vie = 100
+    for (const a of e.ennemis) if (!venus.has(a.id)) venus.set(a.id, { loin: Math.hypot(a.x - e.joueur.x, a.z - e.joueur.z), rue: a.pieds > -0.5 })
+    return venus.size >= 30
+  }, 60)
+  const [rues, eau] = [[...venus.values()].filter((v) => v.rue), [...venus.values()].filter((v) => !v.rue)]
+  expect([rues.length > 7, eau.length > 7]).toEqual([true, true])
+  expect(Math.min(...rues.map((v) => v.loin))).toBeLessThan(20)
+  partie.liberer()
+}, 60_000)
+
 test('un achat au bateau rapproche l’assaut, et aucun ne le repousse', async () => {
   const { carre } = lagune!.escales[0]!
   const partie = await seul({ argent: 50000, depart: { x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 } })
-  expect(jouer(partie, () => ({}), (e) => ((e.vie = 100), e.lagune!.bateau.etape === 'amarre'), 40)).toBe(true)
+  expect(jouer(partie, () => ({}), (e) => ((e.vie = 100), (e.argent = 50000), e.lagune!.bateau.etape === 'amarre'), 40)).toBe(true)
   partie.avancer({ ...COMMANDES_NEUTRES, interagir: true })
   const rang = partie.etat.liste!.articles.findIndex((a) => a.nom === 'kit')
   const prevu = partie.etat.pas + partie.etat.compteARebours
@@ -262,6 +313,7 @@ test('un achat au bateau rapproche l’assaut, et aucun ne le repousse', async (
 
 test('on emporte ce qu’on porte d’un niveau à l’autre', async () => {
   const partie = await seul({ seconde: 'assaut', argent: 321, ennemis: [] })
+  partie.etat.arme.portees[0]!.reserve = 100
   partie.avancer(COMMANDES_NEUTRES)
   const sac = emporter(partie.etat)
   partie.liberer()

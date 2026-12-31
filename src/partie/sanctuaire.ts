@@ -56,8 +56,8 @@ export const BATEAU = { allure: 11, reste: 6, montee: 3, taille: [9.4, 2.2, 3.4]
 export const SURVIVANT = { allure: 4.6, traine: 2.2, ensemble: 3, pres: 3.4 }
 /** Le vieux sonneur mène le joueur : il marche, attend qu'il soit à cette distance (m), lui parle, et repart après ces secondes. */
 export const ACCUEIL = { allure: 4.2, pres: 7, pause: 4.5 }
-/** Ce que chaque groupe apporte à chaque calme : une part de la vie, une part de la réserve de chaque arme, de l'argent. */
-export const APPORT = { soin: 0.5, munitions: 0.5, argent: 250 }
+/** Ce que chaque groupe apporte à chaque calme : une part de la vie, une part de la réserve de chaque arme, de l'argent. Tout soin et toute munition font le plein (porteur, 2026-12-31). */
+export const APPORT = { soin: 1, munitions: 1, argent: 250 }
 /** La soigneuse, d'aussi près : points par seconde, après combien de temps sans coup. */
 const SOIN = { vitesse: 3, pres: 4, repos: 4 }
 /** Un palanquin par terre : un obstacle. */
@@ -65,7 +65,7 @@ export const couche = (p: EtatPalanquin): Volume => ({ centre: [p.x, p.pieds + 0
 /** Un garde : sa vie, son vieux fusil, d'où une goule s'en prend à lui, d'où elle y renonce, et de si près d'une porte il la voit entre les rondins (m). */
 export const GARDE = { vie: 120, delai: 3.2, portee: 34, degats: 20, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
 /** Une porte se barre ou se débarre en tenant la touche ces secondes, d'aussi près ; ce qu'elle encaisse, en fois une barricade ; et quand son mur devient le premier, les secondes qu'elle laisse à ceux qui se replient. */
-export const PORTE = { geste: 0.8, pres: 2.8, solidite: 9, repli: 10 }
+export const PORTE = { geste: 0.8, pres: 2.8, solidite: 6, repli: 10 }
 /** Ce qu'ils visent : la part de chaque type qui va à ceux de la salle ; blessé, ou le joueur sous la main, c'est à lui qu'ils en veulent. */
 const VERS_LA_SALLE: Record<TypeEnnemi, number> = { goule: 0.7, sprinteuse: 0.6, echafaudeur: 0.5, aquatique: 0.8, brute: 0.8, porteur: 0.8, pecheur: 0, chien: 0, boss: 0, dragon: 0 }
 const SOUS_LA_MAIN = 3

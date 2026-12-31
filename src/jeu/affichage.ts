@@ -198,12 +198,12 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
     tete.add(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.3, 0.44), materiau), canon)
     return [pied, tete]
   }
-  /** Un mur plein : un bloc, sans jour entre les planches. */
+  /** Un bloc plein, sans jour entre les planches. */
   const enTravers = ({ centre, taille, lacet = 0 }: Volume, materiau: THREE.Material, sorte: SorteDeKit = 'barricade') => {
     const groupe = new THREE.Group()
     groupe.position.set(...centre)
     groupe.rotation.y = lacet
-    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mur' || sorte === 'mine' || sorte === 'barbele' || sorte === 'petards' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
+    groupe.add(...(sorte === 'tourelle' ? tourelle(taille, materiau) : sorte === 'mine' || sorte === 'barbele' || sorte === 'petards' ? [new THREE.Mesh(new THREE.BoxGeometry(...taille), materiau)] : planches({ centre: [0, 0, 0], taille }, materiau)))
     return groupe
   }
   /** Celle qu'il a en main : blanche et transparente là où elle se pose, rouge ailleurs (porteur, 2026-12-26). */

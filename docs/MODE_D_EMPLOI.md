@@ -17,13 +17,13 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
    - **La brute** va tout droit et casse ce qui la gêne. **L'échafaudeur** grimpe aux murs et passe par-dessus tes constructions : touche-le là-haut, il tombe.
    - **Le pêcheur** reste loin et lance un filet : bouge dès qu'il le balance ; pris dedans, tu te traînes un moment, mais tu tires.
    - **Le boss** vient seul, après la quinzième vague, et tout ce que tu as construit tombe. Ses plaques de plomb arrêtent les balles : fais-les sauter une à une, à la grenade ou au fusil de chasse, puis vise dessous ; il accélère à chaque plaque perdue. Quand il fait tourner son grappin, écarte-toi sur le côté ou passe derrière un mur ; pris, tire-lui dessus jusqu'à ce qu'il lâche.
-7. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Un seul article de munitions sert toutes tes armes : commande celles de la vague d'après.
+7. **Entre deux vagues** : reviens à la grue prendre ta livraison et commander la suite. Un seul article de munitions remplit toutes tes armes d'un coup ; un soin rend toute la vie.
    - **Les caisses de l'armée**, aux étages (logements, auberge, toit de l'entrepôt), se prennent à tout moment. Leur forme dit ce qu'elles contiennent : munitions, soins ou explosifs. Tiens E sans tirer pour ouvrir, puis E encore pour prendre ; un coup reçu te fait recommencer.
    - **Du bois, de la ferraille et de la poudre**, marqués d'orange, se ramassent avec E, à tout moment. Ils ne reviennent pas de toute la partie.
    - **L'atelier**, à l'établi du restaurant : E l'ouvre, même pendant une vague. Un clic ou Espace fabrique, contre des matériaux seulement, tout de suite en main.
    - **Les accès scellés**, bouches d'égout et portes aux coins du quartier : entre deux vagues, E tenue en ouvre un, pour toute la partie. Des goules de plus à chaque vague, mais tes points comptent davantage et tu gagnes aussitôt des matériaux.
-8. **Construire** : à tout moment, avec un kit, B montre la pièce devant toi en blanc transparent ; B encore passe au kit suivant, puis range. La molette la tourne, un clic la pose. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. X tenue démonte la pièce que tu regardes, son kit est perdu.
-   - **Barricade et mur** : tes balles traversent la barricade, pas le mur. Seuls la brute et le boss viennent vraiment à bout d'un mur.
+8. **Construire** : à tout moment, avec un kit, B montre la pièce devant toi en blanc transparent ; B encore passe au kit suivant, puis range. Sans kit, B montre ce qui se pose et où le prendre. La molette la tourne, un clic la pose. Rouge : elle ne se pose pas là, et une phrase dit pourquoi. X tenue démonte la pièce que tu regardes, son kit est perdu.
+   - **Barricade** : tes balles la traversent, pas eux. Chère et solide ; la brute et le boss en viennent vite à bout.
    - **Tourelle** : en vente à partir du calme avant la vague 10, chacune plus chère que celle d'avant. X la prend en main pour la reposer ailleurs.
    - **Mine** : elle saute sous le premier ennemi qui passe dessus ou tout près, pas sous toi, mais écarte-toi. **Barbelés** : ils freinent les ennemis jusqu'à être écrasés ; toi, tu passes sans gêne.
 9. **La sortie** : le boss défonce la grande porte blindée du quai pour entrer. Lui mort, ramasse et achète tant que tu veux, puis sors par là : un écran donne tes points, et « Continuer » mène au niveau 2 avec tout ce que tu portes. Si tu meurs, l'écran propose de rejouer.
@@ -34,9 +34,9 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 - **Les assauts** s'enchaînent seuls, douze en tout, le premier aussi dur que la dixième vague du quartier. Ils viennent des ruelles du quai et de l'eau, par n'importe quel bord : surveille ton dos. Les trois derniers ennemis sont marqués à l'écran.
 - **Le bateau** accoste pendant l'accalmie, ailleurs à chaque fois : suis sa cloche et son signe. E ouvre la liste ; tu reçois aussitôt, et les munitions font le plein. Dix secondes après un achat, l'assaut part.
-- **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. Tes soins et ton armure lui servent aussi. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te vaut un fusil de précision, gardé pour les parties suivantes ; clic droit pour la lunette.
+- **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. Tes soins et ton armure lui servent aussi, et sa vie revient entre les assauts. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te vaut un fusil de précision, gardé pour les parties suivantes ; clic droit pour la lunette.
 - **L'eau** use vite ta vie et t'empêche de tirer : avance contre n'importe quel bord, tu te hisses. Des bulles annoncent une goule qui en sort.
-- **Les pontons** ne portent qu'un certain nombre de constructions ; cinq tourelles au plus (trois au quartier).
+- **Les pontons** ne portent qu'un certain nombre de constructions, le quai de pierre autant que tu veux, mais c'est là qu'ils viennent le plus ; cinq tourelles au plus (trois au quartier).
 - **Le crabe**, au douzième assaut : coupe ses quatre cordes à la balle, puis tire dans son ventre. Quitte le cercle au sol, il va y frapper. Presque sans balles, on t'en lance. Lui mort, le bateau vient te chercher.
 
 ## Le niveau 3 : le temple

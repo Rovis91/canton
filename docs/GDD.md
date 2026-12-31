@@ -40,9 +40,9 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 ### Communes à tous les niveaux
 
 - **Argent et matériaux.** L'argent vient des ennemis tués et des vagues tenues ; il paie armes, balles, soins et constructions. Les matériaux se ramassent dans le décor, ne reviennent jamais, et servent à l'atelier, à tout moment, pour ce qui se pose et se lance. La partie ne s'arrête pas pendant qu'on fabrique.
-- **Balles.** Un seul article de munitions sert toutes les armes portées. Qui en achète n'en manque pas dans les premières vagues.
+- **Balles.** Un seul article de munitions sert toutes les armes portées et les remplit d'un coup ; plein, il ne se rachète pas, sauf au panier du quartier, qui livre une vague plus tard. Tout soin rend toute la vie. Qui en achète n'en manque pas dans les premières vagues.
 - **Caisses scellées.** Dans d'anciens postes de l'armée. Chacune s'ouvre une fois, touche tenue ; un coup reçu fait recommencer. Leur sorte se reconnaît de loin, leur contenu change à chaque partie.
-- **Construire.** À tout moment, avec un kit, sur un sol plat, jamais sur un ennemi. L'objet se montre d'abord là où il irait, en blanc, ou en rouge avec sa raison. Rien ne se répare. Une barricade laisse passer les balles, pas les corps ; un mur arrête tout, vue comprise. Une tourelle tire seule jusqu'à ce qu'on la détruise. Une mine prévient avant de sauter. Les barbelés freinent sans blesser.
+- **Construire.** À tout moment, avec un kit, sur un sol plat, jamais sur un ennemi. L'objet se montre d'abord là où il irait, en blanc, ou en rouge avec sa raison. B sans rien à poser dit ce qui se pose et où le prendre. Rien ne se répare. Une barricade laisse passer les balles, pas les corps. Une tourelle tire seule jusqu'à ce qu'on la détruise. Une mine prévient avant de sauter. Les barbelés freinent sans blesser.
 - **Tir.** Une balle touche le corps que l'on voit ; la tête compte double. Un ennemi peut perdre un membre avant de mourir. La mort dépend de l'arme. Les corps restent ; quelques-uns se relèvent plus tard, après avoir remué et râlé.
 - **Feu et explosions.** Ils blessent tout le monde, le joueur aussi ; un mur les arrête.
 - **Signal.** Tout ennemi annonce son coup, par le geste et par le son. En l'air ou sur un mur, aucun ne frappe.
@@ -62,12 +62,12 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 
 ### Niveau 2
 
-- **Le bout de la ville.** On y arrive à pied par le quai : d'un côté Canton, de l'autre l'eau. Les ennemis du quartier viennent des ruelles du quai ; les autres nagent et grimpent par n'importe quel bord, surtout dans le dos.
+- **Le bout de la ville.** On y arrive à pied par le quai : d'un côté Canton, de l'autre la rivière où le soleil se couche. Trois façons de tenir : dans un bâtiment, le plus sûr ; sur les pontons, entouré ; sur le quai, qui porte autant de constructions qu'on veut, mais où ils sont les plus nombreux, venus des ruelles et de l'eau à la fois, sans distance minimale.
 - **La pression ne s'arrête jamais tout à fait.** Les assauts montent, éclatent et retombent d'eux-mêmes. Le premier vaut la dixième vague du quartier.
 - **On garde ses armes, pas sa fortune** : l'argent emporté est plafonné, et quelques tourelles au plus tiennent debout, comme au quartier.
-- **Le bateau ravitailleur** accoste à chaque accalmie, jamais deux fois de suite au même endroit, sa cloche l'annonce ; on y achète et on reçoit aussitôt, le plein de balles compris ; un achat fait, l'assaut suivant ne tarde plus. Chaque ponton ne porte qu'un certain poids de constructions. Rester retranché ne paie pas.
+- **Le bateau ravitailleur** accoste à chaque accalmie, jamais deux fois de suite au même endroit, sa cloche l'annonce ; on y achète et on reçoit aussitôt, le plein de balles compris ; un achat fait, l'assaut suivant ne tarde plus. Chaque ponton, mais pas le quai, ne porte qu'un certain poids de constructions. Rester retranché ne paie pas.
 - **L'eau** ralentit, use vite la vie et empêche de tirer ; on se hisse sur n'importe quel bord.
-- **Le compagnon.** On le trouve encerclé ; secouru, il garde ses distances, tire un peu, et dit où acheter. Il a une armure et ne guérit pas seul : ce que le joueur prend pour lui-même le soigne aussi. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, les siens offrent une arme unique, gardée pour les parties suivantes. Mort, rien.
+- **Le compagnon.** On le trouve encerclé ; secouru, il garde ses distances, tire un peu, et dit où acheter. Il a une armure ; sa vie revient entre les assauts, jamais pendant, et ce que le joueur prend pour lui-même le soigne aussi. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, les siens offrent une arme unique, gardée pour les parties suivantes. Mort, rien.
 - **Les veilleurs** tirent de loin, depuis leurs bateaux : un coup de main, jamais assez pour gagner à la place du joueur.
 - **Boss, le crabe ficelé** : il faut couper ses ficelles, dont chacune libère une pince, puis viser son ventre. Il lance des noyés et des rochers. Il brise des pontons, jamais le dernier chemin.
 

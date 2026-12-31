@@ -1,6 +1,4 @@
 import { expect, test } from 'vitest'
-import { MUNITIONS } from './achats.ts'
-import { PART_BOITE } from './arme.ts'
 import { CONTENUS, OUVERTURE, creerCaisses, garnir, remplirLesCaisses } from './caisses.ts'
 import { distanceAuVolume } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
@@ -54,12 +52,14 @@ test('contenu : six caisses dans trois postes, deux de munitions au moins, une m
   expect([...sortis].sort()).toEqual(['grenades', 'mine', 'munitions', 'soins'])
 })
 
-test('ce que valent les six caisses ne remplace pas une commande : moins que ce que rapporte une vague du milieu de partie', () => {
-  for (const { prix, prime, ennemis, vagues } of Object.values(DIFFICULTES)) {
-    // Au plus cher, aux prix du panier : une part d'article pour chacune.
-    const valeur = Math.max((prix.munitions * 2 * PART_BOITE) / MUNITIONS.part, (prix.grenades / 2) * CONTENUS.grenades, (prix.soins * CONTENUS.soins) / 100)
+test('ce que valent les six caisses ne remplace pas une commande : moins, en moyenne, que ce que rapporte une vague du milieu de partie', () => {
+  for (const { prix, prime, ennemis, vagues, mine } of Object.values(DIFFICULTES)) {
+    // Aux prix du panier ; des soins trouvés au hasard ne rendent en moyenne que la moitié de la vie.
+    const valeurs = { munitions: prix.munitions, grenades: (prix.grenades / 2) * CONTENUS.grenades, soins: prix.soins / 2, mine: mine.prix }
+    const tirages = Array.from({ length: 200 }, (_, graine) => Object.values(remplirLesCaisses(XIGUAN.caisses!, creerHasard(graine))))
+    const valeur = tirages.flat().reduce((somme, contenu) => somme + valeurs[contenu], 0) / tirages.length
     const { goules, brutes = 0 } = vagues[6]!
-    expect(6 * valeur).toBeLessThan(goules * ennemis.goule.gain + brutes * ennemis.brute.gain + prime)
+    expect(valeur).toBeLessThan(goules * ennemis.goule.gain + brutes * ennemis.brute.gain + prime)
   }
 })
 
@@ -168,20 +168,17 @@ test('relâcher, s’éloigner, tirer, frapper, poser ou recevoir un coup fait r
   souffle.liberer()
 })
 
-test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé un appui les prend ; de même une grenade', async () => {
+test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé un appui rend toute la vie ; de même une grenade', async () => {
   const appuyer = (partie: Partie) => [jouer(partie, PAS), jouer(partie, PAS, { interagir: true })]
   const soins = await auPiedDe('soins')
   jouer(soins.partie, 3.2, { interagir: true })
   appuyer(soins.partie)
   expect(soins.caisse).toMatchObject({ ouverte: true, reste: CONTENUS.soins })
-  soins.partie.etat.vie -= 10
+  soins.partie.etat.vie = 5
   jouer(soins.partie, 1)
   expect(soins.caisse.reste).toBe(CONTENUS.soins)
   appuyer(soins.partie)
-  expect([soins.partie.etat.vie, soins.caisse.reste]).toEqual([soins.partie.etat.vieMax, CONTENUS.soins - 10])
-  soins.partie.etat.vie -= 60
-  appuyer(soins.partie)
-  expect([soins.partie.etat.vieMax - soins.partie.etat.vie, soins.caisse.reste]).toEqual([30, 0])
+  expect([soins.partie.etat.vie, soins.caisse.reste]).toEqual([soins.partie.etat.vieMax, 0])
   soins.partie.liberer()
 
   const grenades = await auPiedDe('grenades')
@@ -202,7 +199,7 @@ test('ce qui ne rentre pas y reste : la vie pleine laisse les soins, blessé un 
   mine.partie.liberer()
 })
 
-test('au village, la vie pleine donne les soins au compagnon blessé : la caisse se vide de ce qu’il reçoit', async () => {
+test('au village, la vie pleine donne les soins au compagnon blessé : il retrouve toute sa vie et la caisse est vide', async () => {
   const graine = [1, 2, 3, 4, 5, 6, 7, 8].find((g) => Object.values(remplirLesCaisses(VILLAGE.caisses!, creerHasard(g ^ 0x5ce11e))).includes('soins'))!
   const sorts = remplirLesCaisses(VILLAGE.caisses!, creerHasard(graine ^ 0x5ce11e))
   const nom = Object.keys(sorts).find((n) => sorts[n] === 'soins')!
@@ -213,12 +210,9 @@ test('au village, la vie pleine donne les soins au compagnon blessé : la caisse
   jouer(partie, PAS)
   const compagnon = partie.etat.lagune!.compagnon
   expect([caisse.ouverte, compagnon.etape]).toEqual([true, 'suit'])
-  compagnon.vie = 0.9
+  compagnon.vie = 0.2
   jouer(partie, PAS, { interagir: true })
-  expect([caisse.reste, compagnon.vie]).toEqual([expect.closeTo(CONTENUS.soins - 10), 1])
-  jouer(partie, PAS)
-  jouer(partie, PAS, { interagir: true })
-  expect(caisse.reste).toBeCloseTo(CONTENUS.soins - 10)
+  expect([caisse.reste, compagnon.vie]).toEqual([0, 1])
   partie.liberer()
 })
 

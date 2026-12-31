@@ -18,8 +18,9 @@ test('trois préréglages : A « clément », B « tendu », C « rude »', () =
   expect(PREREGLAGES.map(([lettre, d]) => [lettre, d.nom])).toEqual([['A', 'clément'], ['B', 'tendu'], ['C', 'rude']])
 })
 
-test.for(PREREGLAGES)('préréglage %s : l’argent de départ paie une barricade', ([, d]) => {
-  expect(d.argentDeDepart).toBeGreaterThanOrEqual(d.barricade.prix)
+test.for(PREREGLAGES)('préréglage %s : la première vague passée, il a de quoi payer une barricade', ([, d]) => {
+  const gain = composerVague(d, 1).ennemis.reduce((somme, { type }) => somme + d.ennemis[type].gain, d.prime)
+  expect(d.argentDeDepart + gain).toBeGreaterThanOrEqual(d.barricade.prix)
 })
 
 test.for(PREREGLAGES)('C9, préréglage %s : dix vagues écrites, toutes différentes, et le total des points de vie ne baisse jamais de l’une à la suivante', ([, d]) => {
@@ -141,7 +142,7 @@ test('#103, quartier : de clément à rude, chaque ennemi est nettement plus dur
     }
     for (const type of ['goule', 'brute', 'pecheur'] as const) expect(dur.ennemis[type].vitesse, type).toBeGreaterThan(doux.ennemis[type].vitesse ?? TYPES[type].vitesse)
     for (const [article, prix] of Object.entries(dur.prix)) expect(prix, article).toBeGreaterThan(doux.prix[article as keyof typeof doux.prix])
-    for (const piece of ['mur', 'tourelle', 'mine', 'barbele'] as const) expect(dur[piece].prix, piece).toBeGreaterThan(doux[piece].prix)
+    for (const piece of ['barricade', 'tourelle', 'mine', 'barbele'] as const) expect(dur[piece].prix, piece).toBeGreaterThan(doux[piece].prix)
     expect(dur.prime).toBeLessThan(doux.prime)
     for (let numero = 2; numero <= 15; numero++) expect(pointsDeVie(dur, numero), `vague ${numero}`).toBeGreaterThan(1.4 * pointsDeVie(doux, numero))
   }

@@ -15,7 +15,7 @@ MODELES = {}
 MEUBLES_NOMS, PLANTES, CASSABLES, ETABLI = set(), set(), set(), None
 # Les portes où entre le soleil bas : (axe du mur, sa place, début, fin, pied).
 HAUT_BAIE = 2.5
-BAIES = [('z', 60, 19.5, 23, 0), ('z', 98, 19.5, 23, 0), ('x', 29, 70.5, 73.5, 0), ('x', 29, 84, 87, 0), ('z', 33.6, 16.6, 18.8, 0), ('x', 20, 36, 38.4, 0), ('z', 72.1, 21, 24, ETAGE), ('x', 25.5, 75, 78, ETAGE), ('x', 25.5, 81, 84, ETAGE),
+BAIES = [('z', 24.9, 50, 52.4, 0), ('z', 24.9, 66, 68.4, 0), ('z', 23.3, 57.4, 59.8, 0), ('z', 120.5, 105, 107.6, 0), ('z', 85.9, 21, 24, ETAGE), ('z', 60, 19.5, 23, 0), ('z', 98, 19.5, 23, 0), ('x', 29, 70.5, 73.5, 0), ('x', 29, 84, 87, 0), ('z', 33.6, 16.6, 18.8, 0), ('x', 20, 36, 38.4, 0), ('z', 72.1, 21, 24, ETAGE), ('x', 25.5, 75, 78, ETAGE), ('x', 25.5, 81, 84, ETAGE),
          ('x', 54.5, 17.6, 20, 0), ('z', 35.1, 50, 52.4, 0), ('x', 54.5, 40.6, 43, 0), ('z', 35.1, 64, 66.4, 0), ('z', 107.5, 105, 107.6, 0), ('x', 105.7, 24.4, 26.8, 0)]
 # Les lampions allumés : (x, z, hauteur du clou, fois la lampe commune). Un par pièce fermée ; la salle du restaurant en a cinq.
 LAMPIONS = [(66, 22.4, 3.38, 4), (74, 24.4, 3.38, 4), (80, 20.6, 3.38, 4), (86.6, 24.6, 3.38, 4), (93.8, 21.4, 3.38, 5), (76, 23.4, 7.2, 4), (82, 21.8, 7.2, 4), (92, 22.5, 6.6, 0), (37, 17.8, 3.2, 3),
@@ -24,7 +24,7 @@ LAMPIONS = [(66, 22.4, 3.38, 4), (74, 24.4, 3.38, 4), (80, 20.6, 3.38, 4), (86.6
 GUIRLANDES = [*((x, 14.5, 7.6, 0) for x in (19.4, 27.4, 40)), *((x, 27.5, 7.6, 0) for x in (19.4, 38)), *((x, 32.6, 7.6, 0) for x in (62, 97)), *((x, 11.4, 7.6, 0) for x in (62, 70, 88, 96)), *((x, 110.6, 7.6, 0) for x in (84, 92, 104, 112)),
               *((x, 87.4, 7.6, 0) for x in (84, 118)), *((x, 37.6, 7.6, 0) for x in (128, 148)), (46, 20.5, 5.5, 90), (53.5, 20.5, 5.5, 90), (105.5, 20.5, 5.5, 90), (113, 20.5, 5.5, 90), (120, 20.5, 5.5, 90), (29.5, 31, 5.5, 0), (29.5, 41, 5.5, 0), (29.5, 74.5, 5.5, 0), (29.5, 84, 5.5, 0),
               (72.5, 37, 5.5, 0), (72.5, 47, 5.5, 0), (72.5, 65, 5.5, 0), (72.5, 75, 5.5, 0), (72.5, 85, 5.5, 0), (140, 41, 6.5, 0), (127, 91, 6.5, 90), (66, 100.5, 5.5, 90), (76, 100.5, 5.5, 90), (56, 58.5, 5.5, 90)]
-# Au-delà du mur invisible : des maisons, leurs barques. L'est reste ouvert, le bateau en vient.
+# Au-delà du mur invisible : des maisons. L'est reste ouvert, le bateau en vient.
 LOIN = [(28, -16, 12), (52, -24, -8), (86, -18, 5), (118, -26, -14), (34, 140, 176), (70, 146, 190), (104, 139, 171), (140, 148, 184), (186, 24, -86), (190, 104, -98)]
 # Les rives (objets_rivage.py) : modèle, x, z, cap, étirement. Le dernier plan est grandi : on ne le voit que de loin.
 RIVES = [('pilotis-%d' % (k % 6), x, z, c, 1) for k, (x, z, c) in enumerate([(14, -18, 4), (40, -20, -7), (64, -17, 9), (75, -29, -4), (99, -16, 3), (107, -30, 12), (131, -17, -9), (143, -26, 5), (155, -15, -12), (170, -24, -20),
@@ -32,7 +32,8 @@ RIVES = [('pilotis-%d' % (k % 6), x, z, c, 1) for k, (x, z, c) in enumerate([(14
 RIVES += [('pilotis-%d' % (k * 5 % 6), 2 + 19 * k, -44 - 7 * (k % 3), 20 * bruit('r1', k) - 10, 1.35) for k in range(10)] + [('pilotis-%d' % (k * 5 % 6), 9 + 19 * k, 176 + 7 * (k % 3), 170 + 20 * bruit('r2', k), 1.35) for k in range(9)]
 RIVES += [('arbre-rive-%d' % (k % 3), 9.2 * k - 6, -57 - 9 * bruit('a1', k), 360 * bruit('a', k), 1.3 + 0.7 * bruit('a3', k)) for k in range(23)] + [('arbre-rive-%d' % (k % 3), 9.2 * k - 6, 190 + 9 * bruit('a2', k), 360 * bruit('b', k), 1.3 + 0.7 * bruit('a4', k)) for k in range(22)]
 RIVES += [('carrelet-0', 47, -13, 8, 1), ('carrelet-1', 116, -13, -10, 1), ('carrelet-0', 164, -5, -40, 1), ('carrelet-1', 40, 134, 172, 1), ('carrelet-0', 110, 134, 186, 1), ('carrelet-1', 178, 126, 215, 1)]
-RIVES += [('jonque-0', 194, 48, 24, 1), ('jonque-1', 214, 92, -28, 1), ('jonque-2', 236, 40, 8, 1.1), ('jonque-1', 204, -22, 40, 1), ('jonque-2', 62, -62, 12, 1.1), ('jonque-0', 128, -58, -16, 1.1), ('jonque-2', 186, 78, 150, 1), ('jonque-0', 222, 142, 30, 1.1), ('jonque-1', 262, 74, 0, 1.2)]
+# Côté mer : du métal seulement, coulé ou couché par les bombes (porteur, 2026-12-31). Le grand cargo se découpe sur le soleil.
+RIVES += [('cargo', 246, 96, 200, 1.6), ('vedette', 192, 46, 24, 1), ('chaland', 208, 80, -28, 1), ('vedette', 206, -24, 220, 1.1), ('chaland', 66, -62, 12, 1), ('vedette', 130, -58, -16, 1), ('chaland', 224, 142, 30, 1.2), ('cargo', 300, 40, 20, 1.5)]
 RIVES += [('filets-loin-0', 88, -6, 4, 1), ('filets-loin-1', 22, -8, -6, 1), ('filets-loin-1', 66, 130, 5, 1), ('filets-loin-0', 92, 126, -4, 1), ('filets-loin-0', 24, 128, 8, 1), ('filets-loin-1', 176, 20, 80, 1), ('filets-loin-0', 176, 106, 100, 1), ('filets-loin-1', 140, -6, -8, 1), ('filets-loin-0', 146, 128, 3, 1)]
 RIVES += [('pont-fer-casse' if k == 6 else 'pont-fer', -44 + 24 * k, -98, 0, 1) for k in range(14) if k != 7]
 RIVES += [('cargo', 196, 122, 158, 1), ('ilot', 232, 6, 20, 1), ('arbre-rive-0', 224, 3, 0, 1), ('arbre-rive-1', 240, 9, 90, 1.1), ('arbre-rive-2', 231, 12.6, 40, 0.8), ('cheminee', -50, 34, 0, 1), ('cheminee', -58, 112, 0, 1.1)]
@@ -167,7 +168,12 @@ def ville():
     for b in PLAN['blocs']:
         if b['habit'] == 'quai':
             (x, _, z), (l, _, p) = b['centre'], b['taille']
-            P.append(Pose('rue-a' if bruit(x, z) < 0.5 else 'rue-b', x, 0, z, 90 if x < -8 and p >= l else 0, (l / 4, 1, p / 4), None, None))
+            # Un rang sur deux déborde sur la dalle voisine ; sans voisine, il s'arrête au mur, sinon l'eau se voyait au pied des façades (porteur, 2026-12-31).
+            nord = x < -8 and p >= l
+            voisine = lambda s: any(q['habit'] == 'quai' and abs(q['centre'][0] - x - (0 if nord else s * l)) < 1 and abs(q['centre'][2] - z + (s * p if nord else 0)) < 1 for q in PLAN['blocs'])
+            avant, apres = voisine(-1), voisine(1)
+            P.append(Pose(('rue-a' if bruit(x, z) < 0.5 else 'rue-b') if avant and apres else 'rue-fin' if avant else 'rue-debut' if apres else 'rue-seule', x, 0, z, 90 if nord else 0, (l / 4, 1, p / 4), None, None))
+            P.append(Pose(faire('sous-dalle', O.sous_dalle), x, 0, z, 0, (l / 4 + 0.05, 1, p / 4 + 0.05), None, None))
     (x0, x1), (z0, z1) = PLAN['quai']
     for u, v in ((z0 - 32, z0), (z1, z1 + 32)):
         P += dallage(noms, x0, u, x1 - x0, v - u, 0, True, 'loin')
@@ -179,12 +185,12 @@ def ville():
             P.append(Pose(s, *((m, 0, place) if axe == 'x' else (place, 0, m)), cap, ((b - a) / n / 4, 1, 1), peintures[int(5 * bruit('pe', axe, place, a, k))], None))
     P.append(Pose('blindee-cadre', x0 - 0.3, 0, PLAN['porte'], 90, (1, 1, 1), None, None))
     # Les immeubles, trois rangs de plus en plus hauts, chacun de sa couleur.
-    for rang, recul, monte in ((0, 15, 1.0), (1, 29, 1.45), (2, 44, 1.9)):
-        z, k = z0 - 44 + 5 * rang, 0
-        while z < z1 + 44:
+    for rang, recul, monte, loin in ((0, 15, 1.0, 44), (1, 29, 1.45, 90), (2, 44, 1.9, 90)):     # les deux derniers rangs ferment l'horizon de la ville
+        z, k = z0 - loin + 5 * rang, 0
+        while z < z1 + loin:
             n = int(6 * bruit('im', rang, k))
             large = (9, 11, 8, 12, 10, 9)[n]
-            P.append(Pose('immeuble-%d' % n, x0 - recul - 2.5 * bruit('ir', rang, k), -0.3, z + large / 2, 90, (1, monte * (0.9 + 0.25 * bruit('ih', rang, k)), 1), ('ivoire', 'ocre', 'ciment', 'jade', 'argile', 'porcelaine')[int(6 * bruit('ip', rang, k))], None))
+            P.append(Pose('immeuble-%d' % n, x0 - recul - 2.5 * bruit('ir', rang, k), -0.9, z + large / 2, 90, (1, monte * (0.9 + 0.25 * bruit('ih', rang, k)), 1), ('ivoire', 'ocre', 'ciment', 'jade', 'argile', 'porcelaine')[int(6 * bruit('ip', rang, k))], None))
             z, k = z + large + 0.4 + 1.6 * bruit('ie', rang, k), k + 1
     for nom, x, z, cap in (('grue', 1.6, z0 - 15, -90), ('grue', 1.6, z1 + 14, -90), ('camion', -4, z0 - 10, 80), ('charrette', -3, z1 + 8, 100), ('caisses', 0.4, z0 - 22, 90), ('caisses', 0.4, z1 + 22, 90), ('triporteur', -5, z1 + 17, 70), ('tonneaux', 1.6, z1 + 6, 90),
                            ('pile-planches', -1, z0 - 28, 90), ('sacs-jute', 1, z1 + 27, 90)):
@@ -266,15 +272,15 @@ def tout():
     for i, (x, z, cap) in enumerate(LOIN):
         poser(faire('maison-loin-%d' % (i % 5), O.maison_loin), x, 0, z, cap, O.FACADES[i % 5])
     for x, z, cap in PLAN['barques']:
-        poser('barque', x, PLAN['eau'], z, cap)
+        poser('pirogue', x, PLAN['eau'], z, cap)
     for nom, x, y, z, cap in PLAN['musique']:
         poser(nom, x, y, z, cap)
     for i, (nom, x, z, cap, k) in enumerate(RIVES):
-        y = PLAN['eau'] if nom[:6] in ('jonque', 'cargo') else 2.6 if (x, z) in ((224, 3), (240, 9), (231, 12.6)) else -0.6 if nom[:5] == 'arbre' or nom == 'cheminee' else 0
+        y = PLAN['eau'] if nom in ('vedette', 'chaland', 'cargo') else 2.6 if (x, z) in ((224, 3), (240, 9), (231, 12.6)) else -0.6 if nom[:5] == 'arbre' or nom == 'cheminee' else 0
         P.append(Pose(nom, round(x, 2), y, round(z, 2), round(cap, 1), (k, k, k), O.FACADES[int(5 * bruit('rv', i))], None))
-        if nom[:7] == 'pilotis' and k == 1:                  # leur barque, au pied de l'échelle
+        if nom[:7] == 'pilotis' and k == 1 and i % 3 == 0:   # une pirogue, au pied de l'échelle
             a = math.radians(cap)
-            poser('barque', x + 7 * math.sin(a) + 1.5 * math.cos(a), PLAN['eau'], z + 7 * math.cos(a) - 1.5 * math.sin(a), cap + 20 * bruit('bp', i) - 10)
+            poser('pirogue', x + 7 * math.sin(a) + 1.5 * math.cos(a), PLAN['eau'], z + 7 * math.cos(a) - 1.5 * math.sin(a), cap + 20 * bruit('bp', i) - 10)
     P.append(Pose('pagode', 234, 3.0, 5, 0, (1.15, 1.15, 1.15), None, None))
     for nom, x, z, cap in sur_l_eau():
         poser(nom, x, PLAN['eau'] + (0 if nom[:7] != 'roseaux' else 0.1), z, cap)
@@ -283,7 +289,7 @@ def tout():
 
 def SECONDAIRE():
     """Ce qu'on ne voit que de loin prend moins de place dans l'image de lumière."""
-    parts = {'immeuble': 0.2, 'cheminee': 0.15, 'pilotis': 0.24, 'carrelet': 0.3, 'jonque-': 0.24, 'filets-loin': 0.25, 'pont-fer': 0.12, 'cargo': 0.2, 'ilot': 0.12, 'pagode': 0.2, 'arbre-rive': 0.12, 'roseaux': 0.25, 'jacinthes': 0.4, 'bouees': 0.4, 'flanc': 0.4, 'maison-loin': 0.35}
+    parts = {'immeuble': 0.3, 'cheminee': 0.15, 'pilotis': 0.24, 'carrelet': 0.3, 'vedette': 0.3, 'chaland': 0.3, 'sous-dalle': 0.1, 'filets-loin': 0.25, 'pont-fer': 0.12, 'cargo': 0.2, 'ilot': 0.12, 'pagode': 0.2, 'arbre-rive': 0.12, 'roseaux': 0.25, 'jacinthes': 0.4, 'bouees': 0.4, 'flanc': 0.4, 'maison-loin': 0.35}
     noms = {p.objet for p in tout()[0]}
     return {nom: part for nom in noms for debut, part in parts.items() if nom.startswith(debut)}
 
