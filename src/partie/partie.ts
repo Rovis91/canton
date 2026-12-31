@@ -1,7 +1,7 @@
 // La partie : toute la logique du jeu, avancée pas à pas, sans affichage (docs/DECISIONS.md, « Architecture »).
 import { FEU, GRENADE, creerGrenades, type EtatGrenade, type EvenementCocktail, type EvenementGrenade } from '../grenade/grenade.ts'
 import { ARTICLES, ATOUTS, MUNITIONS, COCKTAILS, GRENADES, KITS_PAR_COMMANDE, MURS_PAR_COMMANDE, MINES_PAR_COMMANDE, BARBELES_PAR_COMMANDE, SORTE_DU_KIT, estKit, prixDuKit, tourellesPayees, type Article, type Atout, type PointDAchat, tourelleEnVente, RECETTES } from './achats.ts'
-import { BARBELE, COMPTEURS, KITS, MINE, TAILLES, compter, seDresse, viserLaPose, type Apercu, type DemandeDePose, type Kits, type SorteDePiece } from './pose.ts'
+import { BARBELE, COMPTEURS, KITS, MINE, TAILLES, creerKits, seDresse, viserLaPose, type Apercu, type DemandeDePose, type Kits, type SorteDePiece } from './pose.ts'
 import { atteintVolume, bronze, creerCorpsACorps } from './corpsACorps.ts'
 import { creerConstruction } from './construction.ts'
 import { MATERIAUX, type Materiau, MEME_NIVEAU, STAND_DE_TIR, auPlusPres, distanceAuRayon, distanceAuVolume, horsDuDecor, seRecouvrent, type Decor, type Surface, type Fermeture, type SorteDeCassable, type Volume } from './decor.ts'
@@ -375,8 +375,7 @@ export interface Geste {
   place?: Etat['joueur'] & { remis: number }
 }
 
-/** Les kits portés au début de la partie sont pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */
-export interface Options extends Partial<Kits> {
+export interface Options extends /** Les kits portés au début de la partie, pour les essais : dans le jeu, ils se commandent au panier ou se fabriquent à l'atelier. */ Partial<Kits> {
   /** Sans lui, le départ du décor. */
   depart?: { x: number; z: number; /** Hauteur des pieds au départ (sur l'estrade : 1). */ pieds?: number }
   /**
@@ -565,7 +564,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       rabais: 0,
       liste: null,
       panier: { ticket: [], enRoute: [], arrivee: [] },
-      ...compter((c) => options[c] ?? 0),
+      ...creerKits((c) => options[c] ?? 0),
       reserveDeGrenades: GRENADES.depart,
       reserveDeCocktails: COCKTAILS.depart,
       entrave: 0,

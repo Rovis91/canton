@@ -9,9 +9,9 @@ import { PAROLES, REPLIQUES, dureeDe, traduire, type Replique } from '../jeu/par
 import { aRelever } from '../partie/equipe.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { SORTES, kitsPortes, type SorteDeKit } from '../partie/pose.ts'
-import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
+import { CADRE_DE_L_ATELIER, DESSINS, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PETARDS, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, SCEAU, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
 import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
@@ -20,12 +20,12 @@ const url = (nom: string) => images[`./images/${nom}.avif`]!
 
 /** Ce que l'écran dit et dessine de chaque kit. */
 const A_POSER: Record<SorteDeKit, { nom: string; plusieurs: string; signe: string }> = {
-  barricade: { nom: NOMS.kit, plusieurs: 'Kits de barricade', signe: PLANCHES },
-  mur: { nom: NOMS.kitMur, plusieurs: 'Kits de mur', signe: MUR },
-  tourelle: { nom: NOMS.kitTourelle, plusieurs: 'Kits de tourelle', signe: TOURELLE },
-  mine: { nom: NOMS.kitMine, plusieurs: 'Mines', signe: MINE },
-  barbele: { nom: NOMS.kitBarbele, plusieurs: 'Barbelés', signe: BARBELES },
-  petards: { nom: NOMS.kitPetards, plusieurs: 'Pétards', signe: PETARDS },
+  barricade: { nom: NOMS.kit, plusieurs: 'Kits de barricade', signe: DESSINS.kit },
+  mur: { nom: NOMS.kitMur, plusieurs: 'Kits de mur', signe: DESSINS.kitMur },
+  tourelle: { nom: NOMS.kitTourelle, plusieurs: 'Kits de tourelle', signe: DESSINS.kitTourelle },
+  mine: { nom: NOMS.kitMine, plusieurs: 'Mines', signe: DESSINS.kitMine },
+  barbele: { nom: NOMS.kitBarbele, plusieurs: 'Barbelés', signe: DESSINS.kitBarbele },
+  petards: { nom: NOMS.kitPetards, plusieurs: 'Pétards', signe: DESSINS.kitPetards },
 }
 
 export interface Reglages {

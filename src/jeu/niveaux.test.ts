@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { DECORS } from '../partie/decors.ts'
 import { creerPartie, emporter } from '../partie/partie.ts'
-import { COMPTEURS, compter } from '../partie/pose.ts'
+import { COMPTEURS, creerKits } from '../partie/pose.ts'
 import { DE_QUOI_COMMENCER, NIVEAUX, adresseDe, aLeFusil, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 
 const tiroir = () => {
@@ -30,7 +30,7 @@ test('ce qu’il porte en sortant du quartier est ce qu’il porte au village, s
 })
 
 test('chaque sorte de kit passe d’un niveau à l’autre, à son compte', async () => {
-  const kits = compter((c) => COMPTEURS.indexOf(c) + 3)
+  const kits = creerKits((c) => COMPTEURS.indexOf(c) + 3)
   const partie = await creerPartie({ equipement: { ...DE_QUOI_COMMENCER, ...kits } })
   expect(partie.etat).toMatchObject(kits)
   expect(emporter(partie.etat)).toMatchObject(kits)
@@ -53,7 +53,7 @@ test('un équipement rangé par une version d’avant se relit sans rien perdre 
 test('sans rien, avec un contenu abîmé ou un navigateur qui refuse : l’équipement d’essai ; le fusil gagné s’y ajoute une fois', () => {
   expect(equipementDArrivee(FERME)).toEqual(DE_QUOI_COMMENCER)
   gagnerLeFusil(FERME)
-  for (const abime of ['', '{', 'null', '3', '{}', JSON.stringify({ ...DE_QUOI_COMMENCER, portees: [] }), JSON.stringify({ ...DE_QUOI_COMMENCER, portees: [{ nom: 'canon', balles: 1, reserve: 1 }] }), JSON.stringify({ ...DE_QUOI_COMMENCER, enMain: 7 }), JSON.stringify({ ...DE_QUOI_COMMENCER, argent: null })]) {
+  for (const abime of ['', '{', 'null', '3', '{}', JSON.stringify({ ...DE_QUOI_COMMENCER, portees: [] }), JSON.stringify({ ...DE_QUOI_COMMENCER, portees: [{ nom: 'canon', balles: 1, reserve: 1 }] }), JSON.stringify({ ...DE_QUOI_COMMENCER, enMain: 7 }), JSON.stringify({ ...DE_QUOI_COMMENCER, argent: null }), ...COMPTEURS.flatMap((c) => [null, '3'].map((n) => JSON.stringify({ ...DE_QUOI_COMMENCER, argent: 431, [c]: n })))]) {
     const stockage = tiroir()
     stockage().setItem('canton-arrivee', abime)
     expect(equipementDArrivee(stockage), abime).toEqual(DE_QUOI_COMMENCER)
