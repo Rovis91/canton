@@ -47,10 +47,10 @@ test('derrière un détour de 137 m au même niveau, trente ennemis rejoignent t
   navigation.liberer()
 })
 
-test('un décor de plus de 62 surfaces marquées est refusé à la création du maillage', async () => {
-  const surfaces = Object.fromEntries(Array.from({ length: 63 }, (_, i) => [`s${i}`, { min: [10 + i, -0.5, 3.5], max: [11 + i, 2, 4.5] }])) as Decor['surfaces']
-  await expect(creerNavigation({ depart: { x: 2, z: 2 }, paves: SOL, surfaces })).rejects.toThrow(/63 surfaces marquées, 62 au plus/)
-  const limite = Object.fromEntries(Object.entries(surfaces!).slice(0, 62))
+test('un décor de plus de 58 surfaces marquées est refusé à la création du maillage', async () => {
+  const surfaces = Object.fromEntries(Array.from({ length: 59 }, (_, i) => [`s${i}`, { min: [10 + i, -0.5, 3.5], max: [11 + i, 2, 4.5] }])) as Decor['surfaces']
+  await expect(creerNavigation({ depart: { x: 2, z: 2 }, paves: SOL, surfaces })).rejects.toThrow(/59 surfaces marquées, 58 au plus/)
+  const limite = Object.fromEntries(Object.entries(surfaces!).slice(0, 58))
   const navigation = await creerNavigation({ depart: { x: 2, z: 2 }, paves: SOL, surfaces: limite })
   navigation.liberer()
 })

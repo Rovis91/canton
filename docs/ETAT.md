@@ -13,7 +13,7 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 | Village flottant | #121 | la dureté (un robot qui bouge va au bout en clément ; en normal il tombe entre le sixième et le douzième assaut) ; la musique de l'accueil ; le combat du crabe. La voix chinoise dépend du navigateur |
 | Temple | #123 | à rejouer : la dureté, la lisibilité du début, les scènes du village, les bruits. La voix chinoise des habitants dépend du navigateur ; les haut-parleurs du quartier s'y entendent encore |
 | À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à deux, trois et quatre, jamais mesurée ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
-| Corps, explosions, débris | #125 | les morts qui s'empilent, la goule fauchée en pleine course, le marché et les portes qui éclatent, les secousses ; la question 7 ci-dessous |
+| Corps, explosions, débris | #125 | les morts qui s'empilent, la goule fauchée en pleine course, le marché et les portes qui éclatent, les secousses ; les goules qui choisissent leur chemin au coût, tapent dans la barricade quand la foule les bloque, et montent sur la dune de leurs morts : trop vite, trop tard ? La force des vagues n'a pas été remesurée depuis |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
 | Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
 | Fabriquer, poser | #103, #106, #109 | les prix en matériaux, l'écran de l'atelier en plein combat, la lisibilité des arcs de danger ; le panier garde un maximum par commande |
@@ -45,8 +45,7 @@ La machine ne porte qu'un calcul lourd à la fois : chacun passe par `npm run to
 4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), coup sur le mur et sa chute, refaits, souffle des haut-parleurs, pose du mur, qui garde un peu de la terre refusée ailleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
 5. La mise en ligne : son accord, et le réglage de GitHub Pages (`MISE_EN_LIGNE.md`).
 6. S'il le veut, trois enregistrements à télécharger lui-même (`SONS.md`, « À télécharger à la main »).
-7. Un tas de morts bouche-t-il un passage, ou sert-il de rampe (#125) ? À partir de combien de corps ?
-8. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
+7. Son accord pour télécharger une police chinoise libre (Google Fonts) : sans elle, 蹲下 et 地雷 ne s'écrivent pas (ni 鐵絲網, les barbelés) dans le trait du reste.
 
 Ce qui a été décidé sans lui : `DECISIONS.md`, dernière partie.
 
@@ -74,6 +73,7 @@ En jeu :
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
+- Le joueur traverse les tas de morts, les goules marchent dessus ; un tas creusé par deux grenades sous une goule qui passe la fait glisser d'un mètre.
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 - Par les lucarnes à barreaux du rez-de-chaussée, moins d'une apparition d'ennemi sur mille se voit.
 - Des dizaines de pièces entassées au même endroit pourraient être confondues par le plan de marche ; 200 sur 12 m passent.
