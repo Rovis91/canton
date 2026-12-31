@@ -153,7 +153,7 @@ test('des fougères poussent dans les cases de la verrière tombée du marché',
 
 test.skipIf(process.env.VUES_EN_ATTENTE)('cinq lampes allumées dans tout le quartier, pas une de plus', () => {
   const posees = quartier.poses.map((p) => noms[p[0]!]).filter((nom) => ['lampe-braise', 'balise', 'lampe-posee'].includes(nom!))
-  expect(posees.sort()).toEqual(['balise', 'lampe-braise', 'lampe-braise', 'lampe-braise', 'lampe-posee'])
+  expect(posees.sort()).toEqual(['balise', 'lampe-braise', 'lampe-braise', 'lampe-posee', 'lampe-posee'])
 })
 
 test('le décor et les armes tiennent le style commun', () => {

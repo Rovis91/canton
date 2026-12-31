@@ -146,12 +146,11 @@ Tu les juges à chaque livraison ; un seul suffit à classer une remarque Bloqua
 
 | Étape | Livrable | Ce que tu valides |
 |---|---|---|
-| E1, stand de tir | faite, validée le 2026-12-24 | — |
-| E2, boucle en arène | faite, validée le 2026-12-25 | — |
-| E3, échantillon de style | premier échantillon refusé ; le style s'est fixé sur les objets du décor, que tu as adoptés le 2026-12-25 | la goule de base et la brute |
+| E1, E2, stand de tir et arène | validées le 2026-12-24 et le 25 | — |
+| E3, échantillon de style | fixé sur les objets du décor, adoptés le 2026-12-25 | la goule de base et la brute |
 | E4, Xiguan en blocs | faite ; quartier validé le 2026-12-25 | — |
 | V1, le jeu réuni | livrée le 2026-12-26, tes retours sont en cours (`ETAT.md`) | l'ambiance, les goules, les armes en main, l'interface, la difficulté |
-| **E5, extension et équilibrage** | pose libre en kits, murs, tourelles, sprinteuse, trajet propre à la brute ; quinze vagues, le boss et une victoire ; les lampes à braise et les haut-parleurs (spec #68) ; les ajouts du 2026-12-27 (§ 4, « À faire ») ; simulation des stratégies | journaux de 3 joueurs extérieurs face aux seuils ; l'un d'eux ou toi gagne au moins une partie ; tu poses chaque objet sans explication |
+| **E5, extension et équilibrage** | pose libre en kits, murs, tourelles, sprinteuse, trajet propre à la brute ; quinze vagues, le boss et une victoire ; les lampes à braise et les haut-parleurs (spec #68) ; simulation des stratégies | journaux de 3 joueurs extérieurs face aux seuils ; l'un d'eux ou toi gagne au moins une partie ; tu poses chaque objet sans explication |
 | **E6, habillage et ambiance sonore** | ce qui reste à habiller, lieu par lieu ; lumière, acoustique et chutes de chaque lieu ; la pénombre rejugée avec la difficulté | « même jeu ? » à côté du style retenu ; captures des repères ; tu écoutes et tu regardes en jeu |
 | **E7, publication** | 5 joueurs extérieurs, corrections, mise en ligne | critères « joueurs extérieurs » du § 6 |
 
