@@ -13,12 +13,13 @@ import { DECORS } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, emporter, type Etat, type Partie } from '../partie/partie.ts'
-import type { RefusDePose, SorteDeKit } from '../partie/pose.ts'
+import type { RefusDePose } from '../partie/pose.ts'
 import type { Tetes } from '../partie/zones.ts'
 import { creerRobot, type Robot } from '../partie/robot.ts'
 import { ROBOTS, creerRobotJoueur, type RobotJoueur } from '../partie/robots.ts'
 import { creerAffichage } from './affichage.ts'
 import { PAS_D_ANNONCE, PIECES, annonceDuPas, type Annonce } from './annonces.ts'
+import { creerEnMain, portes } from './enMain.ts'
 import { creerMarques } from './marques.ts'
 import { CHUTE, aTerre, figer, tomber } from './mort.ts'
 import { DUREES, OUVERTURE, PHRASE_SUR_LE_CABLE, departDe, descente, passer, suite, type Ouverture } from './histoire.ts'
@@ -33,7 +34,7 @@ import { creerInvite, creerSolides } from '../reseau/invite.ts'
 import { nomPropre } from '../reseau/messages.ts'
 import { aRelever } from '../partie/equipe.ts'
 import { DE_QUOI_COMMENCER, ENTRER, NIVEAUX, adresseDe, arriver, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
-import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, lacetDePose, rangDeMolette, tourner, type Vue } from './touches.ts'
+import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 const parametres = new URLSearchParams(location.search)
 /** Le niveau de cette page : son décor et ses préréglages de difficulté. */
@@ -299,8 +300,7 @@ const souris = { tir: false, viser: false }
 let clicEnAttente = false
 let chiffre: number | null = null
 let molette = 0
-/** La barricade en main : de combien de crans la molette l'a tournée. Null : aucune, l'arme est sortie. */
-let enPose: { crans: number; sorte: SorteDeKit; /** La tourelle debout qu'il change de place ; `vue` : son aperçu est déjà venu, chez un invité il se fait attendre. */ deplace?: string; vue?: boolean } | null = null
+const enMain = creerEnMain(inviteIci)
 const VUE_DU_DEPART: Vue = niveau.vueDuDepart
 let vue: Vue = VUE_DU_DEPART
 let enJeu = false
@@ -325,7 +325,6 @@ const REFUS_DE_POSE: Record<RefusDePose, string> = {
   porte: 'Laisse la porte libre',
   horsDAtteinte: 'Trop bien perchée : les goules doivent pouvoir l’atteindre',
 }
-const portes = () => ({ barricade: partie.etat.kits, mur: partie.etat.kitsMur, tourelle: partie.etat.kitsTourelle, mine: partie.etat.kitsMine, barbele: partie.etat.kitsBarbele, petards: partie.etat.kitsPetards })
 /** Chez l'hôte : ce que chaque invité emporte au niveau suivant ; et la vraie partie, celle d'où il le lit. */
 let equipements: Equipee['equipements'] = {}
 let premiereOuSuivante: Partie = premiere
@@ -378,7 +377,7 @@ const marquerLeRecord = () => (robot || nomRobot || equipee ? null : rangerRecor
 /** Une nouvelle partie, à la difficulté retenue, avec une nouvelle graine. L'ancienne est libérée d'abord : le groupe de navigation du décor ne sert qu'une partie à la fois. */
 async function recommencer() {
   prete = false
-  enPose = null
+  enMain.ranger()
   ihm.pret(false)
   partie.liberer()
   ;[premiereOuSuivante] = await Promise.all([creerLaPartie(), capture])
@@ -509,8 +508,8 @@ document.addEventListener('pointerlockchange', () => {
   if (document.pointerLockElement !== canvas) {
     if (ihm.ouverte) return
     // Échap range la pièce qu'on allait poser ; la fenêtre quittée, elle, met en pause.
-    if (!enJeu || !(enPose || performance.now() - refermee < REPRISE.garde) || !document.hasFocus()) return suspendre()
-    enPose = null
+    if (!enJeu || !(enMain.tenue || performance.now() - refermee < REPRISE.garde) || !document.hasFocus()) return suspendre()
+    enMain.ranger()
     refermee = -Infinity
     return lacher()
   }
@@ -706,7 +705,7 @@ function afficherEtat(etat = partie.etat) {
   if (decor.lagune || decor.sanctuaire || equipee) montrerLesReperes([...(decor.lagune ? reperes(etat, decor.lagune) : decor.sanctuaire ? reperesDuTemple(etat, decor.sanctuaire) : []), ...reperesDeLEquipe(etat, regarde, !!decor.lagune || !!decor.sanctuaire)], affichage.camera, etat.joueur)
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
-  const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes())
+  const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, portes(etat))
   const tas = etat.materiaux.find((t) => t.nom === etat.tasDevant)
   const phrase = equipeDevant(etat) || (apercu
     ? apercu.refus ? REFUS_DE_POSE[apercu.refus] : `Clic : poser ${PIECES[apercu.sorte].nom} — molette : tourner — B : ${apres ? PIECES[apres].nom : apercu.deplace ? 'la laisser où elle est' : 'ranger'}`
@@ -750,7 +749,7 @@ function image(instant: number) {
   // L'image grossie à moitié, l'œil est collé à la lunette : on ne voit plus l'arme, mais dedans.
   const oeilleton = enJeu && !mesure && mort === null && dansLaLunette() && affichage.camera.fov < 40
   element('lunette').hidden = !oeilleton
-  affichage.montrerArme(mesure !== null || (!oeilleton && mort === null && !partie.etat.chute && ouverture === null && enPose === null && !affichage.coupEnCours()))
+  affichage.montrerArme(mesure !== null || (!oeilleton && mort === null && !partie.etat.chute && ouverture === null && !enMain.tenue && !affichage.coupEnCours()))
   const enDescente = !mesure && ouverture?.etape === 'cable'
   if (mesure) {
     // Lancée depuis l'écran de fin, elle se regarde sans le noir de la mort.
@@ -801,21 +800,10 @@ function image(instant: number) {
       choisirQuiRegarder()
       const lancer = frappees.has('KeyG')
       const cocktail = frappees.has('KeyH')
-      // B la sort et la range, un clic droit aussi ; la commande la range.
-      if (frappees.has('KeyB')) {
-        const sorte = enPose?.deplace ? null : kitSuivant(enPose?.sorte ?? null, portes())
-        enPose = sorte && { crans: enPose?.crans ?? 0, sorte }
-      }
-      // X prend en main la tourelle qu'on regarde : la vraie reste à sa place jusqu'au clic.
-      const regardee = partie.etat.demontage
-      if (frappees.has('KeyX') && !enPose && regardee?.sorte === 'tourelle') enPose = { crans: 0, sorte: 'tourelle', deplace: regardee.emplacement }
-      if (enPose && (souris.viser || ihm.ouverte)) {
-        enPose = null
-        souris.viser = false
-      }
-      const poser = enPose !== null && clicEnAttente
-      if (enPose) {
-        enPose.crans += molette
+      // B la sort et la range, un clic droit aussi ; la commande la range. X prend en main la tourelle qu'on regarde.
+      const { rangee, ...pose } = enMain.demander({ sortir: frappees.has('KeyB'), deplacer: frappees.has('KeyX'), ranger: souris.viser || ihm.ouverte, clic: clicEnAttente, molette, lacet: vue.lacet }, partie.etat)
+      if (rangee) souris.viser = false
+      if (enMain.tenue) {
         molette = 0
         // Le clic qui pose ne tire pas une fois l'arme revenue.
         souris.tir = clicEnAttente = false
@@ -831,7 +819,7 @@ function image(instant: number) {
             ? { ...COMMANDES_NEUTRES, ...vue }
           : ihm.ouverte
             ? { ...COMMANDES_NEUTRES, ...vue, ...ihm.demande() }
-            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, cocktail, apercu: enPose && { lacet: lacetDePose(vue.lacet, enPose.crans), sorte: enPose.sorte, deplace: enPose.deplace }, poser, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
+            : { ...COMMANDES_NEUTRES, ...commandesClavier(frappees.size ? new Set([...tenues, ...frappees]) : tenues), ...souris, ...vue, lancer, cocktail, ...pose, tir: souris.tir || clicEnAttente, acheter, prendre: prendre ?? (molette ? rangDeMolette(partie.etat.arme.enMain, partie.etat.arme.portees.length, molette) : null) }
       clicEnAttente = false
       frappees.clear()
       molette = 0
@@ -844,10 +832,7 @@ function image(instant: number) {
       const enJeuAvant = partie.etat.ennemis
       partie.avancer(commandes, tetes, salonDHote?.hote.gestes())
       salonDHote?.hote.diffuser()
-      // Plus rien en main : le dernier kit posé, ou la tourelle à sa nouvelle place (ou détruite entre-temps).
-      const { apercu, emplacements } = partie.etat
-      if (enPose?.deplace && apercu?.deplace === enPose.deplace) enPose.vue = true
-      if (enPose && (enPose.deplace ? !apercu && (enPose.vue || equipee?.role !== 'invite' || !emplacements.some((e) => e.nom === enPose!.deplace && e.solidite > 0)) : portes()[enPose.sorte] === 0)) enPose = null
+      enMain.accorder(partie.etat)
       chaque((module) => module.pas?.(partie.etat, vue))
       marques.pas(partie.etat, enJeuAvant)
       for (const evenement of partie.etat.evenements) {
@@ -911,7 +896,7 @@ function image(instant: number) {
   const [la, laAvant] = regarde === null ? [] : [etat.equipiers[regarde], avant.equipiers[regarde]]
   const regard = chute?.vue ?? (la ? { lacet: la.lacet, tangage: la.tangage } : couche ? aTerre(couche, vue, etat.joueur.yeux) : vue)
   const [vu, vuAvant] = la ? [{ ...etat, joueur: la.joueur }, { ...avant, joueur: (laAvant ?? la).joueur }] : [etat, avant]
-  affichage.dessiner(vuAvant, vu, part, regard, () => chaque((module) => module.image?.({ avant: vuAvant, etat: vu, part, vue: regard, ecoule, mains: !oeilleton && mort === null && enPose === null && !etat.chute && !affichage.coupEnCours(), regarde })))
+  affichage.dessiner(vuAvant, vu, part, regard, () => chaque((module) => module.image?.({ avant: vuAvant, etat: vu, part, vue: regard, ecoule, mains: !oeilleton && mort === null && !enMain.tenue && !etat.chute && !affichage.coupEnCours(), regarde })))
 }
 // Une erreur pendant une image arrête le jeu et se dit à l'écran : sans cela l'image se fige sans un mot.
 affichage.moteur.setAnimationLoop(
