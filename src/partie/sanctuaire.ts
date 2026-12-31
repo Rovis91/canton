@@ -432,7 +432,7 @@ export function creerSanctuaire(jeu: Jeu) {
   let sursis = 0
   const fermerLeMur = () => { for (const p of s.portes) if (p.ligne === s.ligne && p.etape === 'ouverte') aFermer.add(p) }
   /** Personne dedans : elle ne se referme pas sur un corps. */
-  const degagee = (p: EtatPorte) => tousALEcart((j) => distanceAuVolume(j, p.volume) > 0.4) && etat.equipiers.every((e) => e.chute?.etape !== 'aTerre' || distanceAuVolume(e.joueur, p.volume) > 0.4) && etat.ennemis.every((e) => distanceAuVolume(e, p.volume) > TYPES[e.type].rayon)
+  const degagee = (p: EtatPorte) => tousALEcart((j) => distanceAuVolume(j, p.volume) > 0.4) && etat.equipiers.every((e) => !e.present || e.chute?.etape !== 'aTerre' || distanceAuVolume(e.joueur, p.volume) > 0.4) && etat.ennemis.every((e) => distanceAuVolume(e, p.volume) > TYPES[e.type].rayon)
   function mettre(p: EtatPorte, barree: boolean) {
     p.etape = barree ? 'barree' : 'ouverte'
     p.geste = 0

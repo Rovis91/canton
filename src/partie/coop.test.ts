@@ -260,7 +260,13 @@ describe('ce que tout le monde reçoit, ou un seul', () => {
       const porte = partie.etat.sanctuaire!.portes.find((p) => p.nom === nom)!
       expect(lui().chute?.etape).toBe(vie ? undefined : 'aTerre')
       expect(porte.etape).toBe('ouverte')
-      if (!vie) partie.liberer()
+      if (!vie) {
+        // Parti, il ne la tient plus ouverte.
+        partie.presenter(1, false)
+        jouer(5)
+        expect(porte.etape).toBe('barree')
+        partie.liberer()
+      }
       else {
         jouer(120, {}, { avant: 1 })
         expect(porte.etape).toBe('barree')

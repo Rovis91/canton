@@ -1247,7 +1247,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   function placer(j: Joueur) {
     const places = joueurs.filter((h) => h !== j && h.present && !h.perso.chute).map((h) => h.perso.joueur).sort((a, b) => Number(b.auSol) - Number(a.auSol)).map(({ x, z, pieds, auSol }) => {
       // Tous sautent : le sol sous l'un d'eux.
-      const sous = auSol ? 0 : physique.lancerRayon([x, pieds + 0.2, z], [0, -1, 0], 20)
+      const sous = auSol ? 0 : physique.lancerRayon([x, pieds + 0.2, z], [0, -1, 0], 20, true)
       return { x, z, pieds: sous === null ? -Infinity : auSol ? pieds : pieds + 0.2 - sous }
     })
     const la = places.find((p) => p.pieds > (decor.lagune ? decor.lagune.eau - 0.2 : -1e3)) ?? { x: decor.depart.x, z: decor.depart.z, pieds: decor.depart.pieds }
