@@ -65,6 +65,8 @@ export const PALANQUIN = {
   allure: 2.4,
   porteurs: [[-1.15, 0.75], [1.15, 0.75], [-1.15, -0.75], [1.15, -0.75]] as [number, number][],
   suite: 3,
+  /** Il se pose à cette distance du cœur (m), devant la salle : dedans, il couvrirait ceux qui s'y abritent. */
+  seuil: 14.5,
   ecran: { devant: 1.35, taille: [3, 2, 0.3] as Triplet },
   caisse: [1.6, 1.9, 1.7] as Triplet,
   tombe: 2,
@@ -254,6 +256,8 @@ export function creerSanctuaire(jeu: Jeu) {
     if (etat.vague > 0 && !presents().length && !etat.victoire) s.perdu = true
   }
 
+  /** La tête du dragon, tant qu'on le porte : ni une tourelle ni le veilleur n'y gâchent leurs balles. */
+  const invulnerable = (id: number) => id === s.dragon?.tete && s.dragon.corps.length > 0
   // --- Ceux qui ont un rôle ---
   let [coups, tranquille, tirer] = [0, 0, 0]
   function servir() {
@@ -266,7 +270,7 @@ export function creerSanctuaire(jeu: Jeu) {
     if (!veilleur || --tirer > 0) return
     tirer = enPas(0.3)
     const de = ici(veilleur, 1.4)
-    for (const e of [...etat.ennemis].sort((a, b) => plan(a, veilleur) - plan(b, veilleur))) {
+    for (const e of etat.ennemis.filter((x) => !invulnerable(x.id)).sort((a, b) => plan(a, veilleur) - plan(b, veilleur))) {
       const v: Triplet = [e.x - de[0], e.pieds + MESURES[e.type].bassin + 0.15 - de[1], e.z - de[2]]
       const l = Math.hypot(...v)
       if (l > ROLES.tir.portee) break
@@ -344,7 +348,7 @@ export function creerSanctuaire(jeu: Jeu) {
     physique.barricade(coque, true)
     dire({ type: 'bateau', etape: 'amarre', escale })
     if (etat.victoire) s.depart = carre
-    else if (etat.vague >= BATEAU.des) {
+    else if (etat.moment === 'intermede' && etat.vague >= BATEAU.des) {
       s.places = BATEAU.places
       parler('bateau')
     }
@@ -478,7 +482,7 @@ export function creerSanctuaire(jeu: Jeu) {
         ennemis.tenir(id, { ...ou, pieds: dessous === null ? ou.pieds : ou.pieds + 1.2 - dessous, cap: vu.cap })
       }
       const morts = p.porteurs.filter((id) => id === null).length
-      if (morts >= PALANQUIN.tombe || plan(vu, lieu.coeur) < 8 || p.immobile > enPas(5)) poserLePalanquin(p)
+      if (morts >= PALANQUIN.tombe || plan(vu, lieu.coeur) < PALANQUIN.seuil || p.immobile > enPas(5)) poserLePalanquin(p)
     }
     // Après les autres : ses porteurs ne sont dans l'état qu'au pas suivant.
     amenerUnPalanquin()
@@ -667,6 +671,7 @@ export function creerSanctuaire(jeu: Jeu) {
     /** Les palanquins tombés : on en fait le tour. */
     absents: () => palanquins.filter((p) => !p.agent).map((p) => couche(p.vu)),
     croiser,
+    invulnerable,
     /** L'assaut finit quand il ne reste personne ; le dernier, quand le dragon est mort. */
     finie: () => (dragon ? !!s.dragon?.mort : !aVenir && etat.ennemis.length === 0),
     /** Combien d'ennemis attendent encore de paraître, hors de la troupe de l'assaut. */

@@ -835,7 +835,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const tourelles = creerTourelles(
     etat,
     difficulte.tourelle,
-    ennemis.etat,
+    () => ennemis.etat().filter((e) => !sanctuaire?.invulnerable(e.id)),
     (origine, direction, portee) => physique.lancerRayon(origine, direction, portee) === null && obstacle(origine, direction, portee) === null && !sanctuaire?.croiser(origine, direction, portee),
     (origine, direction, portee) => {
       const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)

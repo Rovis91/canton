@@ -74,7 +74,7 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 ### Niveau 3
 
 - **Des gens à garder.** Une douzaine de survivants s'abritent dans la grande salle. Une goule qui en attrape un le traîne dehors ; il crie, et l'on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il n'en reste aucun à sauver**, ou quand le joueur meurt. Aucun enfant.
-- **Choisir qui part.** À chaque calme, le bateau en emmène deux, et c'est le joueur qui les désigne. Quelques-uns ont un rôle, qu'on perd en les faisant partir ; sans choix, les autres partent d'abord. Chaque sauvé compte dans le score.
+- **Choisir qui part.** À partir du troisième calme, le bateau en emmène deux à chaque fois, et c'est le joueur qui les désigne. Quelques-uns ont un rôle, qu'on perd en les faisant partir ; sans choix, les autres partent d'abord. Chaque sauvé compte dans le score.
 - **Quatre côtés, jamais au même instant.** Un seul au premier assaut, quatre à la fin ; à chaque entrée, des clochettes au son différent disent d'où ils viennent.
 - **Portes à barrer** : on ferme une entrée, elle finit par céder. Aucune position n'est imprenable.
 - **Tourelles sans limite**, chacune plus chère que celle d'avant.

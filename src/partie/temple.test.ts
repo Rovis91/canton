@@ -222,6 +222,17 @@ test('le palanquin arrête les balles de face, tombe quand deux porteurs sont mo
   partie.liberer()
 }, 30_000)
 
+test('un palanquin que personne n’arrête se pose devant la salle, jamais sur ceux qui s’y abritent', async () => {
+  const partie = await creer({ graine: 3, depart: { x: 50, z: 110, pieds: 0 }, difficulte: sansDegat({ ...difficulte, vagues: [{ goules: 0, brutes: 0, cadence: 1, cotes: ['ouest'], palanquins: 1 }], derniere: 9 }) })
+  const s = partie.etat.sanctuaire!
+  jouer(partie, 1, { ecourter: true }, () => partie.etat.vague === 1)
+  jouer(partie, 120, {}, () => s.palanquins[0]?.etape === 'tombe')
+  const [p] = s.palanquins
+  expect(p?.etape).toBe('tombe')
+  for (const v of SANCTUAIRE.survivants) expect(Math.hypot(v.x - p!.x, v.z - p!.z), v.nom).toBeGreaterThan(2.5)
+  partie.liberer()
+}, 30_000)
+
 test('le dragon de toile : sa tête ne craint rien tant qu’on le porte ; chaque porteur tombé le raccourcit ; mort, tout s’arrête et le bateau revient', async () => {
   const partie = await creer({ sortie: true, depart: { x: 50, z: 56, pieds: T }, difficulte: sansDegat({ ...difficulte, vagues: [{ goules: 2, brutes: 0, cadence: 1, cotes: ['sud'], dragon: true }], derniere: 1 }) })
   const { etat } = partie

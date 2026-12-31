@@ -32,7 +32,7 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 « Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Quatorze personnes s'abritent dans la grande salle : tu perds quand il n'en reste plus.
 
 - **Neuf assauts**, par quatre côtés : écoute les clochettes de chaque porte. Une goule qui attrape quelqu'un le traîne dehors : tue-la vite, tes balles ne le blessent pas.
-- **Au calme**, le bateau en prend deux : E devant quelqu'un le fait partir. La soigneuse, le charpentier et le veilleur t'aident tant qu'ils restent. Les achats se font au bateau, en bas de l'escalier.
+- **Au calme**, dès le troisième, le bateau en prend deux : E devant quelqu'un le fait partir. La soigneuse, le charpentier et le veilleur t'aident tant qu'ils restent. Les achats se font au bateau, en bas de l'escalier.
 - **Les portes** : E tenue les barre ; elles finissent par céder.
 - **La hallebarde**, au mur de la grande salle : E la prend, F fauche tout devant toi.
 - **Les pétards**, un kit comme un autre, attirent les goules.

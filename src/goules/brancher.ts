@@ -1021,7 +1021,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     image({ avant, etat, part, ecoule }: ImageDuJeu) {
       images++
       if (etat.lagune) allies?.image(etat.lagune, ecoule, camera.position)
-      if (etat.sanctuaire) survivants?.image(etat.sanctuaire, etat.ennemis, ecoule, camera.position)
+      if (etat.sanctuaire) survivants?.image(etat.sanctuaire, etat.arme.portees.some((p) => p.nom === 'precision'), etat.ennemis, ecoule, camera.position)
       for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
       for (const [rang, ennemi] of etat.ennemis.entries()) {
         const gisait = ennemi.revenu === undefined || debout.has(ennemi.id) ? undefined : gisants.get(ennemi.revenu)

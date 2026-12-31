@@ -347,14 +347,15 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
       sauves.clear()
     },
     tirer: (de: THREE.Vector3, vers: THREE.Vector3, { survivants }: EtatSanctuaire) => gens?.[survivants.findIndex((v) => v.role === 'veilleur')]?.tirer(de, vers),
-    image({ survivants, bateau }: EtatSanctuaire, ennemis: readonly { x: number; z: number; pieds: number }[], dt: number, oeil: THREE.Vector3) {
+    /** `sauve` : le compagnon du village est vivant. */
+    image({ survivants, bateau }: EtatSanctuaire, sauve: boolean, ennemis: readonly { x: number; z: number; pieds: number }[], dt: number, oeil: THREE.Vector3) {
       gens ??= survivants.map(habiller)
       const surLeBateau = (qui: Vivant, [gauche, devant]: readonly [number, number], haut: number) => {
         const [s, c] = [Math.sin(bateau.cap), Math.cos(bateau.cap)]
         qui.poser(bateau.x + gauche * c + devant * s, EAU + haut, bateau.z - gauche * s + devant * c, bateau.cap, 0, oeil, { assis: true })
       }
       if (bateau.etape === 'absent') aBord = []
-      if (bateau.etape === 'absent') barreur.racine.visible = false
+      if (bateau.etape === 'absent' || !sauve) barreur.racine.visible = false
       else barreur.poser(bateau.x + 3 * Math.sin(bateau.cap), EAU + 0.62, bateau.z + 3 * Math.cos(bateau.cap), bateau.cap, 0, oeil)
       for (const [rang, v] of survivants.entries()) {
         const qui = gens[rang]!
