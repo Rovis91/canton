@@ -114,8 +114,9 @@ try {
   await hote.dire('document.exitPointerLock()')
   await hote.jusqua(`/Reprendre/.test(document.querySelector('.menu')?.innerText)`, 'son menu')
   const pas = await premier.dire('canton.etat.pas')
-  await attendre(1000)
-  assert.ok((await premier.dire('canton.etat.pas')) - pas > 30, 'la partie s’est arrêtée avec le menu de l’hôte')
+  const des = performance.now()
+  await premier.jusqua(`canton.etat.pas - ${pas} > 60`, 'la partie continue pendant le menu de l’hôte')
+  etape(`menu de l’hôte ouvert, la partie continue : ${Math.round(((await premier.dire('canton.etat.pas')) - pas) / (performance.now() - des) * 1000)} pas par seconde, 60 si la machine suit`)
   await hote.photo('pause')
   await hote.ligne('Reprendre')
 
