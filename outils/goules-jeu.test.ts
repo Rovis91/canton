@@ -1488,6 +1488,13 @@ test('d’où qu’il soit tombé, il se relève sans qu’une articulation saut
   }
 })
 
+test('un ennemi qui quitte la partie sans mourir, replongé ou sa mort jamais dite, ne laisse pas son corps debout ; un mort reste', () => {
+  images(5, [goule(1, 0), goule(2, 4)])
+  image([], [coup('mort', 'buste')])
+  images(15, [])
+  expect(scene.children.filter((c) => c.visible && c.getObjectByName('bassin')).map((c) => c.position.x)).toEqual([0])
+})
+
 /** Les morts figés dans leurs lots : d'où chacun prend sa lumière, et les sommets qu'on en dessine, dans le monde. */
 function figes(objet: THREE.Object3D = scene) {
   const lots = objet.getObjectsByProperty('isBatchedMesh', true) as THREE.BatchedMesh[]
