@@ -3,7 +3,7 @@
 import * as THREE from 'three'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { EtatLagune, EvenementLagune, Lagune } from '../partie/lagune.ts'
-import type { EtatSanctuaire, EtatSurvivant } from '../partie/sanctuaire.ts'
+import type { EtatSanctuaire, Geste } from '../partie/sanctuaire.ts'
 import { APRES_LES_TACHES } from '../objets/sang.ts'
 import { creerOmbre } from '../style/matiere.ts'
 import style from '../style/style.json'
@@ -44,8 +44,24 @@ const PLATEFORME = 1.48 // mètres du canon d'un veilleur à ses pieds (objets_v
 const A_GENOU = { g: new THREE.Vector3(0.14, 0.09, 0.36), d: new THREE.Vector3(-0.13, 0.14, -0.42), arme: new THREE.Vector3(-0.3, 0, 0.36) }
 const LA_NUIT = 45 // mètres : au-delà, la version de loin
 
-/** Ce qu'il fait : à terre, mort, un geste du bras, l'arme toujours levée ; assis par terre, les bras sur la tête, traîné par les pieds. */
-interface Pose { aTerre?: boolean; mort?: boolean; geste?: number; toujours?: boolean; assis?: boolean; peur?: boolean; traine?: boolean }
+/** Ce qu'il fait : à terre, mort, un geste du bras, l'arme toujours levée ; assis par terre, les bras sur la tête, traîné par les pieds, ou à son travail. */
+interface Pose { travail?: Geste | null; aTerre?: boolean; mort?: boolean; geste?: number; toujours?: boolean; assis?: boolean; peur?: boolean; traine?: boolean }
+
+/** Un geste de tous les jours, à cet instant : de combien il se penche (radians), et ses poignets, le gauche puis le droit, dans ses axes à lui (gauche, haut, devant). */
+interface Instant { penche: number; g: [number, number, number]; d: [number, number, number] }
+const onde = (t: number, duree: number, decale = 0) => 0.5 - 0.5 * Math.cos((2 * Math.PI * t) / duree + decale)
+/** Lentement levé, vite abattu : de 0 à 1. */
+const abattu = (t: number, duree: number) => { const k = (t / duree) % 1; return k < 0.7 ? Math.sin((k / 0.7) * (Math.PI / 2)) : Math.cos(((k - 0.7) / 0.3) * (Math.PI / 2)) }
+const GESTES: Partial<Record<Geste, (t: number) => Instant>> = {
+  debout: (t) => { const k = onde(t, 5.3) ** 3; return { penche: 0, g: [0.2, 0.78, 0.08], d: [-0.2, 0.78 + 0.3 * k, 0.1 + 0.2 * k] } },
+  bine: (t) => { const k = abattu(t, 2.1); return { penche: 0.55 - 0.35 * k, g: [0.1, 0.78 + 0.28 * k, 0.5], d: [-0.12, 0.95 + 0.42 * k, 0.32] } },
+  seme: (t) => { const k = onde(t, 2.6); return { penche: 0.18, g: [0.24, 0.98, 0.24], d: [-0.12 - 0.45 * k, 0.98 - 0.12 * k, 0.28 + 0.25 * Math.sin(Math.PI * k)] } },
+  martele: (t) => { const k = t % 9 < 6.5 ? abattu(t, 0.95) : 0; return { penche: 0.3 - 0.08 * k, g: [0.16, 0.9, 0.42], d: [-0.12, 0.96 + 0.4 * k, 0.42 - 0.12 * k] } },
+  remue: (t) => ({ penche: 0.22, g: [0.24, 0.92, 0.2], d: [-0.06 + 0.1 * Math.cos(3.2 * t), 1.02, 0.42 + 0.1 * Math.sin(3.2 * t)] }),
+  etend: (t) => { const k = onde(t, 6) > 0.35 ? 1 : 0; const l = k * onde(t, 6); return { penche: 0.5 * (1 - l), g: [0.26, 0.75 + 0.95 * l, 0.36], d: [-0.26, 0.75 + 0.95 * l, 0.36] } },
+  // Assis : les mains sur l'ouvrage, l'aiguille qui tire le fil.
+  coud: (t) => { const k = onde(t, 1.7); return { penche: 0.32, g: [0.1, 0.46, 0.34], d: [-0.08 - 0.16 * k, 0.48 + 0.16 * k, 0.32] } },
+}
 
 /** Un corps de vivant : de quoi en tirer des copies, armées ou non, dans l'apparence voulue. */
 function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { clips, repos: deBase, vitesses }: Source) {
@@ -92,7 +108,7 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
       return [c, main.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(base(doigts, new THREE.Vector3(c === 'g' ? -1 : 1, 0, 0)).tour).invert()]
     })) as Record<'g' | 'd', THREE.Quaternion>
     const crosse = !arme ? 0 : new THREE.Box3().setFromObject(arme.clone()).max.z
-    const vu = { genou: 0, cap: 0, x: 0, z: 0, vitesse: 0, vise: 0, tire: Infinity, vers: new THREE.Vector3(), hausse: 0, couche: 0, assis: 0, peur: 0, t: Math.random() * 9 }
+    const vu = { genou: 0, cap: 0, x: 0, z: 0, vitesse: 0, vise: 0, tire: Infinity, vers: new THREE.Vector3(), hausse: 0, couche: 0, assis: 0, peur: 0, travail: 0, penche: 0, geste: null as Instant | null, t: Math.random() * 9 }
 
     /** Tourne un os autour de lui-même jusqu'à ce que son enfant soit vers ce point de la carte. */
     function pointer(quoi: THREE.Object3D, enfant: THREE.Object3D, but: THREE.Vector3) {
@@ -170,6 +186,7 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
       for (const [cote, s] of [['g', 1], ['d', -1]] as const) {
         const balance = 0.3 * course * Math.sin(vu.t * 9 + (s > 0 ? 0 : Math.PI))
         poignet.copy(chezLui(0.22 * s, 0.70 + 0.30 * course, 0.06 + 0.16 * course + balance)).lerp(chezLui(0.12 * s, 0.42, 0.4), vu.assis)
+        if (vu.geste && vu.travail > 0.01) poignet.lerp(chezLui(...vu.geste[cote]), vu.travail)
         os.tete!.getWorldPosition(trois)
         trois.y += 0.13
         poignet.lerp(trois.add(un.set(0.1 * s, 0, 0.02).applyAxisAngle(THREE.Object3D.DEFAULT_UP, vu.cap)), vu.peur)
@@ -184,7 +201,7 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
         vu.hausse = Math.atan2(vers.y - de.y, Math.hypot(vers.x - de.x, vers.z - de.z))
         vu.tire = 0
       },
-      poser(x: number, y: number, z: number, cap: number, dt: number, oeil: THREE.Vector3, { aTerre = false, mort = false, geste = 0, toujours = false, assis = false, peur = false, traine = false }: Pose = {}) {
+      poser(x: number, y: number, z: number, cap: number, dt: number, oeil: THREE.Vector3, { aTerre = false, mort = false, geste = 0, toujours = false, assis = false, peur = false, traine = false, travail = null }: Pose = {}) {
         const vitesse = dt > 0 ? Math.hypot(x - vu.x, z - vu.z) / dt : vu.vitesse
         const neuf = !racine.visible
         vu.vitesse += ((neuf || vitesse > 20 ? 0 : vitesse) - vu.vitesse) * (1 - Math.exp(-10 * dt))
@@ -194,6 +211,10 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
         vu.vise += ((!aTerre && !mort && (toujours || vu.tire < VISEE) ? 1 : 0) - vu.vise) * (1 - Math.exp(-9 * dt))
         vu.couche += ((mort ? 1 : traine ? 0.85 : 0) - vu.couche) * (neuf ? 1 : 1 - Math.exp(-5 * dt))
         vu.assis += ((assis && vu.vitesse < 0.3 ? 1 : 0) - vu.assis) * (neuf ? 1 : 1 - Math.exp(-6 * dt))
+        const instant = travail && GESTES[travail]?.(vu.t)
+        if (instant) vu.geste = instant
+        vu.travail += ((instant && !peur && vu.vitesse < 0.3 ? 1 : 0) - vu.travail) * (neuf ? 1 : 1 - Math.exp(-5 * dt))
+        vu.penche = vu.travail * (vu.geste?.penche ?? 0)
         vu.peur += ((peur ? 1 : 0) - vu.peur) * (1 - Math.exp(-7 * dt))
         // Relevé, il pousse sur sa jambe avant à mesure qu'on l'aide, et finit debout ; lâché, il retombe sur son genou.
         vu.genou += ((aTerre ? 1 - 0.8 * geste * geste * (3 - 2 * geste) : 0) - vu.genou) * (neuf ? 1 : 1 - Math.exp(-5 * dt))
@@ -228,7 +249,7 @@ function creerCorpsVivant(scene: THREE.Object3D, pres: Habit, loin: Habit, { cli
         // De biais, l'épaule gauche en avant ; la tête reste vers la cible. Il court penché.
         const haut = THREE.Object3D.DEFAULT_UP
         const biais = !arme ? 0 : -DE_BIAIS * (0.35 + 0.65 * vise) * debout
-        tournerDans(os.ventre!, q.setFromAxisAngle(axe.set(Math.cos(vu.cap), 0, -Math.sin(vu.cap)), (0.05 + 0.03 * Math.min(6, vu.vitesse) + 0.25 * vu.assis + 0.3 * vu.peur) * debout + 0.32 * genou + (0.015 + 0.03 * genou) * Math.sin((1.8 + genou) * vu.t)))
+        tournerDans(os.ventre!, q.setFromAxisAngle(axe.set(Math.cos(vu.cap), 0, -Math.sin(vu.cap)), (0.05 + 0.03 * Math.min(6, vu.vitesse) + 0.25 * vu.assis * (1 - vu.travail) + vu.penche + 0.3 * vu.peur) * debout + 0.32 * genou + (0.015 + 0.03 * genou) * Math.sin((1.8 + genou) * vu.t)))
         tournerDans(os.poitrine!, q.setFromAxisAngle(haut, biais))
         tournerDans(os.cou!, q.setFromAxisAngle(haut, -0.8 * biais))
         tournerDans(os.tete!, q.setFromAxisAngle(axe, -0.5 * vu.hausse * vise + 0.08 * vise + 0.1 * genou))
@@ -313,20 +334,23 @@ const HABITS = [
   ['coton-ecru', 'charbon', 'indigo'], ['indigo', 'brun', 'drap'], ['coton-vert', 'coton-noir', 'coton-ecru'], ['brun', 'indigo', 'corde'], ['chair', 'drap', 'coton-noir'], ['kaki', 'charbon', 'cuir'],
   ['drap', 'brun', 'coton-ecru'], ['coton-noir', 'indigo', 'chair'], ['corde', 'coton-noir', 'cuir'], ['acier', 'brun', 'indigo'],
 ] as const
-const DU_ROLE = { sonneur: ['laque', 'coton-noir', 'cuir'], soigneuse: ['ivoire', 'indigo', 'ivoire'], charpentier: ['corde', 'kaki', 'cuir'], veilleur: ['indigo', 'brun', 'cuir'] } as const
+const DU_ROLE = { sonneur: ['laque', 'coton-noir', 'cuir'], soigneuse: ['ivoire', 'indigo', 'ivoire'], marchande: ['coton-vert', 'charbon', 'cuir'], garde: ['indigo', 'brun', 'cuir'] } as const
 const PEUR = 9 // mètres : une goule plus proche, et il se couvre la tête
+/** Les gestes qu'on fait assis par terre. */
+const ASSIS: readonly Geste[] = ['assis', 'coud']
 /** Leur place sur le bateau, vers la gauche et vers la proue (m). */
 const BANCS = [[0.55, 0.9], [-0.55, 0.5], [0.5, -0.3], [-0.5, -0.8]] as const
 
-/** Ceux qui s'abritent au temple (#123), et le compagnon à la proue du bateau. `femme`, `ancien`, `chapeau` : les trois corps, de près et de loin. */
+/** Ceux qui vivent au temple (#123), ses gardes, et le compagnon à la proue du bateau. `femme`, `ancien`, `chapeau` : les trois corps, de près et de loin. */
 export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | 'ancien' | 'chapeau', [Habit, Habit]>, source: Source, arme: THREE.Object3D) {
   const fabriques = Object.fromEntries(Object.entries(corps).map(([nom, [pres, loin]]) => [nom, creerCorpsVivant(scene, pres, loin, source)])) as Record<keyof typeof corps, ReturnType<typeof creerCorpsVivant>>
   const EAU = -0.55 // la rivière (quartier.ts)
   type Vivant = ReturnType<ReturnType<typeof creerCorpsVivant>>
   let gens: Vivant[] | null = null
+  let veillent: Vivant[] | null = null
   let aBord: number[] = []
   const sauves = new Set<number>()
-  const habiller = ({ nom, role }: EtatSurvivant, rang: number) => {
+  const habiller = ({ nom, role }: { nom: string; role?: keyof typeof DU_ROLE }, rang: number) => {
     const [chemise, pantalon, tablier] = role ? DU_ROLE[role] : HABITS[rang % HABITS.length]!
     const teinte = (n: string) => TEINTES.indexOf(n)
     const t = (k: number) => ((rang * 7 + k * 5) % 11) / 11 - 0.45 // toujours les mêmes, d'une partie à l'autre
@@ -337,8 +361,8 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
       chair: { ventre: 0.02 * t(1), poitrine: 0.012 * t(2), bras: 0.006 * t(3), jambes: 0.01 * t(4) },
       visage: { machoire: 0.25 * t(5), nez: 0.012 * t(6), long: 0.12 * t(7), joues: 0.01 * t(8), crane: 0.08 * t(9) }, ton: { chemise: 0.15 * t(2), pantalon: 0.12 * t(3), peau: 0.14 * t(4) },
     }
-    // Le chapeau de paille aux gens de l'eau, et à celui qui veille.
-    return fabriques[femme ? 'femme' : role === 'veilleur' || /rameur|pêcheur/.test(nom) ? 'chapeau' : 'ancien'](role === 'veilleur' ? arme : null, apparence)
+    // Le chapeau de paille aux gens des champs et de l'eau, et à un garde sur deux.
+    return fabriques[femme ? 'femme' : (role === 'garde' && rang % 2) || /rameur|pêcheur|eau|riz/.test(nom) ? 'chapeau' : 'ancien'](role === 'garde' ? arme : null, apparence)
   }
   const barreur = fabriques.chapeau(null)
   return {
@@ -346,10 +370,12 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
       aBord = []
       sauves.clear()
     },
-    tirer: (de: THREE.Vector3, vers: THREE.Vector3, { survivants }: EtatSanctuaire) => gens?.[survivants.findIndex((v) => v.role === 'veilleur')]?.tirer(de, vers),
+    tirer: (auteur: string, de: THREE.Vector3, vers: THREE.Vector3, { gardes }: EtatSanctuaire) => veillent?.[gardes.findIndex((g) => g.nom === auteur)]?.tirer(de, vers),
     /** `sauve` : le compagnon du village est vivant. */
-    image({ survivants, bateau }: EtatSanctuaire, sauve: boolean, ennemis: readonly { x: number; z: number; pieds: number }[], dt: number, oeil: THREE.Vector3) {
+    image({ survivants, gardes, bateau }: EtatSanctuaire, sauve: boolean, ennemis: readonly { x: number; z: number; pieds: number }[], dt: number, oeil: THREE.Vector3) {
       gens ??= survivants.map(habiller)
+      veillent ??= gardes.map(({ nom }, i) => habiller({ nom, role: 'garde' }, 30 + i))
+      for (const [i, g] of gardes.entries()) veillent[i]!.poser(g.x, g.pieds, g.z, g.cap, dt, oeil, { mort: g.etape === 'tombe' })
       const surLeBateau = (qui: Vivant, [gauche, devant]: readonly [number, number], haut: number) => {
         const [s, c] = [Math.sin(bateau.cap), Math.cos(bateau.cap)]
         qui.poser(bateau.x + gauche * c + devant * s, EAU + haut, bateau.z - gauche * s + devant * c, bateau.cap, 0, oeil, { assis: true })
@@ -369,8 +395,14 @@ export function creerSurvivants(scene: THREE.Object3D, corps: Record<'femme' | '
           else surLeBateau(qui, BANCS[banc % BANCS.length]!, 0.15)
           continue
         }
-        const pres = v.etape === 'abri' && ennemis.some((e) => Math.hypot(e.x - v.x, e.z - v.z) < PEUR && Math.abs(e.pieds - v.pieds) < 2)
-        qui.poser(v.x, v.pieds, v.z, v.cap, dt, oeil, { traine: v.etape === 'traine', assis: v.etape === 'abri' && !v.role && rang % 3 !== 0, peur: pres && v.role !== 'veilleur' })
+        const pres = v.etape === 'la' && ennemis.some((e) => Math.hypot(e.x - v.x, e.z - v.z) < PEUR && Math.abs(e.pieds - v.pieds) < 2)
+        qui.poser(v.x, v.pieds, v.z, v.cap, dt, oeil, (
+          v.etape === 'traine' ? { traine: true }
+          : v.etape !== 'la' || pres ? { peur: pres }
+          // Chez lui, il travaille ; dans la salle, on s'assied ; au quai, on attend debout.
+          : v.ou === 'chez lui' ? { travail: v.geste, assis: ASSIS.includes(v.geste), mort: v.geste === 'couche' }
+          : v.ou === 'salle' ? { assis: rang % 4 !== 0 } : { travail: 'debout' }
+        ))
       }
     },
   }

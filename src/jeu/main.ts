@@ -6,7 +6,7 @@ import { Timer } from 'three'
 import { creerInterface, type Reglages } from '../interface/interface.ts'
 import { DU_MATERIAU, NOMS, PASSAGES, fois, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
-import { BOURSE } from '../partie/sanctuaire.ts'
+import { BOURSE, type Apport } from '../partie/sanctuaire.ts'
 import { ACCES } from '../partie/scelles.ts'
 import { GRENADES, type Article } from '../partie/achats.ts'
 import { DECORS } from '../partie/decors.ts'
@@ -549,26 +549,25 @@ function passageDevant({ passageDevant: devant, passageVu, poches }: typeof part
   if (devant.sorte === 'fermeture') return 'E tenue : débarrer'
   return devant.manque ? bois(devant.nom) : `${bois(devant.nom)} — E tenue`
 }
-/** Au temple : prendre la hallebarde, dire à quelqu'un de partir, barrer une porte. */
+/** Ce qu'un groupe apporte, dit au moment de le laisser partir. */
+const CE_QU_ILS_APPORTENT: Record<Apport, string> = { soin: 'ils te soignent à chaque calme', munitions: 'ils te refont des munitions', portes: 'ils réparent les portes', gardes: 'ils remettent les gardes debout', argent: 'ils rapportent de l’argent' }
+const RAPPORTE: Record<Apport, string> = { soin: 'des soins', munitions: 'des munitions', portes: 'les portes réparées', gardes: 'les gardes debout', argent: 'de l’argent' }
+/** Au temple : prendre la hallebarde, faire partir un groupe, barrer une porte. */
 function templeDevant({ sanctuaire }: typeof partie.etat) {
   const devant = sanctuaire?.devant
   if (!devant) return ''
   if (devant.sorte === 'hallebarde') return 'E : prendre la hallebarde'
-  if (devant.sorte === 'survivant') {
-    const { nom, role } = sanctuaire.survivants[devant.rang]!
-    return `E : ${nom} part au bateau${role && role !== 'sonneur' ? ` — ${CE_QU_IL_FAIT[role]}` : ''}`
+  if (devant.sorte === 'groupe') {
+    const { nom, apport } = decor.sanctuaire!.groupes[devant.rang]!
+    return `E : faire partir ${nom}${apport ? ` — ici, ${CE_QU_ILS_APPORTENT[apport]}` : ''}`
   }
   const porte = sanctuaire.portes.find((p) => p.nom === devant.nom)!
   if (porte.geste > 0) return porte.etape === 'barree' ? 'Tu l’ouvres…' : 'Tu la barres…'
   return porte.etape === 'barree' ? 'E tenue : rouvrir la porte' : 'E tenue : barrer la porte'
 }
-const CE_QU_IL_FAIT = { soigneuse: 'ici, elle te soigne', charpentier: 'ici, il barre une porte à chaque assaut', veilleur: 'ici, il tire avec toi' }
 /** Ce qui se passe au temple, en une phrase. */
 function direLeTemple(e: Etat['evenements'][number]): string {
-  if (e.type === 'clochettes') return `Des clochettes ${decor.sanctuaire!.cotes[e.cote].ou}`
-  if (e.type === 'hallebarde') return 'La hallebarde remplace la mailloche. F : tout ce qui est devant recule'
   if (e.type === 'palanquin') return e.etape === 'vient' ? 'Un palanquin blindé : tire ses porteurs, par le côté' : 'Le palanquin est par terre'
-  if (e.type === 'survivant') return { pris: `Ils emportent ${e.qui} !`, libre: `${majuscule(e.qui)} est libre`, perdu: `Tu as perdu ${e.qui}`, part: `${majuscule(e.qui)} descend au bateau`, sauve: `${majuscule(e.qui)} est à bord` }[e.etape]
   if (e.type === 'porte') return e.etape === 'cedee' ? `${majuscule(DECORS.temple.decor.aLEcran?.emplacements[e.nom] ?? 'la porte')} a cédé !` : ''
   if (e.type === 'dragon') return { vient: 'Le dragon de toile !', pare: 'Sa tête arrête les balles : tire ceux qui le portent', perd: '', avale: 'Il a pris quelqu’un : tue un porteur, il le lâchera', lache: 'Il l’a lâché !', seul: 'Il est seul : sa tête ne le protège plus', mort: 'Le dragon est mort' }[e.etape]
   return ''
@@ -718,7 +717,8 @@ function image(instant: number) {
         if (evenement.type === 'gong') affichage.sonner()
         if (evenement.type === 'seisme') affichage.trembler()
         if (evenement.type === 'corpsACorps') affichage.cogner()
-        if (evenement.type === 'prime') message = { texte: `${niveau.numero > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${evenement.montant}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
+        const apports = partie.etat.evenements.flatMap((e) => (e.type === 'apport' ? [RAPPORTE[e.quoi]] : []))
+        if (evenement.type === 'prime') message = { texte: `${niveau.numero > 1 ? 'Assaut repoussé' : 'Vague finie'} — prime : +${evenement.montant}${apports.length ? `. Le village t’apporte ${apports.join(', ')}` : ''}`, fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'commande') message = { texte: partie.etat.victoire ? 'Ta commande redescend tout de suite' : 'Commande partie : elle redescendra après la vague', fin: partie.etat.pas + PAS_DE_MESSAGE }
         if (evenement.type === 'vague' && niveau.numero < 3 && evenement.numero >= (niveau.numero === 1 ? 10 : 5)) preparerLaSuite()
         const auTemple = decor.sanctuaire ? direLeTemple(evenement) : ''

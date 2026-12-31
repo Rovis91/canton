@@ -122,7 +122,7 @@ export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au 
 export type LieuDuVillage = 'le quai' | 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
 
 /** Ceux du temple (#123). */
-export type LieuDuTemple = 'la grande salle' | 'la cour du temple' | 'l’embarcadère' | 'la bambouseraie' | 'l’étang' | 'les échafaudages'
+export type LieuDuTemple = 'le faubourg' | 'les jardins' | 'la cour du temple' | 'la grande salle' | 'le quai du canal'
 
 /** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
 export interface Endroit extends Surface {

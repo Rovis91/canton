@@ -32,7 +32,7 @@ export function creerConstruction(
   payer: (prix: number) => void,
   /** Ceux des emplacements qui portent un cassable : debout dès la création, sans invite. */
   cassables: Record<string, SorteDeCassable> = {},
-  /** Ceux que le joueur ne pose ni ne répare : les portes du temple, que `dresser` et `ouvrir` mènent. */
+  /** Ceux que le joueur ne pose ni ne répare : les portes du temple, que `dresser` mène. */
   portes: ReadonlySet<string> = new Set(),
 ) {
   /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
@@ -113,14 +113,12 @@ export function creerConstruction(
 
   return {
     abimer,
-    /** Une barricade intacte sur l'emplacement de ce nom, sans geste ni prix : pour les essais. */
-    dresser(nom: string) {
+    /** Une barricade intacte sur l'emplacement de ce nom, sans geste ni prix : pour les essais, et les portes du temple, qui ont la leur. */
+    dresser(nom: string, solidite?: number) {
       const rang = emplacements.findIndex(([n]) => n === nom)
       if (rang < 0) throw new Error(`Le décor n'a pas d'emplacement « ${nom} »`)
-      regler(rang, pleine(rang))
+      regler(rang, solidite ?? pleine(rang))
     },
-    /** Rien ne ferme plus cet emplacement, sans chute ni débris : une porte qu'on rouvre. */
-    ouvrir: (nom: string) => regler(emplacements.findIndex(([n]) => n === nom), 0),
     inviter,
     /** Le rang, dans la physique, de la tourelle debout de ce nom ; undefined s'il n'y en a pas. */
     tourelleDebout: (nom: string) => rangs[etat.emplacements.findIndex((e) => e.nom === nom && e.sorte === 'tourelle' && e.solidite > 0)],

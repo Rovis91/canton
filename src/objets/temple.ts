@@ -49,7 +49,7 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   const sillage = plan(SILLAGE)
   sillage.plan.scale.set(3.4, 1, 9)
   const anneau = plan(ANNEAU)
-  anneau.plan.scale.set(0.75, 1, 0.75)
+  anneau.plan.scale.set(1.9, 1, 1.9)
 
   // --- Les portes : ouvertes, elles sont dans l'épaisseur du mur ; cédées, à plat vers la cour ---
   const portes = new Map(Object.entries(lieu.portes).map(([nom, { centre: [x, y, z], taille }]) => {
@@ -58,8 +58,6 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
     const battant = exemplaire(large > 5.5 ? 'porte-6' : 'porte-5')
     pivot.add(battant)
     pivot.position.set(x, y - taille[1] / 2, z)
-    // Sa face barrée regarde le cœur du temple.
-    pivot.rotation.y = taille[0] > taille[2] ? (lieu.coeur.z > z ? 0 : Math.PI) : lieu.coeur.x > x ? Math.PI / 2 : -Math.PI / 2
     return [nom, { pivot, battant, large, glisse: 1, chute: 0 }] as [string, { pivot: THREE.Group; battant: THREE.Mesh; large: number; glisse: number; chute: number }]
   }))
   function coulisser(p: EtatPorte, dt: number) {
@@ -214,9 +212,10 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       sillage.reglages.t.value = anneau.reglages.t.value = temps
       sillage.reglages.k.value = 0.6
 
-      const vise = s.devant?.sorte === 'survivant' ? s.survivants[s.devant.rang] : undefined
+      const { devant } = s
+      const vise = devant?.sorte === 'groupe' ? lieu.groupes[devant.rang]!.quai : undefined
       anneau.plan.visible = vise !== undefined
-      if (vise) anneau.plan.position.set(vise.x, vise.pieds + 0.03, vise.z)
+      if (vise) anneau.plan.position.set(vise.x + 0.5, lieu.escale.carre.niveau + 0.03, vise.z + 0.5)
 
       for (const p of s.portes) coulisser(p, dt)
       auMur.visible = !s.hallebarde
