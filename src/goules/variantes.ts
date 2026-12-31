@@ -9,9 +9,9 @@ import { cuirasser } from './plomb.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'], chien: ['chien'], aquatique: ['aquatique'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'], chien: ['chien'], aquatique: ['aquatique'], porteur: ['base', 'femme'], dragon: ['base'] } as const satisfies Record<TypeEnnemi, readonly string[]>
 export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
-export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1, chien: 3, aquatique: 5 }
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1, chien: 3, aquatique: 5, porteur: 4, dragon: 1 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total

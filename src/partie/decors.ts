@@ -2,6 +2,7 @@
 import { ARENE } from './arene.ts'
 import type { Decor } from './decor.ts'
 import { DIFFICULTES, type Difficulte, type NomDifficulte, type Vague } from './difficulte.ts'
+import { TEMPLE } from './temple.ts'
 import { VILLAGE } from './village.ts'
 import { XIGUAN } from './xiguan.ts'
 
@@ -69,16 +70,33 @@ const ASSAUTS: Partial<Vague>[] = [
   { goules: 14, aquatiques: 5, cadence: 7, crabe: true },
 ]
 const PLUS: Record<NomDifficulte, [nombre: number, cadence: number]> = { A: [0.7, 1.35], B: [1, 1], C: [1.25, 0.85] }
-const assautsDuVillage = (nom: NomDifficulte): Difficulte => ({
+const assautsDe = (assauts: Partial<Vague>[], nom: NomDifficulte): Difficulte => ({
   ...vaguesDuQuartier(nom),
-  vagues: ASSAUTS.map(({ cadence, crabe, ...troupe }) => ({ goules: 0, brutes: 0, ...Object.fromEntries(Object.entries(troupe).map(([type, n]) => [type, Math.round((n as number) * PLUS[nom][0])])), ...(crabe && { crabe }), cadence: cadence! * PLUS[nom][1] })),
-  derniere: ASSAUTS.length,
+  vagues: assauts.map(({ cadence, crabe, cotes, palanquins, dragon, ...troupe }) => ({ goules: 0, brutes: 0, ...Object.fromEntries(Object.entries(troupe).map(([type, n]) => [type, Math.round((n as number) * PLUS[nom][0])])), ...(crabe && { crabe }), ...(cotes && { cotes }), ...(palanquins && { palanquins }), ...(dragon && { dragon }), cadence: cadence! * PLUS[nom][1] })),
+  derniere: assauts.length,
 })
+
+/**
+ * Le temple (#123) : neuf assauts. Un seul côté au premier, deux ensuite, trois au septième, les quatre à la fin ; chaque côté a son assaut à lui (l'étang au troisième, les toits au
+ * quatrième, les bambous au sixième) ; les palanquins montent l'escalier dès le cinquième ; le dragon de toile vient au dernier. Compté pour la difficulté normale.
+ */
+const ASSAUTS_DU_TEMPLE: Partial<Vague>[] = [
+  { goules: 16, cadence: 1.3, cotes: ['sud'] },
+  { goules: 24, sprinteuses: 5, cadence: 1.2, cotes: ['sud', 'est'] },
+  { goules: 32, aquatiques: 12, brutes: 2, cadence: 1.1, cotes: ['ouest', 'sud'] },
+  { goules: 36, echafaudeurs: 12, chiens: 2, cadence: 1, cotes: ['nord', 'est'] },
+  { goules: 36, brutes: 3, aquatiques: 6, palanquins: 2, cadence: 1.05, cotes: ['sud', 'ouest'] },
+  { goules: 64, sprinteuses: 28, echafaudeurs: 6, chiens: 2, cadence: 0.65, cotes: ['est', 'nord'] },
+  { goules: 46, brutes: 9, aquatiques: 8, echafaudeurs: 6, pecheurs: 3, palanquins: 2, cadence: 0.9, cotes: ['sud', 'nord', 'ouest'] },
+  { goules: 76, brutes: 10, sprinteuses: 14, aquatiques: 12, echafaudeurs: 10, pecheurs: 3, chiens: 3, palanquins: 3, cadence: 0.6, cotes: ['sud', 'est', 'nord', 'ouest'] },
+  { goules: 24, sprinteuses: 4, aquatiques: 4, echafaudeurs: 4, cadence: 5, dragon: true, cotes: ['est', 'ouest', 'nord', 'sud'] },
+]
 
 export const DECORS = {
   arene: { decor: ARENE, difficultes: DIFFICULTES },
   xiguan: { decor: XIGUAN, difficultes: { A: vaguesDuQuartier('A'), B: vaguesDuQuartier('B'), C: vaguesDuQuartier('C') } },
-  village: { decor: VILLAGE, difficultes: { A: assautsDuVillage('A'), B: assautsDuVillage('B'), C: assautsDuVillage('C') } },
+  village: { decor: VILLAGE, difficultes: { A: assautsDe(ASSAUTS, 'A'), B: assautsDe(ASSAUTS, 'B'), C: assautsDe(ASSAUTS, 'C') } },
+  temple: { decor: TEMPLE, difficultes: { A: assautsDe(ASSAUTS_DU_TEMPLE, 'A'), B: assautsDe(ASSAUTS_DU_TEMPLE, 'B'), C: assautsDe(ASSAUTS_DU_TEMPLE, 'C') } },
 } satisfies Record<string, { decor: Decor; difficultes: Record<NomDifficulte, Difficulte> }>
 export type NomDecor = keyof typeof DECORS
 

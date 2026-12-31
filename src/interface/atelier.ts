@@ -4,12 +4,12 @@ import { RECETTES, TOURELLE_DES_LA_VAGUE } from '../partie/achats.ts'
 import { MATERIAUX, type Materiau } from '../partie/decor.ts'
 import type { Poches } from '../partie/materiaux.ts'
 import type { Ligne } from './commande.ts'
-import { BARBELES, BOIS, COCKTAIL, FERRAILLE, GRENADE, MINE, MUR, PLANCHES, POUDRE, SCEAU, TOURELLE, boite, brosse, cartouche, zh } from './dessin.ts'
+import { BARBELES, BOIS, COCKTAIL, FERRAILLE, GRENADE, MINE, MUR, PETARDS, PLANCHES, POUDRE, SCEAU, TOURELLE, boite, brosse, cartouche, zh } from './dessin.ts'
 import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PRODUITS, recette } from './textes.ts'
 
 export const SIGNES: Record<Materiau, string> = { bois: BOIS, ferraille: FERRAILLE, poudre: POUDRE }
 type Objet = keyof typeof RECETTES
-const DESSINS: Record<Objet, string> = { munitions: cartouche(54, true), grenades: GRENADE, cocktails: COCKTAIL, kit: PLANCHES, kitMur: MUR, kitTourelle: TOURELLE, kitMine: MINE, kitBarbele: BARBELES }
+const DESSINS: Record<Objet, string> = { munitions: cartouche(54, true), grenades: GRENADE, cocktails: COCKTAIL, kit: PLANCHES, kitMur: MUR, kitTourelle: TOURELLE, kitMine: MINE, kitBarbele: BARBELES, kitPetards: PETARDS }
 
 /** Ce qui ne change pas tant qu'il est ouvert. */
 export const CADRE_DE_L_ATELIER = `<div class="p cote droite">

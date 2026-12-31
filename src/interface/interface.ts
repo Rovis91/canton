@@ -8,7 +8,7 @@ import { COMPAGNON } from '../partie/lagune.ts'
 import { JOUEUR, type Etat, type Evenement } from '../partie/partie.ts'
 import { CADRE_DE_L_ATELIER, SIGNES, dire, objets, reserves } from './atelier.ts'
 import { RIEN, geste, refus, type Demande, type Geste, type Ligne } from './commande.ts'
-import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
+import { CHAPEAU, CORDE, GILET, GOURDE, PIECE, COCKTAIL, GRENADE, MINE, BARBELES, MUR, PETARDS, PLANCHES, SCEAU, TOURELLE, batons, boite, brosse, cadre, cartouche, caseACocher, zh } from './dessin.ts'
 import './style.css'
 import { EFFETS, NOMS, NOMS_DES_MATERIAUX, PAROLES, PRODUITS, SECTIONS, TOUCHES, chiffresChinois, fois, nombre } from './textes.ts'
 
@@ -26,8 +26,8 @@ export interface Prise {
   /** Les réglages en cours, relus à chaque affichage. */
   reglages: Readonly<Reglages>
   /** Le niveau de cette page, et ce qui en ouvre un autre. */
-  niveau: Readonly<{ numero: 1 | 2; titre: string; chinois: string; phrase: string; vague: string }>
-  changerDeNiveau(numero: 1 | 2): void
+  niveau: Readonly<{ numero: 1 | 2 | 3; titre: string; chinois: string; phrase: string; vague: string }>
+  changerDeNiveau(numero: 1 | 2 | 3): void
   difficultes: Record<string, { nom: string; derniere?: number; vagues?: readonly { boss?: boolean }[] }>
   regler<Nom extends keyof Reglages>(nom: Nom, valeur: Reglages[Nom]): void
   /** « Jouer », « Reprendre » ou « Rejouer », dans le geste du joueur : la souris peut être capturée. */
@@ -148,7 +148,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   /** Une goule à terre, couchée sur le côté. */
   const tombee = (nom: string, x: number, y: number, h: number) => `<div class="p" style="left:${x}px;top:${y}px;transform:rotate(90deg);transform-origin:0 0">${img(nom, 0, 0, h)}</div>`
 
-  const fins = { 1: ['Tu as tenu.', 'Le quartier s’est tu.'], 2: ['Tu es parti. À suivre…', 'Le village s’est tu.'] } as const
+  const fins = { 1: ['Tu as tenu.', 'Le quartier s’est tu.'], 2: ['Tu es parti. À suivre…', 'Le village s’est tu.'], 3: ['Le jour se lève. Tu les as ramenés.', 'Le temple s’est tu.'] } as const
   const DESSINS: Record<Ecran, () => string> = {
     accueil: () => `<img class="p planche" alt="" src="${url('planche-accueil')}"><div class="p cote milieu"><div class="p encre use titre">${zh('廣州')}<b>CANTON</b></div>
       <h1 class="p use" style="${boite(1300, 300, 540, 110)}">${prise.niveau.phrase}</h1>${menuVide(1290, 436, 560)}<div class="p cachet">${SCEAU}</div></div>`,
@@ -436,7 +436,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   // Finie, elle s’en va : cachée, elle se rejouerait au retour de la pause.
   $('.annonce').addEventListener('animationend', () => $('.annonce').replaceChildren())
   const compte = (nom: string, signe: string, n: number) => `<span class="kits" role="img" aria-label="${nom} : ${n}">${signe}<b>${n}</b></span>`
-  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, reserveDeCocktails, poches, score, multiplicateur, apercu }: Etat) {
+  function dessinerJeu({ vie, vieMax, armure, argent, arme, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, atouts, reserveDeGrenades, reserveDeCocktails, poches, score, multiplicateur, apercu }: Etat) {
     siChange('points', `${score} ${multiplicateur}`, () => {
       const b = $('.points')
       b.innerHTML = `${nombre(score)}<small>points${multiplicateur > 1 ? ` × ${fois(multiplicateur)}` : ''}</small>`
@@ -459,7 +459,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     const recharge = arme.recharge > 0
     const montrees = recharge ? 0 : balles
     // Un kit en main prend la place de l'arme : son signe, et combien il en reste.
-    const enMain = apercu && { barricade: { nom: NOMS.kit, signe: PLANCHES, reste: kits }, mur: { nom: NOMS.kitMur, signe: MUR, reste: kitsMur }, tourelle: { nom: NOMS.kitTourelle, signe: TOURELLE, reste: kitsTourelle }, mine: { nom: NOMS.kitMine, signe: MINE, reste: kitsMine }, barbele: { nom: NOMS.kitBarbele, signe: BARBELES, reste: kitsBarbele } }[apercu.sorte]
+    const enMain = apercu && { barricade: { nom: NOMS.kit, signe: PLANCHES, reste: kits }, mur: { nom: NOMS.kitMur, signe: MUR, reste: kitsMur }, tourelle: { nom: NOMS.kitTourelle, signe: TOURELLE, reste: kitsTourelle }, mine: { nom: NOMS.kitMine, signe: MINE, reste: kitsMine }, barbele: { nom: NOMS.kitBarbele, signe: BARBELES, reste: kitsBarbele }, petards: { nom: NOMS.kitPetards, signe: PETARDS, reste: kitsPetards } }[apercu.sorte]
     siChange('balles', apercu ? apercu.sorte : `${nom} ${montrees}`, () => {
       $('.balles').classList.toggle('kit', !!enMain)
       if (enMain) return void ($('.balles').innerHTML = enMain.signe)
@@ -477,8 +477,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     else compteur('chargeur', `${recharge ? '…' : balles}<small> / ${reserve === Infinity ? '∞' : reserve}</small>`, recharge ? 'Rechargement' : `${NOMS[nom]} : ${balles} balles`)
     const vide = !apercu && !!nom && !recharge && balles === 0
     siChange('vide', String(vide), () => $('.coin.droit').classList.toggle('vide', vide))
-    siChange('avoirs', JSON.stringify([kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, atouts, reserveDeGrenades, reserveDeCocktails]), () => {
-      $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${([['Kits de barricade', PLANCHES, kits], ['Kits de mur', MUR, kitsMur], ['Kits de tourelle', TOURELLE, kitsTourelle], ['Mines', MINE, kitsMine], ['Barbelés', BARBELES, kitsBarbele], ['Grenades', GRENADE, reserveDeGrenades], ['Cocktails', COCKTAIL, reserveDeCocktails]] as const).map(([nom, signe, n]) => (n ? compte(nom, signe, n) : '')).join('')}`
+    siChange('avoirs', JSON.stringify([kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, atouts, reserveDeGrenades, reserveDeCocktails]), () => {
+      $('.avoirs').innerHTML = `${atouts.map((a) => `<span class="atout" role="img" aria-label="${NOMS[a]}" title="${NOMS[a]}">${zh(SCEAUX[a])}</span>`).join('')}${([['Kits de barricade', PLANCHES, kits], ['Kits de mur', MUR, kitsMur], ['Kits de tourelle', TOURELLE, kitsTourelle], ['Mines', MINE, kitsMine], ['Barbelés', BARBELES, kitsBarbele], ['Pétards', PETARDS, kitsPetards], ['Grenades', GRENADE, reserveDeGrenades], ['Cocktails', COCKTAIL, reserveDeCocktails]] as const).map(([nom, signe, n]) => (n ? compte(nom, signe, n) : '')).join('')}`
     })
     siChange('poches', JSON.stringify(poches), () => {
       $('.poches').innerHTML = MATERIAUX.some((sorte) => poches[sorte]) ? MATERIAUX.map((sorte) => compte(NOMS_DES_MATERIAUX[sorte], SIGNES[sorte], poches[sorte])).join('') : ''

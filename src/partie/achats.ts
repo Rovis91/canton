@@ -16,7 +16,7 @@ export const ARTICLES = {
   /** Le bateau du village flottant (#121) : tout ce que vend le panier, qu'on a aussitôt en main. */
   ravitailleur: ['chasse', 'assaut', 'sulfateuse', 'munitions', 'grenades', 'cocktails', 'soins', 'armure', 'mainsSures', 'cuirEpais', 'bricoleur', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
   /** L'établi du restaurant (#103) : ce qui s'y fabrique, contre des matériaux et sans argent, même pendant une vague (#106), et qu'on a aussitôt en main. */
-  atelier: ['munitions', 'grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'],
+  atelier: ['munitions', 'grenades', 'cocktails', 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele', 'kitPetards'],
 } as const
 /** Les matériaux que demande chaque objet de l'atelier. Valeurs de départ, à régler en jouant : les tas du quartier (materiaux.ts) ne reviennent pas, une tourelle en prend au plus un quart (porteur, 2026-12-30). */
 export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Record<Materiau, number>>> = {
@@ -28,6 +28,8 @@ export const RECETTES: Record<(typeof ARTICLES)['atelier'][number], Partial<Reco
   kitTourelle: { bois: 3, ferraille: 3, poudre: 4 },
   kitMine: { ferraille: 1, poudre: 1 },
   kitBarbele: { bois: 1, ferraille: 1 },
+  // Au temple seulement (#123).
+  kitPetards: { poudre: 2 },
 }
 /** Un lot de munitions sert tout ce qu'il porte : ces balles de pistolet, et cette part de la réserve de chaque arme payante. Et combien de lots dans une commande. */
 export const MUNITIONS = { balles: 12 * PISTOLET.chargeur, part: 1 / 3, parCommande: 8 }
@@ -45,7 +47,7 @@ export const COCKTAILS = { depart: 2, lot: 2, auPlus: 4 }
 export type PointDAchat = keyof typeof ARTICLES
 export type Article = (typeof ARTICLES)[PointDAchat][number]
 /** Ce que pose chaque kit. */
-export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tourelle', kitMine: 'mine', kitBarbele: 'barbele' } as const
+export const SORTE_DU_KIT = { kit: 'barricade', kitMur: 'mur', kitTourelle: 'tourelle', kitMine: 'mine', kitBarbele: 'barbele', kitPetards: 'petards' } as const
 /** Un article qui a son prix dans le préréglage : tous, sauf les kits, au prix de ce qu'ils posent. */
 export type ArticleAPrix = Exclude<Article, keyof typeof SORTE_DU_KIT>
 /** Chaque tourelle coûte plus cher que celle d'avant : de cette part du prix de la première. */

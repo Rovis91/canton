@@ -42,7 +42,7 @@ function suivre(partie: Partie, secondes: number, voir: (e: EtatEnnemi) => void 
 }
 
 // Le pêcheur, lui, lance son filet de l'étage.
-test.for(LES_TYPES.filter((type) => type !== 'pecheur'))('%s : le joueur dans la rue, il saute de l’étage au lieu de reprendre l’escalier, et ne prévient qu’une fois au sol', async (type) => {
+test.for(LES_TYPES.filter((type) => type !== 'pecheur' && type !== 'dragon'))('%s : le joueur dans la rue, il saute de l’étage au lieu de reprendre l’escalier, et ne prévient qu’une fois au sol', async (type) => {
   const partie = await creerPartie({ decor: XIGUAN, difficulte: B, depart: RUE, ennemis: [{ type, ...HAUT }] })
   const navigation = await creerNavigation(XIGUAN)
   const parLEscalier = navigation.chemin({ ...HAUT, y: HAUT.pieds }, { ...RUE, y: 0 })! / TYPES[type].vitesse

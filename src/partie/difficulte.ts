@@ -3,6 +3,7 @@
 import type { ArticleAPrix } from './achats.ts'
 import type { SorteDeCassable } from './decor.ts'
 import type { TypeEnnemi } from './ennemis.ts'
+import type { NomDeCote } from './sanctuaire.ts'
 import { ACCES } from './scelles.ts'
 
 /** Une vague écrite. Ses goules apparaissent d'abord, puis ses brutes, une à une. */
@@ -20,6 +21,10 @@ export interface Vague {
   aquatiques?: number
   /** Le crabe du village flottant vient avec elle. */
   crabe?: boolean
+  /** Au temple (#123) : les côtés d'où elle vient, combien de palanquins, et si le dragon de toile la mène. */
+  cotes?: readonly NomDeCote[]
+  palanquins?: number
+  dragon?: boolean
   /** Le boss y vient en dernier ; au quartier, seul (#89, #122). */
   boss?: boolean
   /** Secondes entre deux apparitions. */
@@ -32,6 +37,8 @@ export interface Difficulte {
   ennemis: Record<TypeEnnemi, { vie: number; degats: number; gain: number; vitesse?: number }>
   /** Le crabe du village flottant : ce que tient chacune de ses quatre ficelles, puis son ventre. */
   crabe: { ficelle: number; ventre: number }
+  /** Le dragon de toile du temple : ce que tient chacun de ceux qui portent son corps ; celui qui tient la tête est dans `ennemis`. */
+  dragon: { porteur: number }
   /** Les vagues écrites, dans l'ordre. */
   vagues: Vague[]
   /** La vague dont la fin gagne la partie ; sans elle, les vagues se suivent sans fin. */
@@ -56,6 +63,7 @@ export interface Difficulte {
   tourelle: { prix: number; solidite: number; portee: number; delai: number; degats: number }
   mine: { prix: number }
   barbele: { prix: number }
+  petards: { prix: number }
   /** La solidité de chaque sorte de cassable : une balle lui retire ses dégâts, le coup d'un ennemi ceux de son type. */
   cassables: Record<SorteDeCassable, number>
   /** Le bidon : les secondes de son signal entre la balle qui l'allume et l'explosion, le rayon de celle-ci, ce qu'elle retire à tout ce qu'elle atteint. */
@@ -83,8 +91,8 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, aquatique: { vie: 22, degats: 8, gain: 14 }, boss: { vie: 2500, degats: 35, gain: 0 } },
-    crabe: { ficelle: 280, ventre: 1300 },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, aquatique: { vie: 22, degats: 8, gain: 14 }, boss: { vie: 2500, degats: 35, gain: 0 }, porteur: { vie: 25, degats: 8, gain: 14 }, dragon: { vie: 700, degats: 26, gain: 0 } },
+    crabe: { ficelle: 280, ventre: 1300 }, dragon: { porteur: 130 },
     vagues: [
       vague(6, 0, 2),
       vague(9, 0, 1.8),
@@ -107,12 +115,13 @@ export const DIFFICULTES = {
     tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.5625, degats: 9 },
     mine: { prix: 30 },
     barbele: { prix: 25 },
+    petards: { prix: 25 },
     ...COMMUN,
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, aquatique: { vie: 45, degats: 18, gain: 9 }, boss: { vie: 5000, degats: 52, gain: 0 } },
-    crabe: { ficelle: 420, ventre: 2100 },
+    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, aquatique: { vie: 45, degats: 18, gain: 9 }, boss: { vie: 5000, degats: 52, gain: 0 }, porteur: { vie: 45, degats: 18, gain: 9 }, dragon: { vie: 1200, degats: 38, gain: 0 } },
+    crabe: { ficelle: 420, ventre: 2100 }, dragon: { porteur: 220 },
     vagues: [
       vague(8, 0, 1.8),
       vague(12, 0, 1.5),
@@ -135,12 +144,13 @@ export const DIFFICULTES = {
     tourelle: { prix: 425, solidite: 240, portee: 14, delai: 0.625, degats: 9 },
     mine: { prix: 50 },
     barbele: { prix: 45 },
+    petards: { prix: 45 },
     ...COMMUN,
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, aquatique: { vie: 62, degats: 25, gain: 7 }, boss: { vie: 7500, degats: 58, gain: 0 } },
-    crabe: { ficelle: 560, ventre: 2900 },
+    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, aquatique: { vie: 62, degats: 25, gain: 7 }, boss: { vie: 7500, degats: 58, gain: 0 }, porteur: { vie: 62, degats: 25, gain: 7 }, dragon: { vie: 1800, degats: 45, gain: 0 } },
+    crabe: { ficelle: 560, ventre: 2900 }, dragon: { porteur: 300 },
     vagues: [
       vague(10, 0, 1.5),
       vague(15, 0, 1.3),
@@ -163,6 +173,7 @@ export const DIFFICULTES = {
     tourelle: { prix: 550, solidite: 210, portee: 13, delai: 0.6875, degats: 15 },
     mine: { prix: 70 },
     barbele: { prix: 60 },
+    petards: { prix: 60 },
     ...COMMUN,
   },
 } satisfies Record<string, Difficulte>

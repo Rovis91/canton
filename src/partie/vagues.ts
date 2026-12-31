@@ -21,6 +21,8 @@ export interface Continu {
   calme: number
   finie(): boolean
   entrer(ennemi: ReturnType<typeof composerVague>['ennemis'][number]): boolean
+  /** Il décide de toutes les places : chaque assaut du temple a ses côtés (sanctuaire.ts). */
+  seul?: true
 }
 
 export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis, avecGong: boolean, /** Combien d'accès scellés sont ouverts. */ ouverts: () => number = () => 0, /** Les revenants que cette vague attend. */ revenants: (vague: number) => number = () => 0, /** Ceux de la première vague qui sont déjà couchés dans le décor. */ couches = 0, continu?: Continu) {
@@ -83,7 +85,7 @@ export function creerVagues(etat: Etat, difficulte: Difficulte, ennemis: Ennemis
       if (--delai > 0 || !suivant || etat.ennemis.length >= etat.plafond) return
       if (continu) {
         // Les deux tiers viennent pas à pas, le reste d'un coup. Un sur trois sort de l'eau, et tous ceux que rien ne cacherait.
-        const eau = suivant.type === 'aquatique' || (attente.length % 3 === 0 && suivant.type !== 'boss')
+        const eau = continu.seul || suivant.type === 'aquatique' || (attente.length % 3 === 0 && suivant.type !== 'boss')
         const cache = eau ? null : ennemis.placeLibre(suivant.type, regard)
         if (cache) ennemis.ajouter(suivant.type, cache, suivant.vie)
         else if (!continu.entrer(suivant)) return

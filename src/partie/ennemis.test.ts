@@ -185,7 +185,7 @@ test.for(LES_TYPES)('à portée, %s : la portée va du bord de l’ennemi au cen
 })
 
 // Le pêcheur recule de qui l'approche et lance son filet : filet.test.ts.
-test.for(SANS_PLOMB.filter((type) => type !== 'pecheur'))('%s : tout coup est précédé du signal complet ; deux coups sont séparés du signal, du repos et d’un pas ; arrêté à portée, pas de replacement', async (type) => {
+test.for(SANS_PLOMB.filter((type) => type !== 'pecheur' && type !== 'dragon'))('%s : tout coup est précédé du signal complet ; deux coups sont séparés du signal, du repos et d’un pas ; arrêté à portée, pas de replacement', async (type) => {
   const partie = await creerPartie({ ennemis: [{ type, x: 3, z: 0 }] })
   const signaux: boolean[] = []
   const coups: number[] = []

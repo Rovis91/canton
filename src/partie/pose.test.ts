@@ -96,9 +96,9 @@ test('refusé sur un escalier, sur le carré du panier, devant le gong ; un peu 
 
 test('aucune limite de nombre : tant qu’il a un kit, il pose', () => {
   const debout = Array.from({ length: 500 }, (_, n) => ({ nom: `pose-${n}`, solidite: 1, posee: true, sorte: 'barricade' }))
-  const etat = { moment: 'intermede', kits: 1, kitsMur: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 0, emplacements: debout, mines: debout, barbeles: debout } as never
+  const etat = { moment: 'intermede', kits: 1, kitsMur: 1, kitsTourelle: 1, kitsMine: 1, kitsBarbele: 0, kitsPetards: 1, emplacements: debout, mines: debout, barbeles: debout } as never
   const construction = creerConstruction(etat, [], B, { barricade: () => {}, ajouter: () => 0, lancerRayon: () => null }, { fermer: () => {}, refaire: () => {} }, () => {})
-  expect(SORTES.map((sorte) => construction.refuser({ sorte }))).toEqual([null, null, null, null, 'sansKit'])
+  expect(SORTES.map((sorte) => construction.refuser({ sorte }))).toEqual([null, null, null, null, 'sansKit', null])
 })
 
 test('dans le quartier, elle se pose à terre, à l’étage et sur un pont, sous tous les angles', async () => {
@@ -379,11 +379,11 @@ test('S10 : la goule casse le mur qui ferme le seul passage, puis atteint le jou
   partie.liberer()
 })
 
-test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher ; seuls la brute et le boss le cassent en deux minutes', ([, { mur, barricade, ennemis }]) => {
+test.for(Object.entries(DECORS.xiguan.difficultes))('préréglage %s : un mur tient plus longtemps qu’une barricade, devant une goule comme devant une brute, et coûte plus cher ; seuls la brute et les deux boss le cassent en deux minutes', ([, { mur, barricade, ennemis }]) => {
   for (const [type, { degats }] of Object.entries(ennemis) as [TypeEnnemi, { degats: number }][]) {
     const minutes = pasPourDetruire(mur.solidite, coupSur('mur', type, degats)) / enPas(60)
     expect(minutes).toBeGreaterThanOrEqual(pasPourDetruire(barricade.solidite, coupSur('barricade', type, degats)) / enPas(60))
-    if (type === 'brute' || type === 'boss') expect(minutes).toBeLessThan(2)
+    if (type === 'brute' || type === 'boss' || type === 'dragon') expect(minutes).toBeLessThan(2)
     else expect(minutes).toBeGreaterThan(5)
     // Jamais sans fin : le mur finit par céder.
     expect(minutes).toBeLessThan(60)

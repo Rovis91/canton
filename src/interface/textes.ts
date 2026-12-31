@@ -22,6 +22,7 @@ export const NOMS: Record<NomArme | Article, string> = {
   kitTourelle: 'Kit de tourelle',
   kitMine: 'Mine',
   kitBarbele: 'Barbelés',
+  kitPetards: 'Pétards',
   grenades: 'Grenades',
   cocktails: 'Cocktails molotov',
 }
@@ -40,11 +41,12 @@ export const EFFETS: Record<Article, string> = {
   kitTourelle: 'tire toute seule',
   kitMine: 'saute sous les goules',
   kitBarbele: 'freinent les goules',
+  kitPetards: 'attirent les goules',
   grenades: 'par deux, quatre au plus',
   cocktails: 'par deux',
 }
 // shortcut: la sulfateuse se dit « jīqiāng », absent de la police : ici « l'arme lourde ». La mine se dit « dìléi » et les barbelés « tiěsīwǎng », absents de la police : à remettre quand elle est reprise (docs/ASSETS.md).
-export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', grenades: '手榴彈', cocktails: '手投彈' }
+export const PRODUITS: Record<Article, string> = { chasse: '獵槍', assaut: '突擊步槍', sulfateuse: '重槍', munitions: '彈藥', soins: '傷藥', armure: '護甲', mainsSures: '穩手', cuirEpais: '厚皮', bricoleur: '巧匠', kit: '路障木料', kitMur: '牆料', kitTourelle: '砲塔', kitMine: '置彈', kitBarbele: '設障', kitPetards: '手投彈', grenades: '手榴彈', cocktails: '手投彈' }
 
 export const NOMS_DES_MATERIAUX: Record<Materiau, string> = { bois: 'Bois', ferraille: 'Ferraille', poudre: 'Poudre' }
 /** « du bois » : ce qu'un tas donne. */

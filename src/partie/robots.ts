@@ -150,7 +150,8 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         return { e, dx, dy, dz, distance: Math.hypot(dx, dy, dz) }
       }
       const visible = ({ dx, dy, dz, distance }: ReturnType<typeof vers>) => decor.lancerRayon(oeil, [dx / distance, dy / distance, dz / distance], distance) === null
-      const parDistance = ennemis.map(vers).sort((a, b) => a.distance - b.distance)
+      // La tête du dragon ne craint rien tant qu'on porte son corps (sanctuaire.ts).
+      const parDistance = ennemis.filter((e) => e.id !== etat.sanctuaire?.dragon?.tete || !etat.sanctuaire.dragon.corps.length).map(vers).sort((a, b) => a.distance - b.distance)
       // Le crabe sorti : sa première ficelle qu'il voit, puis son ventre, comme une cible de plus.
       const crabe = etat.lagune?.crabe
       if (crabe && (crabe.etape === 'dehors' || crabe.etape === 'etourdi')) {
@@ -199,9 +200,9 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const aPayer = prixDuGeste(difficulte.barricade, !!pont && pont.solidite > 0, etat.rabais)
         const milieu = (carre: NonNullable<(typeof pointsDAchat)[PointDAchat]>): Point => ({ x: (carre.x[0] + carre.x[1]) / 2, y: carre.niveau, z: (carre.z[0] + carre.z[1]) / 2 })
         const acheter = (voulu: Article) => {
-          // Au village flottant, on achète au bateau, là où il est à quai.
+          // Au village flottant et au temple, on achète au bateau, là où il est à quai.
           const { lagune: eau } = reste
-          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : pointsDAchat
+          const points = etat.lagune?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: eau!.escales.find((e) => e.nom === etat.lagune!.bateau.escale)!.carre } : etat.sanctuaire?.bateau.etape === 'amarre' ? { ...pointsDAchat, ravitailleur: reste.sanctuaire!.escale.carre } : pointsDAchat
           const lieu = (Object.keys(ARTICLES) as PointDAchat[]).find((p) => points[p] && (ARTICLES[p] as readonly Article[]).includes(voulu))
           if (lieu && etat.liste?.point === lieu) commandes.acheter = etat.liste.articles.findIndex((a) => a.nom === voulu)
           else if (lieu) but ??= milieu(points[lieu]!)
@@ -209,7 +210,7 @@ export async function creerRobotJoueur(nom: NomRobot, difficulte: Difficulte, gr
         const { panier } = pointsDAchat
         // Sans emplacement dans le décor, il ferme sa porte de pièces posées et garde son recoin de tourelles : celles qui n'y sont pas, ou plus. Un kit chacune, à commander une vague à l'avance.
         const tourelles = PORTE.length && place < PLACES_DE_TOURELLE.length ? TOURELLES_DU_CAMPEUR - posees.filter((e) => e.sorte === 'tourelle').length : 0
-        const enPoche = { kit: etat.kits, kitMur: etat.kitsMur, kitTourelle: etat.kitsTourelle, kitMine: etat.kitsMine, kitBarbele: etat.kitsBarbele }
+        const enPoche = { kit: etat.kits, kitMur: etat.kitsMur, kitTourelle: etat.kitsTourelle, kitMine: etat.kitsMine, kitBarbele: etat.kitsBarbele, kitPetards: 0 }
         const kit = panier && nom === 'campeur' && (Object.keys(SORTE_DU_KIT) as (keyof typeof SORTE_DU_KIT)[]).find((article) => {
           const sorte = SORTE_DU_KIT[article]
           const manque = sorte === 'tourelle' ? tourelles : aPoser.filter((p) => p.sorte === sorte).length

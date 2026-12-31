@@ -131,6 +131,24 @@ const REPERTOIRE = {
     coups: [['base/signal', 'base/frappe'], ['sprinteuse/signal', 'sprinteuse/frappe']],
     touche: ['base/touche', 'base/touche-b'],
   },
+  // Un bras levé, qui tient ce qu'il porte, et lâché, il le garde levé.
+  porteur: {
+    attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
+    marche: ['base/marche', 'base/marche-c'],
+    course: ['base/course', 'base/course-c'],
+    brasEnCourse: ['base/signal'],
+    coups: [['base/signal', 'base/frappe'], ['brute/signal', 'brute/frappe']],
+    touche: ['base/touche', 'base/touche-b'],
+  },
+  // Sous la tête de toile, qui cache ses bras.
+  dragon: {
+    attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
+    marche: ['base/marche'],
+    course: ['base/course'],
+    brasEnCourse: ['base/signal'],
+    coups: [['brute/signal', 'brute/frappe']],
+    touche: ['base/touche'],
+  },
   // Sur ses quatre pattes : rien aux autres, rien des autres.
   chien: {
     attente: ['chien/attente'], alerte: ['chien/alerte'], casse: [] as string[],
@@ -497,7 +515,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
   const gisants = new Map<number, Corps>()
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0 }
+  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0, porteur: 0, dragon: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
@@ -556,7 +574,7 @@ export async function brancher({ scene, camera, moteur, decor }: Socle): Promise
     const liste = REPERTOIRE[type]
     const [marche, course] = [parmi(tirage, liste.marche), parmi(tirage, liste.course)]
     Object.assign(corps, { type, individu: lui, secousses: { buste: ressort(), tete: ressort() }, coups: [], sens: [0, 0, -1], sePlie: true, ennemi: id, allure: { vitesse: 0, immobile: 0 }, retard: 0, course, pressee: false, perdus: [], rampe: false, effondre: 0, relevee: null, geste: { nom: null, depuis: 0, cadence: 1 }, escalade: escalade() })
-    corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: marche + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
+    corps.choix = { attente: liste.attente[0]! + cote, alerte: liste.alerte[0]! + cote, casse: liste.casse[0]!, marche: marche + cote, course: course + cote, brasEnMarche: (type === 'porteur' || type === 'dragon' ? 'base/signal' : marche) + cote, brasEnCourse: parmi(tirage, liste.brasEnCourse) + cote, grimpe: `echafaudeur/grimpe${cote}`, tombe: `echafaudeur/tombe${cote}`, balance: 'pecheur/balance', reprise: 'pecheur/reprise' }
     const pas = forme.repos.jambe * lui.taille
     corps.vitesses = { marche: vitesses.get(marche)! * pas, course: vitesses.get(course)! * pas }
     // Penché au hasard, celui qui va à quatre pattes aurait les mains sous le sol ou en l'air ; la tête du boss doit être où la partie la dit.

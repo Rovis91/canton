@@ -24,6 +24,7 @@ import { creerOuvertures, zoneEn, type EtatFermeture, type EtatPassage } from '.
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, creerPhysique, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
+import { CALME, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
 import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
@@ -130,7 +131,7 @@ export type Evenement =
   | { type: 'tir' }
   | { /** Cette tourelle tire. Son `touche` suit, au même pas. */ type: 'tirTourelle'; emplacement: string }
   | { type: 'impact'; point: Triplet; /** À la surface de l'eau. */ eau?: true }
-  | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null }
+  | { /** Le joueur donne un coup au corps à corps, et ce qu'il touche. */ type: 'corpsACorps'; touche: 'ennemi' | 'gong' | 'cassable' | null; /** La hallebarde du temple, qui fauche tous ceux de devant. */ hallebarde?: true }
   | { /** Le gong sonne, frappé ou touché d'une balle, en ce point, ou la cloche du quai ; entre deux vagues, la suivante commence. */ type: 'gong'; point: Triplet; cloche?: true }
   | { /** Le joueur reçoit un coup de cet ennemi (son `id`) : ces points sont retirés à son armure et à sa vie. */ type: 'coup'; ennemi: number; degats: number; /** Porté à l'allonge, sur un joueur hors d'atteinte (perché, coincé là où les ennemis ne vont pas). */ allonge: boolean }
   | { /** Une vague commence. */ type: 'vague'; numero: number }
@@ -166,6 +167,7 @@ export type Evenement =
   | Exclude<EvenementGrenade, { type: 'explosion' }>
   | EvenementCocktail
   | EvenementLagune
+  | EvenementSanctuaire
   | { /** Le boss cogne à la porte blindée du quai, puis l'enfonce (#121) ; `sortie` : la partie est gagnée, et l'on peut partir. */ type: 'blindee'; etape: 'coups' | 'enfoncee' }
   | { type: 'sortie' }
   | { /** Le joueur se tient dans ce feu (son `id`), allumé en ce point : ces points sont retirés à son armure et à sa vie. */ type: 'brulure'; feu: number; point: Triplet; degats: number }
@@ -232,6 +234,8 @@ export interface Etat {
   kitsTourelle: number
   kitsMine: number
   kitsBarbele: number
+  /** Les guirlandes de pétards, au temple seulement (#123) ; les accrochées sont dans `sanctuaire`. */
+  kitsPetards: number
   /** Les mines posées, là jusqu'à ce qu'un ennemi marche dessus ; armées à partir du pas `armee`, elles sautent au pas `saute` une fois déclenchées. */
   mines: { nom: string; x: number; z: number; pieds: number; armee: number; saute: number | null }[]
   /** Les barbelés posés : ils freinent les ennemis sans arrêter personne. `reste` : de 1, neufs, à 0, écrasés. */
@@ -303,6 +307,8 @@ export interface Etat {
   plafond: number
   /** L'eau, le bateau, le compagnon et le crabe du village flottant ; null ailleurs. */
   lagune: EtatLagune | null
+  /** Les survivants, le bateau, les portes, les palanquins et le dragon du temple ; null ailleurs. */
+  sanctuaire: EtatSanctuaire | null
   /** La porte blindée du quai : fermée, sous les coups du boss, ou enfoncée ; null dans un décor sans elle. */
   blindee: 'fermee' | 'coups' | 'enfoncee' | null
   /** La partie gagnée, où aller pour partir (`Options.sortie`) ; le calme revient jusque-là. */
@@ -358,6 +364,7 @@ export interface Options {
   kitsTourelle?: number
   kitsMine?: number
   kitsBarbele?: number
+  kitsPetards?: number
   /** Une arme payante portée et en main dès le début, pour les essais : dans le jeu, elle s'achète à l'armurerie. */
   seconde?: NomArme
   /** Des barricades intactes dès le début, par le nom de leur emplacement, pour les essais : dans le jeu, le joueur les pose. */
@@ -380,7 +387,7 @@ export interface Options {
 }
 
 /** Ce qu'on garde d'un niveau à l'autre (#121) : tout ce qu'on porte, rien de ce qui est posé. */
-export interface Equipement extends Pick<Etat, 'vie' | 'vieMax' | 'armure' | 'argent' | 'atouts' | 'rabais' | 'kits' | 'kitsMur' | 'kitsTourelle' | 'kitsMine' | 'kitsBarbele' | 'reserveDeGrenades' | 'reserveDeCocktails' | 'poches' | 'score'> {
+export interface Equipement extends Pick<Etat, 'vie' | 'vieMax' | 'armure' | 'argent' | 'atouts' | 'rabais' | 'kits' | 'kitsMur' | 'kitsTourelle' | 'kitsMine' | 'kitsBarbele' | 'kitsPetards' | 'reserveDeGrenades' | 'reserveDeCocktails' | 'poches' | 'score'> {
   portees: EtatArme['portees']
   enMain: number
 }
@@ -388,8 +395,8 @@ export interface Equipement extends Pick<Etat, 'vie' | 'vieMax' | 'armure' | 'ar
 const PRESQUE_VIDE = 60
 /** L'équipement d'un joueur à cet instant ; ce qu'il a payé et n'a pas encore pris lui est donné. */
 export function emporter(etat: Etat): Equipement {
-  const { vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, reserveDeGrenades, reserveDeCocktails, poches, score, arme } = etat
-  return structuredClone({ vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, reserveDeGrenades, reserveDeCocktails, poches, score, portees: arme.portees, enMain: arme.enMain })
+  const { vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, reserveDeGrenades, reserveDeCocktails, poches, score, arme } = etat
+  return structuredClone({ vie, vieMax, armure, argent, atouts, rabais, kits, kitsMur, kitsTourelle, kitsMine, kitsBarbele, kitsPetards, reserveDeGrenades, reserveDeCocktails, poches, score, portees: arme.portees, enMain: arme.enMain })
 }
 
 export async function creerPartie(options: Options = {}): Promise<Partie> {
@@ -478,7 +485,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   let appuiPris = false
   // Leur propre tirage aussi : ils ne changent rien à la dispersion des tirs ni aux munitions lâchées.
   // Aucun ne se relève à la vague du boss : il vient seul (#122).
-  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ? difficulte.derniere - (difficulte.vagues[difficulte.derniere - 1]?.boss ? 1 : 0) : Infinity, options.revenants)
+  const revenants = creerRevenants(creerHasard((options.graine ?? 1) ^ 0x2e7e4), difficulte.derniere ? difficulte.derniere - (difficulte.vagues[difficulte.derniere - 1]?.boss || difficulte.vagues[difficulte.derniere - 1]?.dragon ? 1 : 0) : Infinity, options.revenants)
   // Les morts du quai sont la première vague, dans l'ordre où elle les compte : tous des goules.
   const couches = options.ouvert === undefined && !options.ennemis ? (decor.couches ?? []).slice(0, composerVague(difficulte, 1).ennemis.length) : []
   revenants.coucher(couches.map(({ x, z }, i) => ({ ennemi: -1 - i, type: 'goule', x, z, pieds: 0, perdus: [] })), 1)
@@ -541,6 +548,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     kitsTourelle: options.kitsTourelle ?? 0,
     kitsMine: options.kitsMine ?? 0,
     kitsBarbele: options.kitsBarbele ?? 0,
+    kitsPetards: options.kitsPetards ?? 0,
     mines: [],
     barbeles: [],
     reserveDeGrenades: GRENADES.depart,
@@ -578,8 +586,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     ennemis: [],
     signal: false,
     // Le compagnon marche avec eux : il prend une de leurs places.
-    plafond: decor.lagune ? MAX_ENNEMIS - 1 : MAX_ENNEMIS,
+    // Deux palanquins en marche aussi, au temple.
+    plafond: decor.sanctuaire ? MAX_ENNEMIS - 2 : decor.lagune ? MAX_ENNEMIS - 1 : MAX_ENNEMIS,
     lagune: null,
+    sanctuaire: null,
     blindee: decor.blindee ? 'fermee' : null,
     sortie: null,
     victoire: false,
@@ -617,7 +627,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   function pointDAchat() {
     const { x, z, pieds } = etat.joueur
     return (Object.keys(ARTICLES) as PointDAchat[]).find((nom) => {
-      const carre = nom === 'atelier' ? decor.atelier?.carre : nom === 'ravitailleur' ? lagune?.carre() : decor.pointsDAchat?.[nom]
+      const carre = nom === 'atelier' ? decor.atelier?.carre : nom === 'ravitailleur' ? (lagune ?? sanctuaire)?.carre() : decor.pointsDAchat?.[nom]
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
     })
   }
@@ -635,8 +645,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       })
       .sort((a, b) => loin(a) - loin(b))[0]
   }
-  /** Au village flottant, le joueur arrive armé : la tourelle s'y vend dès le premier calme. */
-  const enVente = (vague: number) => !!decor.lagune || tourelleEnVente(vague)
+  /** Au village flottant et au temple, le joueur arrive armé : la tourelle s'y vend dès le premier calme. */
+  const enVente = (vague: number) => !!decor.lagune || !!decor.sanctuaire || tourelleEnVente(vague)
   /** Le prix d'un article, quand le ticket en porte déjà `inscrits`. */
   const prixDe = (nom: Article, inscrits = 0) => (nom in SORTE_DU_KIT ? prixDuKit(nom as keyof typeof SORTE_DU_KIT, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom as ArticleAPrix])
   /** La liste à afficher : les articles du point d'achat où se tient le joueur. Pendant une vague, seul l'atelier sert. */
@@ -683,7 +693,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         point,
         total: 0,
         reste: etat.argent,
-        articles: ARTICLES.atelier.map((nom) => {
+        articles: ARTICLES.atelier.filter((nom) => nom !== 'kitPetards' || decor.sanctuaire).map((nom) => {
           // Ce qui est déjà payé au panier compte : il ne tiendrait plus sur lui.
           const attendus = [...etat.panier.enRoute, ...etat.panier.arrivee].filter((a) => a === nom).length + 1
           const sansPlace = (nom === 'grenades' && etat.reserveDeGrenades + attendus * GRENADES.lot > GRENADES.auPlus) || (nom === 'cocktails' && etat.reserveDeCocktails + attendus * COCKTAILS.lot > COCKTAILS.auPlus)
@@ -718,16 +728,30 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     : null
   etat.lagune = lagune?.etat ?? null
   for (const { nom, volume } of lagune?.travees ?? []) grenades.ajouter(nom, volume)
+  const sanctuaire = decor.sanctuaire
+    ? creerSanctuaire({
+        etat, decor: { ...decor, sanctuaire: decor.sanctuaire }, difficulte, navigation, physique, ennemis,
+        hasard: creerHasard((options.graine ?? 1) ^ 0x7e3b1e),
+        atteindre: (touche, origine, direction) => atteindre(touche, origine, direction, 'tourelle'),
+        porte: (nom, barree) => construction[barree ? 'dresser' : 'ouvrir'](nom),
+        barrer: () => navigation.barrer([...ouvertures.absents(), ...sanctuaire!.absents()]),
+        balayer(centre) {
+          vagues.vider()
+          souffler(centre, 0, (cible) => (cible[0] === etat.joueur.x && cible[2] === etat.joueur.z ? 0 : Infinity), 0, 'crabe')
+        },
+      })
+    : null
+  etat.sanctuaire = sanctuaire?.etat ?? null
   etat.liste = lister()
 
-  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : undefined)
+  const vagues = creerVagues(etat, difficulte, ennemis, !!decor.gong, ouverts, revenants.enAttente, couches.length, lagune ? { calme: enPas(ACCALMIE.duree), finie: lagune.finie, entrer: (ennemi) => lagune.entrer(ennemi) } : sanctuaire ? { calme: enPas(CALME.duree), finie: sanctuaire.finie, entrer: sanctuaire.entrer, seul: true } : undefined)
   if (options.sortie && decor.blindee) resteDeVictoire = enPas(1)
   const porte = decor.blindee ? physique.ajouter(decor.blindee.volume, 'mur') : null
   if (porte !== null) {
     physique.barricade(porte, true)
     grenades.ajouter('blindee', decor.blindee!.volume)
   }
-  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables)
+  const construction = creerConstruction(etat, emplacements, difficulte, physique, navigation, (prix) => depenser(prix, true), decor.cassables, new Set(Object.keys(decor.sanctuaire?.portes ?? {})))
   for (const nom of options.barricades ?? []) construction.dresser(nom)
   etat.invite = construction.inviter()
   for (const rang of bidons.keys()) physique.barricade(PREMIER_BIDON + rang, true)
@@ -759,6 +783,11 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { distance: d } = touche
     const point: Triplet = [origine[0] + balle[0] * d, origine[1] + balle[1] * d, origine[2] + balle[2] * d]
     if (touche.plomb) return void etat.evenements.push({ type: 'plomb', ennemi: touche.id, ...touche.plomb, point, direction: balle })
+    // Rien ne le blesse encore : la balle ricoche.
+    if (touche.degats === 0 && !touche.mort && sanctuaire) {
+      if (cause === 'balle') sanctuaire.parer(touche.id)
+      return void etat.evenements.push({ type: 'impact', point })
+    }
     etat.evenements.push({ type: 'touche', ennemi: touche.id, sorte: touche.type, zone: touche.zone, point, direction: balle, degats: touche.degats, cause })
     if (touche.mort) tuer(touche, cause, touche.zone, balle)
   }
@@ -805,7 +834,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     etat,
     difficulte.tourelle,
     ennemis.etat,
-    (origine, direction, portee) => physique.lancerRayon(origine, direction, portee) === null && obstacle(origine, direction, portee) === null,
+    (origine, direction, portee) => physique.lancerRayon(origine, direction, portee) === null && obstacle(origine, direction, portee) === null && !sanctuaire?.croiser(origine, direction, portee),
     (origine, direction, portee) => {
       const touche = ennemis.tirer(origine, direction, portee, difficulte.tourelle.degats, undefined, FACTEUR_TOURELLE)
       if (touche) atteindre(touche, origine, direction, 'tourelle')
@@ -1028,6 +1057,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     else if (nom === 'kitTourelle') etat.kitsTourelle++
     else if (nom === 'kitMine') etat.kitsMine++
     else if (nom === 'kitBarbele') etat.kitsBarbele++
+    else if (nom === 'kitPetards') etat.kitsPetards++
     else if (nom === 'grenades') etat.reserveDeGrenades = Math.min(GRENADES.auPlus, etat.reserveDeGrenades + GRENADES.lot)
     else if (nom === 'cocktails') etat.reserveDeCocktails = Math.min(COCKTAILS.auPlus, etat.reserveDeCocktails + COCKTAILS.lot)
     else if (nom === 'chasse' || nom === 'assaut' || nom === 'sulfateuse') arme.porter(nom)
@@ -1086,8 +1116,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (corpsACorps.avancer(frapper && !enGeste)) {
         arme.lacher()
         const coup = difficulte.corpsACorps
-        const ennemi = ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)
-        if (ennemi) {
+        const hallebarde = !!etat.sanctuaire?.hallebarde
+        const touches = hallebarde ? ennemis.faucher({ ...etat.joueur, lacet }) : [ennemis.cogner({ ...etat.joueur, lacet, tangage }, coup.degats, coup.portee, tetes)]
+        const ennemi = touches[0]
+        for (const ennemi of touches) if (ennemi) {
           const { corps } = ennemi
           const sens: Triplet = [-Math.sin(lacet), 0, -Math.cos(lacet)]
           const point: Triplet = [corps.x, corps.pieds + hauteurDe(ennemi) * 0.7, corps.z]
@@ -1098,7 +1130,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
         const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
         if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
-        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null })
+        etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null, ...(hallebarde && { hallebarde }) })
         if (sonne) sonner(sonne.volume)
       }
       // Dans l'eau, il nage : ni tir, ni pose, ni lancer.
@@ -1113,7 +1145,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         const { degats, plombs, perce = 0 }: (typeof ARMES)[NomArme] & { perce?: number } = ARMES[armeEnMain(arme.etat)!]
         etat.evenements.push({ type: 'tir' })
         for (const balle of balles) {
-          const mur = physique.lancerRayon(yeux, balle, PORTEE)
+          const pave = physique.lancerRayon(yeux, balle, PORTEE)
+          // Le palanquin arrête les balles comme un mur (#123).
+          const mur = sanctuaire?.croiser(yeux, balle, pave ?? PORTEE) ?? pave
           const objet = obstacle(yeux, balle, mur ?? PORTEE)
           const fond = objet?.distance ?? mur
           const sonne = sonnants.map(({ volume, cible }) => ({ volume, distance: distanceAuRayon(yeux, balle, cible) ?? Infinity })).find((s) => s.distance < (fond ?? PORTEE))
@@ -1252,6 +1286,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         morts = []
         // Le boss vient seul (#122) : la terre tremble, et rien de ce que le joueur a construit n'y résiste.
         lagune?.assaut(!!difficulte.vagues[etat.vague - 1]?.crabe)
+        sanctuaire?.assaut()
         if (difficulte.vagues[etat.vague - 1]?.boss) {
           etat.evenements.push({ type: 'seisme' })
           if (etat.blindee) {
@@ -1293,10 +1328,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const sonde = { lancerRayon: physique.lancerRayon, encombre: (volume: Volume) => physique.encombre(volume, deplacee) }
       etat.apercu = apercu && (apercu.deplace === undefined || deplacee !== undefined) ? viserLaPose(sonde, decor, etat.joueur, { lacet, tangage }, etat.joueur.yeux, deplacee === undefined ? apercu : { ...apercu, sorte: 'tourelle' }) : null
       if (etat.apercu?.sorte === 'tourelle' && !etat.apercu.refus && !ennemis.atteignable(etat.apercu.volume)) etat.apercu.refus = 'horsDAtteinte'
-      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (seDresse(etat.apercu.sorte) ? lagune?.refuser(etat.apercu.volume, etat.apercu.deplace) : null) ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
+      if (etat.apercu) etat.apercu.refus = construction.refuser(etat.apercu) ?? etat.apercu.refus ?? (seDresse(etat.apercu.sorte) ? (lagune?.refuser(etat.apercu.volume, etat.apercu.deplace) ?? sanctuaire?.refuser(etat.apercu.volume)) : null) ?? (surUnEnnemi(etat.apercu.volume) || surUneMine(etat.apercu.volume) || surDesBarbeles(etat.apercu.volume) ? 'encombre' : null)
       if (poser && etat.apercu?.refus === null) {
         const { sorte, volume, deplace } = etat.apercu
-        const nom = sorte === 'mine' ? miner(volume) : sorte === 'barbele' ? barbeler(volume) : construction.poser({ ...etat.apercu, sorte })
+        const nom = sorte === 'mine' ? miner(volume) : sorte === 'barbele' ? barbeler(volume) : sorte === 'petards' ? (etat.kitsPetards--, sanctuaire!.accrocher(volume)) : construction.poser({ ...etat.apercu, sorte })
         if (seDresse(sorte)) {
           volumes[nom] = volume
           grenades.ajouter(nom, volume)
@@ -1316,13 +1351,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         lagune.encercler()
         lagune.accalmie()
       }
+      if (!poses && etat.pas === 0) sanctuaire?.accalmie()
       tourelles()
 
       const cogne = etat.ouvertures.cogne ? decor.fermetures![etat.ouvertures.cogne]! : null
-      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null, lagune?.leurre())
+      const { coups, coupsAllie, frappes, lancers, grappins, balances, replacements } = ennemis.avancer(cogne ? { ...regard, ...contre(cogne) } : regard, etat.emplacements, cogne !== null, lagune?.leurre(), sanctuaire?.cibles())
       // La partie gagnée, plus rien ne lui fait de mal.
       if (etat.victoire) coups.length = lancers.length = grappins.length = 0
-      for (const { type, part } of coupsAllie) lagune!.frapperLeCompagnon(difficulte.ennemis[type].degats * part)
+      for (const { ennemi, type, part, sur } of coupsAllie)
+        if (sanctuaire) sanctuaire.saisir(ennemi, type, sur)
+        else lagune!.frapperLeCompagnon(difficulte.ennemis[type].degats * part)
       // Enfermés, c'est la percée qu'ils frappent, pas lui.
       if (cogne) coups.length = lancers.length = grappins.length = 0
       for (const { de, vers } of lancers) etat.evenements.push({ type: 'filet', etape: 'lance', filet: filets.lancer(de, vers), point: de })
@@ -1352,6 +1390,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         blesser(degats, signaux.get(ennemi) ?? 0)
       }
       lagune?.avancer(lacet, interagir && !gachette && !frapper && !prises)
+      sanctuaire?.avancer(lacet, interagit && !gachette && !frapper && !prises && !apercu)
       // Le crabe ressort et il n'a presque plus de balles : les veilleurs lui en lancent. Rien d'autre ne perce une ficelle, et le bateau ne vient plus.
       if (etat.evenements.some((e) => e.type === 'crabe' && e.etape === 'sort') && arme.etat.portees.reduce((n, p) => n + p.balles + p.reserve, 0) < PRESQUE_VIDE) {
         recevoir('munitions')
@@ -1407,16 +1446,16 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       if (etat.victoire) {
         const { x, z } = etat.joueur
         const la = etat.sortie
-        if (!options.sortie || (!decor.blindee && !lagune)) etat.finie = --resteDeVictoire <= 0
+        if (!options.sortie || (!decor.blindee && !lagune && !sanctuaire)) etat.finie = --resteDeVictoire <= 0
         else if (la && x >= la.x[0] && x <= la.x[1] && z >= la.z[0] && z <= la.z[1]) {
           // Ce qu'il avait payé et pas encore pris part avec lui.
           for (const nom of etat.panier.arrivee) recevoir(nom)
           etat.panier.arrivee = []
           etat.finie = true
         }
-        else if (!la && --resteDeVictoire <= 0 && (etat.sortie = decor.blindee?.sortie ?? lagune!.etat.depart)) etat.evenements.push({ type: 'sortie' })
+        else if (!la && --resteDeVictoire <= 0 && (etat.sortie = decor.blindee?.sortie ?? (lagune ?? sanctuaire)!.etat.depart)) etat.evenements.push({ type: 'sortie' })
       }
-      else if (etat.vie <= 0) {
+      else if (etat.vie <= 0 || etat.sanctuaire?.perdu) {
         etat.finie = true
         journal.vagueDeMort = etat.vague
       }
@@ -1426,8 +1465,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         // Le panier redescend avec la commande de l'intermède précédent : tout attend le joueur au pied de la grue.
         etat.panier.arrivee.push(...etat.panier.enRoute)
         etat.panier.enRoute = []
-        if (etat.victoire) lagune?.partir()
-        else lagune?.accalmie()
+        if (etat.victoire) (lagune ?? sanctuaire)?.partir()
+        else (lagune ?? sanctuaire)?.accalmie()
         ouvertures.finir(etat.vague)
         gagner(difficulte.prime)
         marquer(POINTS.vague * etat.vague)
@@ -1437,7 +1476,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
           journal.victoire = true
           etat.evenements.push({ type: 'victoire' })
           // Le calme revient : il peut encore acheter et ramasser avant de partir ; ce qu'il a commandé est là.
-          if (options.sortie && (decor.blindee || lagune)) etat.moment = 'intermede'
+          if (options.sortie && (decor.blindee || lagune || sanctuaire)) etat.moment = 'intermede'
         } else vagueDuJournal = ouvrir(etat.vague + 1)
       }
       // Une livraison se prend en passant au panier, à tout moment, même pendant une vague.
@@ -1447,7 +1486,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         etat.evenements.push({ type: 'livraison', articles: etat.panier.arrivee })
         etat.panier.arrivee = []
       }
-      etat.restants = vagues.enAttente() + etat.ennemis.length + (lagune?.nageuses() ?? 0)
+      etat.restants = vagues.enAttente() + etat.ennemis.length + (lagune?.nageuses() ?? 0) + (etat.moment === 'vague' ? (sanctuaire?.enAttente() ?? 0) : 0)
       if (etat.vague > 0 && etat.moment === 'vague' && etat.restants <= DERNIERS) ennemis.presser()
       etat.liste = lister()
       journal.duree = ++etat.pas

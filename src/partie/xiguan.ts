@@ -16,7 +16,7 @@
 import { PISTOLET } from './arme.ts'
 import planDuPorteur from '../../docs/carte/Xiguan.json' with { type: 'json' }
 import objetsDuDecor from '../../outils/blender/decor/emplacements.json' with { type: 'json' }
-import { GRILLE, type Boite, type Decor, type Endroit, type Fermeture, type Lieu, type LieuDuVillage, type Nature, type Passage, type Pave, type Scelle, type SorteDeFermeture, type Surface, type TypePave, type Volume, type ZoneOuvrable } from './decor.ts'
+import { GRILLE, type Boite, type Decor, type Endroit, type Fermeture, type Lieu, type LieuDuTemple, type LieuDuVillage, type Nature, type Passage, type Pave, type Scelle, type SorteDeFermeture, type Surface, type TypePave, type Volume, type ZoneOuvrable } from './decor.ts'
 import { RAYON_LARGE } from './navigation.ts'
 
 export type Plan = typeof planDuPorteur
@@ -145,7 +145,7 @@ function pourtour(blocs: Bloc[], hauteur: number): { paves: Pave[]; dessin: Pave
  * Le partage du quartier entre les quatre lieux du GDD (§ 6), fixé par la spec de E4 (« Lieux », par les noms du plan) :
  * chaque groupe de sols du plan (ses blocs s'appellent `<groupe>_<rang>`), chaque rue et chaque pont appartient à un lieu.
  */
-export const LIEUX: Record<Exclude<Lieu, LieuDuVillage>, string[]> = {
+export const LIEUX: Record<Exclude<Lieu, LieuDuVillage | LieuDuTemple>, string[]> = {
   'quai et halle aux poissons': ['quai', 'depot', 'toit', 'poisson', 'street_0', 'street_1', 'street_2', 'street_3', 'street_7', 'Nord'],
   'place du marché': ['place', 'resto', 'hotel', 'chambres', 'terrasse', 'street_8', 'street_9', 'street_10'],
   'cour au banian': ['cour', 'atelier', 'logis', 'etage', 'balcon', 'street_5'],

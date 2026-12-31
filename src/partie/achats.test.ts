@@ -49,7 +49,7 @@ test('les articles : à l’armurerie toutes les armes payantes et les munitions
   expect(Object.keys(ATOUTS)).toHaveLength(3)
   for (const articles of [ARTICLES.armurerie, ARTICLES.infirmerie]) expect(articles.length).toBeLessThanOrEqual(5)
   expect(ARTICLES.panier).toHaveLength(16)
-  expect(ARTICLES.atelier.length).toBeLessThanOrEqual(8)
+  expect(ARTICLES.atelier.length).toBeLessThanOrEqual(9)
   expect(ARTICLES.panier).toEqual([...ARTICLES.armurerie, 'grenades', 'cocktails', ...ARTICLES.infirmerie, 'kit', 'kitMur', 'kitTourelle', 'kitMine', 'kitBarbele'])
 })
 

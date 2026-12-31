@@ -7,6 +7,7 @@ import arcade from './module-arcade.json' with { type: 'json' }
 import type { PointDAchat } from './achats.ts'
 import type { Lagune } from './lagune.ts'
 import type { Point } from './navigation.ts'
+import type { Sanctuaire } from './sanctuaire.ts'
 
 export const GRILLE = 4
 export const DEMI_SALLE = 12 // la salle fait 24 m × 24 m
@@ -27,6 +28,8 @@ export interface Pave {
   teinte?: string
   /** Une rambarde à barreaux : elle arrête les corps et les coups, pas les balles ni le regard. */
   ajoure?: true
+  /** Un mur en hauteur, sans fenêtre : il cache aussi ceux qui apparaissent (physique.ts). */
+  aveugle?: true
 }
 
 /** Une boîte alignée sur les axes : ses deux coins opposés, [x, y, z]. */
@@ -114,9 +117,12 @@ export interface Surface {
 export type Nature = 'couvert' | 'ciel ouvert' | 'rue' | 'pont' | 'terrasse'
 
 /** Les quatre lieux du quartier (GDD § 6), chacun avec son repère. */
-export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine' | LieuDuVillage
+export type Lieu = 'quai et halle aux poissons' | 'place du marché' | 'cour au banian' | 'marché et mezzanine' | LieuDuVillage | LieuDuTemple
 /** Ceux du village flottant (#121). */
 export type LieuDuVillage = 'l’arrivée' | 'le bateau-restaurant' | 'la jonque échouée' | 'les maisons flottantes' | 'la ferme à poissons' | 'le chantier de bateaux'
+
+/** Ceux du temple (#123). */
+export type LieuDuTemple = 'la grande salle' | 'la cour du temple' | 'l’embarcadère' | 'la bambouseraie' | 'l’étang' | 'les échafaudages'
 
 /** Un endroit du décor : un rectangle de sol, le lieu auquel il appartient et sa nature. */
 export interface Endroit extends Surface {
@@ -186,7 +192,7 @@ export interface Decor {
   /** Les bidons explosifs, par leur nom : le volume de chacun ; les ennemis en font le tour. */
   bidons?: Record<string, Volume>
   /** Les petits trous au bas des murs, où l'on passe accroupi : leur milieu au sol, l'axe où on les traverse et l'épaisseur du mur. */
-  trous?: { x: number; z: number; axe: 'x' | 'z'; epaisseur: number }[]
+  trous?: { x: number; z: number; axe: 'x' | 'z'; epaisseur: number; /** La hauteur du sol, 0 sans elle. */ pieds?: number }[]
   /** Les caisses scellées, par leur nom : leur volume, solide, et l'ancien poste de l'armée où elles sont (caisses.ts). */
   caisses?: Record<string, { volume: Volume; poste: string }>
   /**
@@ -214,6 +220,8 @@ export interface Decor {
   cloche?: Volume
   /** L'eau et tout ce qui en vient, au village flottant (lagune.ts). */
   lagune?: Lagune
+  /** Le temple à garder et ceux qui s'y abritent (sanctuaire.ts). */
+  sanctuaire?: Sanctuaire
   /** La porte blindée du quai (#121) : fermée toute la partie, le boss l'enfonce pour entrer, à `boss` ; lui mort, on sort par `sortie`. */
   blindee?: { volume: Volume; boss: { x: number; z: number }; sortie: Surface }
   /** Des morts couchés dès le début, qui se relèvent à la première vague et en sont les premiers ennemis (porteur : « Oui, devant moi »). */
