@@ -62,7 +62,7 @@ export interface EtatGrenade {
 
 /** `grenade` : son `id`, le même du cordon à l'explosion. */
 export type EvenementGrenade =
-  | { /** Le cordon est tiré : la mèche brûle, le geste commence, la grenade a quitté la réserve. */ type: 'cordon'; grenade: number }
+  | { /** Le cordon est tiré : la mèche brûle, le geste commence, la grenade a quitté la réserve. */ type: 'cordon'; grenade: number; /** Son rang, s'il n'est pas le premier. */ lanceur?: number }
   | { /** Elle quitte la main. */ type: 'lancer'; grenade: number }
   | { /** Elle heurte quelque chose. `force` : de 0 à 1. */ type: 'rebond'; grenade: number; point: Triplet; force: number }
   | { /** Elle tombe dans l'eau : perdue. */ type: 'plouf'; grenade: number; point: Triplet }
@@ -81,11 +81,13 @@ export type EvenementCocktail = {
   etape: 'allume' | 'lance' | 'brise'
   cocktail: number
   point: Triplet
+  /** Allumé : le rang du lanceur, s'il n'est pas le premier. */
+  lanceur?: number
   /** Brisé seulement : la hauteur du sol sous lui, où le feu prend ; null, il n'y en a pas. */
   sol?: number | null
 }
 
-export interface PasDesGrenades {
+export interface Lanceur {
   /** Le joueur en lance une. Sans effet pendant le geste d'une autre. */
   lancer: boolean
   /** Un cocktail, de même ; une grenade demandée au même pas passe avant. */
@@ -95,6 +97,10 @@ export interface PasDesGrenades {
   tangage: number
   /** L'élan du joueur (m/s). */
   vitesse: Triplet
+}
+export interface PasDesGrenades extends Lanceur {
+  /** Ses coéquipiers, chacun à son rang : celui de tête est le premier. */
+  autres?: Lanceur[]
   ennemis: Pick<EtatEnnemi, 'id' | 'type' | 'x' | 'z' | 'pieds'>[]
   /** Vrai si la barricade, le cassable ou le bidon de ce nom est debout. */
   debout(nom: string): boolean
@@ -148,10 +154,8 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
 
   const corpsDesEnnemis = new Map<number, RAPIER.RigidBody>()
   const enVol: { id: number; cocktail: boolean; corps: RAPIER.RigidBody; /** Pas avant l'explosion, celui du lâcher compris. */ reste: number; vitesse: RAPIER.Vector; muette: number }[] = []
-  /** Pas qu'il reste au geste en cours ; 0 : aucun. */
-  let geste = 0
-  /** Ce que le geste en cours lance. */
-  let unCocktail = false
+  /** De chaque lanceur : les pas qu'il reste à son geste en cours, 0 s'il n'en fait pas, et ce que ce geste lance. */
+  const gestes: { reste: number; unCocktail: boolean }[] = []
   let suivante = 0
 
   function suivreLesEnnemis(ennemis: PasDesGrenades['ennemis']) {
@@ -178,7 +182,7 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
       }
   }
 
-  function lacher({ yeux, lacet, tangage, vitesse }: PasDesGrenades) {
+  function lacher({ yeux, lacet, tangage, vitesse }: Lanceur, unCocktail: boolean) {
     const [sin, cos, plat, haut] = [Math.sin(lacet), Math.cos(lacet), Math.cos(tangage), Math.sin(tangage)]
     const regard = { x: -sin * plat, y: haut, z: -cos * plat }
     const [droite, bas, devant] = MAIN
@@ -237,17 +241,22 @@ export async function creerGrenades(decor: Decor): Promise<Grenades> {
     ajouter: (nom, v) => void volumes.push(volume(nom, v)),
     avancer(pas) {
       const evenements: (EvenementGrenade | EvenementCocktail)[] = []
-      if ((pas.lancer || pas.cocktail) && geste === 0) {
-        geste = PAS_DE_GESTE + 1
-        unCocktail = !pas.lancer
-        evenements.push(unCocktail ? { type: 'cocktail', etape: 'allume', cocktail: suivante, point: pas.yeux } : { type: 'cordon', grenade: suivante })
+      const lanceurs = [pas, ...(pas.autres ?? [])]
+      for (const [rang, l] of lanceurs.entries()) {
+        const geste = (gestes[rang] ??= { reste: 0, unCocktail: false })
+        if (!(l.lancer || l.cocktail) || geste.reste) continue
+        Object.assign(geste, { reste: PAS_DE_GESTE + 1, unCocktail: !l.lancer })
+        const lui = rang > 0 && { lanceur: rang }
+        evenements.push(geste.unCocktail ? { type: 'cocktail', etape: 'allume', cocktail: suivante, point: l.yeux, ...lui } : { type: 'cordon', grenade: suivante, ...lui })
       }
-      if (geste === 0 && enVol.length === 0) return evenements
+      if (gestes.every((g) => !g.reste) && enVol.length === 0) return evenements
       for (const { nom, solide } of volumes) if (solide.isEnabled() !== pas.debout(nom)) solide.setEnabled(pas.debout(nom))
       suivreLesEnnemis(pas.ennemis)
-      if (geste > 0 && --geste === 0) {
-        const id = lacher(pas)
-        evenements.push(unCocktail ? { type: 'cocktail', etape: 'lance', cocktail: id, point: pas.yeux } : { type: 'lancer', grenade: id })
+      for (const [rang, l] of lanceurs.entries()) {
+        const geste = gestes[rang]!
+        if (!geste.reste || --geste.reste) continue
+        const id = lacher(l, geste.unCocktail)
+        evenements.push(geste.unCocktail ? { type: 'cocktail', etape: 'lance', cocktail: id, point: l.yeux } : { type: 'lancer', grenade: id })
       }
       monde.step()
 

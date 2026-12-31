@@ -34,6 +34,8 @@ export function creerConstruction(
   cassables: Record<string, SorteDeCassable> = {},
   /** Ceux que le joueur ne pose ni ne répare : les portes du temple, que `dresser` et `ouvrir` mènent. */
   portes: ReadonlySet<string> = new Set(),
+  /** Le rang du joueur dont parle l'état : chacun a son geste. */
+  qui: () => number = () => 0,
 ) {
   /** Pas pendant lesquels chaque barricade marque encore le dernier coup reçu. */
   const marques = emplacements.map(() => 0)
@@ -46,8 +48,9 @@ export function creerConstruction(
   /** Il lui en manque, ou il en garde de tombées. */
   let perime = false
   /** Le geste de pose ou de réparation en cours : son emplacement, et depuis combien de pas la touche est tenue. */
-  let geste = { emplacement: '', pas: 0 }
-  let demontage = { emplacement: '', pas: 0 }
+  const gestes: { emplacement: string; pas: number }[] = []
+  const demontages: typeof gestes = []
+  const AUCUN = { emplacement: '', pas: 0 }
   const PAS_DE_POSE = enPas(difficulte.barricade.pose)
   /** La solidité de ce qui se tient sur l'emplacement de ce rang, quand il est intact. */
   const pleine = (rang: number) => {
@@ -157,11 +160,12 @@ export function creerConstruction(
       const cache = visee && (physique.lancerRayon(yeux, direction, visee.distance) ?? Infinity) < visee.distance - MARGE_VOLUME
       if (!visee || cache) {
         etat.demontage = null
-        demontage = { emplacement: '', pas: 0 }
+        demontages[qui()] = AUCUN
         return
       }
       const { nom, sorte, volume } = visee
-      demontage = { emplacement: nom, pas: !tenue || sorte === 'tourelle' ? 0 : demontage.emplacement === nom ? demontage.pas + 1 : 1 }
+      const avant = demontages[qui()] ?? AUCUN
+      const demontage = (demontages[qui()] = { emplacement: nom, pas: !tenue || sorte === 'tourelle' ? 0 : avant.emplacement === nom ? avant.pas + 1 : 1 })
       etat.demontage = { emplacement: nom, sorte, geste: demontage.pas / PAS_DE_DEMONTAGE }
       if (demontage.pas < PAS_DE_DEMONTAGE) return
       enlever(nom)
@@ -190,7 +194,8 @@ export function creerConstruction(
       etat.invite = inviter()
       if (interagir && etat.invite?.refus === null) {
         const { emplacement, action, prix } = etat.invite
-        geste = { emplacement, pas: geste.emplacement === emplacement ? geste.pas + 1 : 1 }
+        const avant = gestes[qui()] ?? AUCUN
+        const geste = (gestes[qui()] = { emplacement, pas: avant.emplacement === emplacement ? avant.pas + 1 : 1 })
         etat.invite.geste = geste.pas / PAS_DE_POSE
         if (geste.pas >= PAS_DE_POSE) {
           const fait = action === 'poser' ? 'pose' : 'reparation'
@@ -201,7 +206,7 @@ export function creerConstruction(
           etat.invite = inviter()
         }
       }
-      if (!interagir || !etat.invite || etat.invite.refus !== null) geste = { emplacement: '', pas: 0 }
+      if (!interagir || !etat.invite || etat.invite.refus !== null) gestes[qui()] = AUCUN
       return construit
     },
     /**

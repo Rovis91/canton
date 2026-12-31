@@ -2,7 +2,7 @@
 // signal, coup sur le joueur ou sur une barricade, points de vie et mort, replacement, et la règle qui leur fait barrer le
 // passage du joueur. Qui apparaît et quand, et ce qu'un coup retire : c'est la partie qui le décide ; où : apparition.ts.
 import { DETOURS_AU_PLUS, TOUT_PRES, creerAcces, type Acces } from './acces.ts'
-import { choisirPlace } from './apparition.ts'
+import { AU_MOINS, choisirPlace } from './apparition.ts'
 import { BOSS, PLAQUES, plaqueSoufflee, plaqueTouchee, type Plaque } from './boss.ts'
 import { HALLEBARDE, devant } from './corpsACorps.ts'
 import { auPlusPres as pointDuVolume, distanceAuVolume, type Volume } from './decor.ts'
@@ -144,7 +144,7 @@ interface Corps {
 }
 
 /** Le joueur et l'axe horizontal de sa vue : le lacet de ses commandes du pas. Le tangage ne compte pas. */
-type Regard = Corps & { lacet: number; /** Faux : il est en l'air. Sans lui : au sol. */ auSol?: boolean; /** Hauteur de ses yeux, plus bas accroupi. Sans elle : debout. */ yeux?: number; /** Déjà pris, dans un filet ou au grappin. */ pris?: boolean; /** Le grappin du boss est dehors : en vol, ou accroché à lui. */ grappin?: boolean }
+export type Regard = Corps & { lacet: number; /** Sa place parmi les joueurs ; sans lui, 0. */ rang?: number; /** Faux : il est en l'air. Sans lui : au sol. */ auSol?: boolean; /** Hauteur de ses yeux, plus bas accroupi. Sans elle : debout. */ yeux?: number; /** Déjà pris, dans un filet ou au grappin. */ pris?: boolean; /** Le grappin du boss est dehors : en vol, ou accroché à lui. */ grappin?: boolean }
 
 /** Où et sous quel type un ennemi est posé. */
 export interface Depart extends Omit<Corps, 'pieds'> {
@@ -176,7 +176,11 @@ export interface EtatEnnemi extends Corps {
   /** Le boss seulement : les plaques qu'il a encore. Lui et le dragon : vers où il est tourné (radians autour de y, 0 : +z). */
   plaques?: Plaque[]
   cap?: number
+  /** En coop : le rang du joueur qu'il poursuit. */
+  proie?: number
 }
+/** Son coup se prépare contre ce joueur, pas contre une pièce ni un coéquipier. */
+export const contreLui = (e: Pick<EtatEnnemi, 'signal' | 'vise' | 'proie'>, rang: number) => e.signal && e.vise === null && (e.proie ?? rang) === rang
 
 /** Une barricade telle que la partie la donne aux ennemis à chaque pas : son emplacement, sa solidité (0 : l'emplacement est vide) et son état. */
 export interface Barricade {
@@ -313,8 +317,24 @@ export function entreCentres(a: { type: TypeEnnemi; corps: Corps }, b: { type: T
   return Math.hypot(a.corps.x - b.corps.x, a.corps.pieds - b.corps.pieds, a.corps.z - b.corps.z)
 }
 
+/** Ce que la horde sait d'un joueur, à part pour chacun. */
+interface Suivi {
+  /** Où il touchait le sol pour la dernière fois : en l'air, tout se juge là, et sauter sur place ne déplace rien. */
+  quitte: Corps | null
+  /** Le point du sol des ennemis où ils vont quand il n'est pas dessus ; null : il y est, la règle de E2 reste seule. */
+  auPlusPres: Point | null
+  juge: { ou: Corps; pas: number } | null
+  acces: ReturnType<typeof creerAcces>
+}
+/** En coop, il ne quitte son joueur que pour un autre nettement plus près : cette part de la distance. */
+const PLUS_PRES = 0.7
+/** Les pas gardés en mémoire pour juger le tir d'un invité sur ce que son écran montrait : deux tiers de seconde. */
+export const MEMOIRE = 40
+
 interface Ennemi {
   id: number
+  /** Le rang du joueur qu'il poursuit ; null : pas encore choisi. */
+  proie: number | null
   type: TypeEnnemi
   agent: Agent
   /** Il est des derniers de la vague : il se hâte. */
@@ -401,6 +421,8 @@ export interface Cible extends Corps {
 /** D'où il l'attire (m). */
 const ATTIRE = 6
 
+const tous = <T extends object>(un: T | readonly T[]) => (Array.isArray(un) ? un : [un]) as readonly T[]
+
 export function creerEnnemis(
   navigation: Navigation,
   lancerRayon: Physique['lancerRayon'],
@@ -417,7 +439,16 @@ export function creerEnnemis(
   /** Le numéro du pas en cours, et pour chaque cible (une barricade par son nom, le joueur : null) le dernier pas où un ennemi l'attaquait. */
   let pas = 0
   const attaquee = new Map<string | null, number>()
-  const acces = creerAcces(navigation)
+  const suivis = new Map<number, Suivi>()
+  /** Celui du joueur dont on parle. */
+  let suivi!: Suivi
+  function suivre(rang = 0) {
+    suivi = suivis.get(rang) ?? { quitte: null, auPlusPres: null, juge: null, acces: creerAcces(navigation) }
+    suivis.set(rang, suivi)
+  }
+  suivre()
+  /** Où étaient les ennemis à la fin des derniers pas, en coop seulement. */
+  const passe: Map<number, Pick<Ennemi, 'corps' | 'cap' | 'dresse'>>[] = []
   /**
    * Ceux qui se partagent les accès du joueur : pas la brute ni le boss, qui vont droit (GDD), ni les derniers de la vague, qui se pressent.
    * L'échafaudeur, même dernier, cherche le dos du joueur (#102).
@@ -429,11 +460,6 @@ export function creerEnnemis(
   const vue: Physique['lancerRayon'] = (origine, direction, portee) => lancerRayon(origine, direction, portee, true)
   const point = (c: Corps): Point => ({ x: c.x, y: c.pieds, z: c.z })
 
-  /** Où le joueur touchait le sol pour la dernière fois : en l'air, tout se juge là, et sauter sur place ne déplace rien. */
-  let quitte: Corps | null = null
-  /** Le point du sol des ennemis où ils vont quand le joueur n'est pas dessus ; null : il y est, la règle de E2 reste seule. */
-  let auPlusPres: Point | null = null
-  let juge: { ou: Corps; pas: number } | null = null
   /** Rien, ni pavé ni barricade debout, entre la tête d'un ennemi posé là et le milieu du corps du joueur. */
   const teteLibre = (pieds: Point, joueur: Corps) => {
     const de: Triplet = [pieds.x, pieds.y + TETE, pieds.z]
@@ -447,15 +473,16 @@ export function creerEnnemis(
   const relie = (p: Point) => !navigation.places[0] || navigation.chemin(p, navigation.places[0], true) !== null
   /** Juge où est le joueur : sur le sol des ennemis, ou hors de ce sol, avec le point où ils iront. */
   function juger(joueur: Regard) {
-    if (joueur.auSol !== false || !quitte) quitte = { x: joueur.x, z: joueur.z, pieds: joueur.pieds }
+    if (joueur.auSol !== false || !suivi.quitte) suivi.quitte = { x: joueur.x, z: joueur.z, pieds: joueur.pieds }
+    const { quitte, juge } = suivi
     if (juge && pas - juge.pas < REJUGER.pas && Math.hypot(quitte.x - juge.ou.x, quitte.pieds - juge.ou.pieds, quitte.z - juge.ou.z) < REJUGER.distance) return
-    juge = { ou: quitte, pas }
+    suivi.juge = { ou: quitte, pas }
     const ici = point(quitte)
     // Le sol au pied d'une barricade debout, fermé aux ennemis, reste leur sol : `decider` dit s'ils l'y atteignent.
     const dessous = navigation.sol(ici, SUR_LE_SOL, true)
     const surLeSien = dessous !== null && relie(dessous)
     // Sauf entre deux pièces, ou une pièce et un mur, trop serrées pour eux : rien d'ouvert à un mètre. D'un bout du passage, ils tendent le bras.
-    if (surLeSien && navigation.sol(ici, SUR_LE_SOL)) return void (auPlusPres = null)
+    if (surLeSien && navigation.sol(ici, SUR_LE_SOL)) return void (suivi.auPlusPres = null)
     // Les points du sol des ennemis autour de lui, sur deux tranches de hauteur : son niveau, puis celui d'en dessous.
     const { plan, dessous: bas, dessus, maille } = RECHERCHE
     const tranches = [{ y: ici.y + (dessus - 1.5) / 2, demi: (dessus + 1.5) / 2 }, { y: ici.y - (bas + 1.5) / 2, demi: (bas - 1.5) / 2 }]
@@ -469,7 +496,7 @@ export function creerEnnemis(
         }
       }
     // Le plus proche d'où la tête d'un ennemi le voit : jamais un point derrière un mur. Sans aucun, la règle de E2 reste seule.
-    auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p, distance }) => (!surLeSien || distance <= AU_BOUT_DU_PASSAGE) && teteLibre(p, quitte!) && relie(p))?.p ?? null
+    suivi.auPlusPres = candidats.sort((a, b) => a.distance - b.distance).find(({ p, distance }) => (!surLeSien || distance <= AU_BOUT_DU_PASSAGE) && teteLibre(p, quitte) && relie(p))?.p ?? null
   }
 
   /** Le sol à un mètre de cette pièce, d'abord du côté de `depuis`, puis tout autour : le plus proche peut être un trou entre deux pièces. */
@@ -546,7 +573,8 @@ export function creerEnnemis(
    */
   function decider(p: Ennemi, joueur: Regard, debout: Map<string, Barricade>) {
     choisirSaCible(p, joueur, debout)
-    const [ici, la, { allure }] = [point(p.corps), auPlusPres ?? point(joueur), TYPES[p.type]]
+    const { acces } = suivi
+    const [ici, la, { allure }] = [point(p.corps), suivi.auPlusPres ?? point(joueur), TYPES[p.type]]
     const direct = navigation.chemin(ici, la, false, allure)
     if (p.cible || !seRepartit(p)) p.acces = null // il va au plus court : il ne compte pour aucun accès
     if (p.cible || !seRepartit(p) || direct === null) return void (p.vias = [])
@@ -562,7 +590,7 @@ export function creerEnnemis(
     p.vias = choix?.vias ?? []
     if (choix) p.detours++
   }
-  function choisirSaCible(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>, pres = auPlusPres, detourne = true) {
+  function choisirSaCible(p: Ennemi, joueur: Corps, debout: Map<string, Barricade>, pres = suivi.auPlusPres, detourne = true) {
     if (p.bute && Math.hypot(joueur.x - p.bute.x, joueur.z - p.bute.z) < BOUGE && p.cible && debout.has(p.cible.barricade) && autour(p.cible.barricade, joueur)) return
     p.bute = null
     // Le joueur hors de leur sol, c'est au point au plus près qu'ils vont.
@@ -729,15 +757,27 @@ export function creerEnnemis(
       .sort((a, b) => auBord(a) - auBord(b))
   }
 
-  /** Où apparaît un ennemi de ce type (apparition.ts) ; null : nulle part pour l'instant. */
-  function placeLibre(type: TypeEnnemi, joueur: Regard, sauf?: Ennemi, parmi = navigation.places): Corps | null {
+  /** Où apparaît un ennemi de ce type (apparition.ts), caché de tous ces joueurs ; null : nulle part pour l'instant. */
+  function placeLibre(type: TypeEnnemi, pour: Regard | readonly Regard[], sauf?: Ennemi, parmi = navigation.places): Corps | null {
+    const [joueur, ...autres] = tous(pour)
     // Une pièce posée ferme le sol sous elle ; deux ennemis ne se recoupent pas.
     const libre = (p: Point) => {
       const lui = { type, corps: { x: p.x, z: p.z, pieds: p.y } }
-      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null
+      return horde.every((q) => q === sauf || entreCentres(lui, q) >= TYPES[type].rayon + TYPES[q.type].rayon) && navigation.sol(p, ICI) !== null && autres.every((j) => Math.hypot(p.x - j.x, p.z - j.z) > AU_MOINS)
     }
-    const place = choisirPlace(parmi, joueur, hasard, libre, (p) => voit(joueur, p))
+    const place = choisirPlace(parmi, joueur!, hasard, libre, (p) => [joueur!, ...autres].some((j) => voit(j, p)))
     return place && { x: place.x, z: place.z, pieds: place.y }
+  }
+
+  /** Le joueur que poursuit cet ennemi : le plus proche ; il n'en change ni pendant un coup, ni pour quelques pas de moins, et repart alors de zéro. */
+  function choisirSaProie(p: Ennemi, joueurs: readonly Regard[]) {
+    const sien = joueurs.find((j) => (j.rang ?? 0) === p.proie)
+    if (sien && (joueurs.length === 1 || p.signal > 0 || p.balance > 0 || (p.type === 'boss' && sien.grappin))) return
+    const loin = (j: Regard) => Math.hypot(j.x - p.corps.x, j.z - p.corps.z) + 2 * Math.abs(j.pieds - p.corps.pieds)
+    const pres = joueurs.reduce((a, b) => (loin(b) < loin(a) ? b : a))
+    if (sien && loin(pres) >= PLUS_PRES * loin(sien)) return
+    if (p.proie !== null) Object.assign(p, { vias: [], acces: null, detours: 0, installe: null, cible: null, bute: null, decision: 0, signal: p.signalSur === null ? 0 : p.signal, balance: 0 })
+    p.proie = pres.rang ?? 0
   }
 
   return {
@@ -749,12 +789,12 @@ export function creerEnnemis(
     /** Une tourelle posée là, une goule pourrait venir la frapper : elle n'est pas perchée hors de leur sol. */
     atteignable: (volume: Volume) => [...abordsDeLaTourelle(volume, { x: volume.centre[0], z: volume.centre[2] + 1 })].some(relie),
     /** `parmi` : ces places seulement. */
-    placeLibre: (type: TypeEnnemi, joueur: Regard, parmi?: readonly Point[]) => placeLibre(type, joueur, undefined, parmi),
+    placeLibre: (type: TypeEnnemi, joueur: Regard | readonly Regard[], parmi?: readonly Point[]) => placeLibre(type, joueur, undefined, parmi),
     /** Un ennemi de plus en jeu, à cet endroit, avec ces points de vie. Que la navigation le refuse (hors du maillage, groupe plein) est une erreur. */
     ajouter(type: TypeEnnemi, ou: Omit<Depart, 'type'>, vie: number, revenant?: Pick<Gisant, 'ennemi' | 'perdus'>) {
       const { rayon, hauteur, allure } = TYPES[type]
       const agent = navigation.ajouter(ou.x, ou.pieds ?? 0, ou.z, rayon, debout(type), hauteur, allure)
-      const p: Ennemi = { id: apparus++, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, hisse: null, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, tenu: null, impose: null, garde: false, recul: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
+      const p: Ennemi = { id: apparus++, proie: null, type, agent, presse: false, gene: false, corps: { x: 0, z: 0, pieds: 0 }, vie, vieDeDepart: vie, subis: { tete: 0, buste: 0, bras: 0, jambes: 0 }, perdus: [], perdra: [], sonne: 0, hisse: null, cap: 0, signal: 0, signalSur: null, allonge: false, repos: 0, marque: 0, dresse: false, repere: { x: 0, z: 0 }, pasSurPlace: 0, cible: null, bute: null, acces: null, vias: [], detours: 0, installe: null, tenu: null, impose: null, garde: false, recul: null, balance: 0, reprise: 0, enPlace: false, ...(type === 'boss' && { plomb: new Map(PLAQUES.map((plaque) => [plaque, BOSS.plaque])) }), decision: 0, but: null }
       lire(p)
       p.repere = { x: p.corps.x, z: p.corps.z }
       horde.push(p)
@@ -799,19 +839,19 @@ export function creerEnnemis(
       for (const p of horde) if (Math.hypot(p.corps.x - x, p.corps.z - z) < rayon) Object.assign(p, { sonne: enPas(SONNE), signal: 0 })
     },
     /** Remet ce mort en jeu là où il est tombé. Faux : la place est prise, une pièce posée la ferme, ou il y a trop d'ennemis en jeu. */
-    relever({ ennemi, type, perdus, x, z, pieds: y }: Gisant, vie: number, joueur: Corps, plafond = MAX_ENNEMIS): boolean {
+    relever({ ennemi, type, perdus, x, z, pieds: y }: Gisant, vie: number, joueurs: Corps | readonly Corps[], plafond = MAX_ENNEMIS): boolean {
       const { rayon, hauteur } = TYPES[type]
       const sol = navigation.sol({ x, y, z }, { x: 0.5, y: 0.6, z: 0.5 })
       if (!sol || horde.length >= plafond) return false
       const lui = { type, corps: { x: sol.x, z: sol.z, pieds: sol.y } }
-      if (joueur.pieds < sol.y + hauteur && joueur.pieds + HAUTEUR_JOUEUR > sol.y && Math.hypot(joueur.x - sol.x, joueur.z - sol.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE) return false
+      if (tous(joueurs).some((joueur) => joueur.pieds < sol.y + hauteur && joueur.pieds + HAUTEUR_JOUEUR > sol.y && Math.hypot(joueur.x - sol.x, joueur.z - sol.z) < rayon + RAYON_JOUEUR + MARGE_BARRAGE)) return false
       if (horde.some((q) => entreCentres(lui, q) < rayon + TYPES[q.type].rayon)) return false
       this.ajouter(type, lui.corps, vie, { ennemi, perdus })
       return true
     },
     /** Les ennemis en jeu, pour l'état de la partie. */
     etat(): EtatEnnemi[] {
-      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.hisse ? 'grimpe' : p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.type === 'dragon' && { cap: p.cap }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }) }))
+      return horde.map((p) => ({ ...p.corps, id: p.id, type: p.type, vie: p.vie, signal: p.signal > 0, vise: p.signal > 0 ? p.signalSur : (p.cible?.barricade ?? null), touche: p.marque > 0, passage: p.hisse ? 'grimpe' : p.agent.passage(), ...(p.perdus.length > 0 && { perdus: p.perdus }), ...(p.revenu !== undefined && { revenu: p.revenu }), ...(p.type === 'pecheur' && { geste: p.balance > 0 ? ('balance' as const) : p.reprise > 0 ? ('reprise' as const) : null }), ...(p.type === 'dragon' && { cap: p.cap }), ...(p.plomb && { plaques: [...p.plomb.keys()], cap: p.cap, geste: p.balance > 0 ? ('grappin' as const) : null }), ...(suivis.size > 1 && p.proie !== null && { proie: p.proie }) }))
     },
     /**
      * Une balle tirée : le premier ennemi sur son trajet, avant la distance donnée (celle du décor), la reçoit et perd ces
@@ -885,6 +925,18 @@ export function creerEnnemis(
       }
       return { morts, plombs }
     },
+    /** Fait ce geste sur les ennemis tels qu'ils étaient il y a tant de pas : le tir d'un invité vaut pour ce que son écran montrait. */
+    aRebours<T>(recul: number, geste: () => T): T {
+      const alors = recul > 0 ? passe.at(-1 - Math.min(recul, passe.length - 1)) : undefined
+      if (!alors) return geste()
+      const presents = horde.flatMap((p) => (alors.has(p.id) ? [{ p, ici: { corps: p.corps, cap: p.cap, dresse: p.dresse } }] : []))
+      for (const { p } of presents) Object.assign(p, alors.get(p.id))
+      try {
+        return geste()
+      } finally {
+        for (const { p, ici } of presents) Object.assign(p, ici)
+      }
+    },
     /** Les derniers d'une vague pressent le pas : trop lents pour rejoindre un joueur qui tourne en rond, ils se faisaient attendre. */
     presser() {
       for (const p of horde)
@@ -902,11 +954,12 @@ export function creerEnnemis(
         }
     },
     /**
-     * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. Rend les coups portés au joueur et ceux portés à
+     * Un pas : poursuite, détour ou destruction, signaux, coups, replacements. En coop, chacun poursuit le plus proche des joueurs debout. Rend les coups portés au joueur et ceux portés à
      * une barricade, chacun avec son auteur, les filets lancés, et le nombre de replacements du pas.
      */
-    avancer(leJoueur: Regard, barricades: Barricade[] = [], /** Enfermés derrière une percée : ils y restent. */ retenus = false, leurre: Leurre | null = null, /** Ce que chacun vise à la place du joueur, par son `id`. */ cibles: ReadonlyMap<number, Cible> = new Map()) {
-      const coups: { ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean; /** Ce qui reste de ses dégâts, avec un bras en moins. */ part: number }[] = []
+    avancer(debouts: Regard | readonly Regard[], barricades: Barricade[] = [], /** Enfermés derrière une percée : ils y restent. */ retenus = false, leurre: Leurre | null = null, /** Ce que chacun vise à la place du joueur, par son `id`. */ cibles: ReadonlyMap<number, Cible> = new Map()) {
+      const joueurs = tous(debouts)
+      const coups: { /** Le rang du joueur touché. */ joueur: number; ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean; /** Ce qui reste de ses dégâts, avec un bras en moins. */ part: number }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string; part: number }[] = []
       const lancers: { ennemi: number; de: Triplet; vers: Triplet }[] = []
       const grappins: typeof lancers = []
@@ -918,8 +971,9 @@ export function creerEnnemis(
       for (const p of horde) if (cibles.has(p.id)) attires.set(p, cibles.get(p.id)!)
       if (leurre) {
         const du = (p: Ennemi, c: Corps) => Math.hypot(p.corps.x - c.x, p.corps.z - c.z) + 2 * Math.abs(p.corps.pieds - c.pieds)
-        for (const p of horde) if (leurre.assiegeants.has(p.id) && du(p, leJoueur) > 3) attires.set(p, { ...leurre, nom: COMPAGNON_VISE })
-        const autres = horde.filter((p) => !attires.has(p) && p.type !== 'boss' && p.type !== 'pecheur' && (p.signalSur === COMPAGNON_VISE || p.signal === 0) && du(p, leurre) < ATTIRE && du(p, leurre) < 0.7 * du(p, leJoueur))
+        const duPlusProche = (p: Ennemi) => Math.min(...joueurs.map((j) => du(p, j)))
+        for (const p of horde) if (leurre.assiegeants.has(p.id) && duPlusProche(p) > 3) attires.set(p, { ...leurre, nom: COMPAGNON_VISE })
+        const autres = horde.filter((p) => !attires.has(p) && p.type !== 'boss' && p.type !== 'pecheur' && (p.signalSur === COMPAGNON_VISE || p.signal === 0) && du(p, leurre) < ATTIRE && du(p, leurre) < 0.7 * duPlusProche(p))
         for (const p of autres.sort((a, b) => du(a, leurre) - du(b, leurre)).slice(0, leurre.combien)) attires.set(p, { ...leurre, nom: COMPAGNON_VISE })
       }
       const debout = new Map(barricades.filter((b) => b.solidite > 0).map((b) => [b.nom, b]))
@@ -928,10 +982,18 @@ export function creerEnnemis(
       for (const p of horde) if (p.perdra.length) perdre(p)
       navigation.avancer()
       pas++
-      juger(leJoueur)
-      const prochePoint = auPlusPres
-      acces.avancer(auPlusPres ?? point(leJoueur), new Set(horde.filter(seRepartit).map((p) => TYPES[p.type].allure)), change)
+      for (const p of horde) choisirSaProie(p, joueurs)
+      for (const j of joueurs) {
+        suivre(j.rang)
+        juger(j)
+        suivi.acces.avancer(suivi.auPlusPres ?? point(j), new Set(horde.filter((p) => seRepartit(p) && p.proie === (j.rang ?? 0)).map((p) => TYPES[p.type].allure)), change)
+      }
+      /** Celui que poursuit cet ennemi. */
+      const proieDe = (p: Ennemi) => joueurs.find((j) => (j.rang ?? 0) === p.proie)!
       for (const p of horde) {
+        const leJoueur = proieDe(p)
+        suivre(leJoueur.rang)
+        const prochePoint = suivi.auPlusPres
         // Attiré, il fait du compagnon ce qu'il ferait du joueur.
         const attire = attires.get(p)
         const joueur: Regard = attire ? { ...leJoueur, x: attire.x, z: attire.z, pieds: attire.pieds, auSol: true } : leJoueur
@@ -988,14 +1050,16 @@ export function creerEnnemis(
         // Déjà dans le joueur (il est retombé dans l'ennemi), il ne s'en rapproche pas davantage. À moins d'un millimètre, l'écart
         // compte pour entier : sinon l'ennemi gagnerait à chaque pas le dixième de millimètre toléré plus bas.
         const contact = rayon + RAYON_JOUEUR
-        const permis = duJoueur(avant) < contact - 0.001 ? duJoueur(avant) : contact
-        const distance = duJoueur(p.corps)
-        if (distance < permis - 1e-4 && distance > 1e-6 && joueur.pieds < p.corps.pieds + hauteur && joueur.pieds + HAUTEUR_JOUEUR > p.corps.pieds) {
+        for (const lui of attire ? [joueur] : [joueur, ...joueurs.filter((j) => j !== joueur)]) {
+          const deLui = (c: Corps) => Math.hypot(lui.x - c.x, lui.z - c.z)
+          const permis = deLui(avant) < contact - 0.001 ? deLui(avant) : contact
+          const distance = deLui(p.corps)
+          if (distance >= permis - 1e-4 || distance <= 1e-6 || lui.pieds >= p.corps.pieds + hauteur || lui.pieds + HAUTEUR_JOUEUR <= p.corps.pieds) continue
           const recul = permis / distance
-          p.agent.placer(joueur.x + (p.corps.x - joueur.x) * recul, p.corps.pieds, joueur.z + (p.corps.z - joueur.z) * recul)
+          p.agent.placer(lui.x + (p.corps.x - lui.x) * recul, p.corps.pieds, lui.z + (p.corps.z - lui.z) * recul)
           lire(p)
           // Au bord du maillage, le recul tombe dehors et la navigation le ramène dans le joueur : l'ennemi reste alors où il était.
-          if (duJoueur(p.corps) < permis - 1e-4) {
+          if (deLui(p.corps) < permis - 1e-4) {
             p.agent.placer(avant.x, avant.pieds, avant.z)
             lire(p)
           }
@@ -1058,7 +1122,7 @@ export function creerEnnemis(
             const porte = aPortee(p.corps, rayon, joueur, frappe, vue)
             const vise = attire?.nom === p.signalSur ? attire : p.signalSur === COMPAGNON_VISE ? leurre : null
             if (vise && aPortee(p.corps, rayon, vise, frappe, vue)) coupsAllie.push({ ennemi: p.id, type: p.type, part: partDuCoup(p.perdus), sur: p.signalSur! })
-            if (p.signalSur === null && (porte || (p.allonge && tendu(frappe)))) coups.push({ ennemi: p.id, type: p.type, allonge: !porte, part: partDuCoup(p.perdus) })
+            if (p.signalSur === null && (porte || (p.allonge && tendu(frappe)))) coups.push({ joueur: p.proie!, ennemi: p.id, type: p.type, allonge: !porte, part: partDuCoup(p.perdus) })
             if (p.signalSur !== null && volume && aPorteeDuVolume(p.corps, rayon, volume, frappe)) frappes.push({ ennemi: p.id, type: p.type, barricade: p.signalSur, part: partDuCoup(p.perdus) })
             p.repos = PAS_REPOS
           }
@@ -1091,6 +1155,7 @@ export function creerEnnemis(
       // sont écoulées ; épargné, il est jugé de nouveau 5 s plus tard.
       let complet = false
       for (const p of horde) {
+        const leJoueur = proieDe(p)
         // Une barricade vient d'être posée ou de tomber : les chemins ont changé, la mesure des 5 s repart pour tous. Sans cela,
         // celui qui attendait derrière elle serait replacé juste après sa chute, avant d'avoir pu avancer.
         // De même pour celui qui tient sa place : à la fin d'une longue prise au grappin, le boss repartait d'ailleurs.
@@ -1117,7 +1182,7 @@ export function creerEnnemis(
         if (!p.bute && buter(p, leJoueur, debout)) continue
         p.bute = null
         // Il repart d'où les autres apparaissent ; sans place pour l'instant, il est jugé de nouveau au pas suivant, et personne d'autre ne cherche à ce pas-ci.
-        const ou = complet ? null : placeLibre(p.type, leJoueur, p)
+        const ou = complet ? null : placeLibre(p.type, joueurs, p)
         if (!ou) {
           complet = true
           p.pasSurPlace = PAS_REPLACEMENT
@@ -1128,6 +1193,10 @@ export function creerEnnemis(
         p.repere = { x: p.corps.x, z: p.corps.z }
         Object.assign(p, { decision: 0, acces: null, vias: [] })
         replacements++
+      }
+      if (joueurs.length > 1 || passe.length) {
+        passe.push(new Map(horde.map(({ id, corps, cap, dresse }) => [id, { corps, cap, dresse }])))
+        if (passe.length > MEMOIRE) passe.shift()
       }
       return { coups, coupsAllie, frappes, lancers, grappins, balances, replacements }
     },
