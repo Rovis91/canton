@@ -60,7 +60,6 @@ Jusqu'à quatre, en ligne, sans VPN. À l'accueil, « À plusieurs » :
 - **Tu invites** : ton nom, la difficulté (à changer aussi avant « Rejouer »), « Créer une partie ». Le code s'affiche, avec un lien à copier et la liste des joueurs ; Échap les remontre. La première fois, dis oui à Windows (réseaux privés). Garde ta page ouverte : le jeu tourne chez toi.
 - **Tu rejoins** : le lien, ou ton nom et le code, même en cours de partie. Onglet fermé, tu repars de zéro.
 - **À terre**, on a 30 secondes pour te relever : E tenue près de toi. Sinon tu reviens au calme. Tes balles blessent tes amis.
-- L'argent et les matériaux sont à tous. Le menu n'arrête rien.
 
 ## Les pages à part
 
