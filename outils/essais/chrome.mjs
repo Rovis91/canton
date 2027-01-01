@@ -67,7 +67,7 @@ export async function ouvrir(adresseDonnee, port = 4197) {
     await cmd('Runtime.enable')
     await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
     await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS })
-    await cmd('Page.navigate', { url: `${adresse}?${process.env.ACCUEIL ? '' : 'entrer=1&'}${process.env.NIVEAU ? `niveau=${process.env.NIVEAU}` : ''}` })
+    await cmd('Page.navigate', { url: `${adresse}${adresse.includes('?') ? '&' : '?'}${process.env.ACCUEIL ? '' : 'entrer=1&'}${process.env.NIVEAU ? `niveau=${process.env.NIVEAU}` : ''}` })
     return { cmd, dire, exceptions, avertis, fermer }
   } catch (erreur) {
     await fermer()

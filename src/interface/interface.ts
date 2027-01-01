@@ -1,6 +1,7 @@
 // L'interface du jeu, gravée et imprimée comme une vieille affiche : accueil, pause, fin, réglages, touches, affichage en jeu,
 // commande au pied de la grue, atelier. Elle lit l'état de la partie et ne le change jamais : `src/jeu/main.ts` lui prête de quoi agir
 // (`Prise`) et reprend d'elle les demandes de la commande. Dessin validé par le porteur (docs/DECISIONS.md, 2026-12-26).
+import { EQUIPE } from '../partie/equipe.ts'
 import { MATERIAUX } from '../partie/decor.ts'
 import { SORTE_DU_KIT, TOURELLE_DES_LA_VAGUE, type Article, type Atout } from '../partie/achats.ts'
 import { ARMES } from '../partie/arme.ts'
@@ -66,6 +67,8 @@ export interface Prise {
     /** Ce qu'on a tapé la dernière fois. */
     nom: string
     code: string
+    /** Un ami l'invite par un lien : `code` est le sien. */
+    appele: boolean
     creer(nom: string, niveau: 1 | 2 | 3): void
     /** Rend ce qui empêche d'entrer ; vide : on y va. */
     rejoindre(nom: string, code: string): Promise<string>
@@ -89,10 +92,12 @@ export interface Bilan {
 /** `chargement` : le niveau choisi se prépare ; prêt, un clic le commence. */
 export type Racine = 'accueil' | 'chargement' | 'pause' | 'fin'
 export type Ecran = Racine | 'reglages' | 'touches' | 'plusieurs'
-/** Ce que le salon montre dans les menus : le code à donner, qui est là, où en est la liaison. */
+/** Ce que le salon montre dans les menus : le code et les liens à donner, qui est là, l'hôte d'abord (`toi` : son rang dans la liste), où en est la liaison. */
 export interface Salon {
   code: string
-  noms: readonly string[]
+  liens: readonly string[]
+  joueurs: readonly { nom: string; joue: boolean }[]
+  toi: number
   texte: string
 }
 export type Bruit = 'survol' | 'choix' | 'cran' | 'retour' | 'refus'
@@ -151,7 +156,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     </div>
     <div class="ouverture" role="status" hidden><p></p><small>Clic ou Espace : passer</small></div>
     <main class="scene" hidden></main>
-    <aside class="salon" role="status" hidden><p class="code"></p><ul></ul><p class="texte"></p></aside>`
+    <aside class="salon" hidden><section class="code"><h3>Code de la partie</h3><p></p></section><section class="liens"><h3>Lien d’invitation</h3><div></div></section><section class="joueurs"><h3></h3><ol></ol></section><p class="texte" role="status"></p></aside>`
   const $ = <T extends Element = HTMLElement>(s: string) => racineDOM.querySelector<T>(s)!
   const scene = $('.scene')
   // Déjà en mémoire quand un écran s'ouvre : une feuille qui arrive en retard se voit.
@@ -233,6 +238,18 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const champ = (nom: string) => scene.querySelector<HTMLInputElement>(`.champs .${nom}`)!
   const avertir = (texte: string) => (scene.querySelector('.avis')!.textContent = texte)
   let appelle = false
+  let { appele } = equipe
+  async function copier(texte: Element, bouton: HTMLButtonElement) {
+    prise.bruit?.('choix')
+    // Hors d'une adresse sûre (le jeu ouvert depuis un autre ordinateur de la maison), le navigateur n'offre que l'ancienne façon.
+    const fait = await navigator.clipboard?.writeText(texte.textContent!).then(() => true, () => false)
+    if (!fait) {
+      getSelection()!.selectAllChildren(texte)
+      if (!document.execCommand('copy')) return void (bouton.textContent = 'Ctrl + C')
+    }
+    bouton.textContent = 'Copié'
+    setTimeout(() => (bouton.textContent = 'Copier'), 2000)
+  }
   async function rejoindre() {
     if (appelle) return
     appelle = true
@@ -259,6 +276,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
   const jouable = () => pret.oui || (ecran === 'accueil' && pret.dort) || ailleurs()
   const jouer = (texte: string, chinois: string): Choix => ({ texte, chinois, va: quandPret(prise.jouer) })
   const { reglages, difficultes } = prise
+  const rejoint: Choix = { texte: 'Rejoindre', chinois: '入', va: () => void rejoindre() }
   const difficulte: Choix = {
     texte: 'Difficulté',
     chinois: '難度',
@@ -286,6 +304,8 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       ...reglagesEtTouches,
     ],
     plusieurs: () => [
+      // Il vient par un lien : rejoindre d'abord.
+      ...(equipe.appele ? [rejoint] : []),
       {
         texte: 'Créer une partie',
         chinois: '開始',
@@ -295,7 +315,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
         },
       },
       difficulte,
-      { texte: 'Rejoindre', chinois: '入', va: () => void rejoindre() },
+      ...(equipe.appele ? [] : [rejoint]),
       retour,
     ],
     // À plusieurs, la partie continue derrière ce menu : on ne la recommence pas, on la quitte.
@@ -730,7 +750,12 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       if (fin) bilan = fin
       if (nom !== null && commande) fermerCommande(false)
       racine = nom
-      ouvrir(nom)
+      ouvrir(appele && nom === 'accueil' ? 'plusieurs' : nom)
+      if (appele && nom === 'accueil') {
+        avertir('Un ami t’invite : ton nom, puis « Rejoindre ».')
+        if (!equipe.nom) champ('nom').focus()
+      }
+      appele = false
     },
     avancer(part) {
       avance = Math.max(avance, part)
@@ -740,11 +765,26 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       pret = { oui, texte, dort: false }
       if (ecran !== null) rafraichir()
     },
-    salon({ code, noms, texte }) {
-      siChange('salon', JSON.stringify([code, noms, texte]), () => {
-        $('.salon .code').innerHTML = code ? 'Code à donner&nbsp;: <b></b>' : ''
-        if (code) $('.salon .code b').textContent = code
-        $('.salon ul').replaceChildren(...noms.map((nom) => Object.assign(document.createElement('li'), { textContent: nom })))
+    salon({ code, liens, joueurs, toi, texte }) {
+      siChange('salon', JSON.stringify([code, liens, joueurs, toi, texte]), () => {
+        $('.salon .code').hidden = !code
+        $('.salon .code p').textContent = code
+        $('.salon .liens').hidden = !liens.length
+        $('.salon .liens div').replaceChildren(...liens.map((lien) => {
+          const ligne = Object.assign(document.createElement('p'), { innerHTML: '<span></span><button type="button">Copier</button>' })
+          ligne.querySelector('span')!.textContent = lien
+          ligne.querySelector('button')!.addEventListener('click', (e) => void copier(ligne.querySelector('span')!, e.currentTarget as HTMLButtonElement))
+          return ligne
+        }))
+        $('.salon .joueurs').hidden = !joueurs.length
+        $('.salon h3 + ol').previousElementSibling!.textContent = `Joueurs : ${joueurs.length} sur ${EQUIPE.places}`
+        $('.salon ol').replaceChildren(...Array.from({ length: EQUIPE.places }, (_, i) => {
+          const j = joueurs[i]
+          const ligne = Object.assign(document.createElement('li'), { className: j ? (j.joue ? 'joue' : '') : 'libre', innerHTML: '<b></b><small></small>' })
+          ligne.querySelector('b')!.textContent = j ? j.nom + (i === toi ? ' (toi)' : '') : 'Place libre'
+          if (j) ligne.querySelector('small')!.textContent = `${i ? '' : 'hôte, '}${j.joue ? 'en jeu' : 'attend'}`
+          return ligne
+        }))
         $('.salon .texte').textContent = texte
       })
     },

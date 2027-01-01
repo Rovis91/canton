@@ -24,7 +24,13 @@ export type DeLHote =
   | { /** Une partie est prête ; `commence` : l'hôte y joue déjà. */ t: 'partie'; partie: number; commence: boolean; difficulte: string }
   | { /** L'état vu de sa place : l'écart au précédent. `fait` : le dernier de ses gestes déjà joué. */ t: 'etat'; partie: number; pas: number; fait: number; d: Ecart | 0; e: Arbre[] }
   | { /** Tous au niveau suivant, avec un nouveau code. */ t: 'niveau'; numero: 1 | 2 | 3; code: string }
+  | { /** Qui est là, l'hôte d'abord ; `toi` : son rang à lui dans cette liste. */ t: 'joueurs'; joueurs: AuSalon[]; toi: number }
   | { t: 'fin' }
+/** Un joueur tel que le salon le montre ; `joue` : il est entré dans la partie. */
+export interface AuSalon {
+  nom: string
+  joue: boolean
+}
 
 /** Ce que l'hôte fait d'une commande quand il joue deux gestes d'un coup, ou continue le dernier faute de nouvelles. `tenu` : le dernier geste suffit. `appui` : un appui bref ne se perd pas, et tenu il continue. `une fois` : il ne se perd pas, et ne se répète jamais. */
 export const REPRISE = {

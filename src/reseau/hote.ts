@@ -2,7 +2,7 @@
 import { COMMANDES_NEUTRES, type Commandes, type Equipement, type Geste, type Partie } from '../partie/partie.ts'
 import { EQUIPE } from '../partie/equipe.ts'
 import { aplatir, appliquer, ecart, type Arbre } from './ecart.ts'
-import { lireGeste, nomPropre, REPRISE, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
+import { lireGeste, nomPropre, REPRISE, type AuSalon, type DeLHote, type DeLInvite, type Lien } from './messages.ts'
 
 /** Un état tous les deux pas : trente par seconde. */
 const CADENCE = 2
@@ -61,11 +61,17 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
   const dire = (i: { lien: Lien }, m: DeLHote) => i.lien.envoyer(JSON.stringify(m))
   const annoncer = (i: Invite) => dire(i, { t: 'partie', partie: numero, commence: commence && !partie?.etat.finie, difficulte: difficulte() })
 
+  const joueurs = (): AuSalon[] => [{ nom: nomPropre(nom), joue: commence }, ...invites.map((i) => ({ nom: i.nom, joue: i.rang !== null }))]
+  function changer() {
+    for (const [k, i] of invites.entries()) dire(i, { t: 'joueurs', joueurs: joueurs(), toi: k + 1 })
+    surChangement?.()
+  }
+
   function partir(i: Invite) {
     if (!invites.includes(i)) return
     invites = invites.filter((autre) => autre !== i)
     if (i.rang !== null) partie?.presenter(i.rang, false)
-    surChangement?.()
+    changer()
   }
   function entrer(i: Invite) {
     if (!partie || partie.etat.finie || i.rang !== null) return
@@ -79,7 +85,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
       partie.presenter(place, true)
     }
     Object.assign(i, { file: [], dernier: null, sec: 0, brut: null, base: null, evenements: [] })
-    surChangement?.()
+    changer()
   }
 
   return {
@@ -111,7 +117,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
           invites.push(i)
           dire(i, { t: 'bienvenue', niveau })
           if (partie) annoncer(i)
-          surChangement?.()
+          changer()
         } else if (!i || !invites.includes(i)) return
         else if (m.t === 'entre' && m.partie === numero && commence) entrer(i)
         else if (m.t === 'gestes' && m.partie === numero && i.rang !== null && Array.isArray(m.g) && Number.isInteger(m.n)) {
@@ -144,11 +150,13 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
         i.rang = null
         annoncer(i)
       }
+      changer()
     },
     /** L'hôte joue : ses invités peuvent entrer. */
     commencer() {
       if (commence) return
       commence = true
+      changer()
       invites.forEach(annoncer)
     },
     /** Ce que font les invités au pas qui vient, chacun à son rang. */
@@ -195,9 +203,7 @@ export function creerHote({ version, niveau, difficulte, nom, equipement, surCha
     get commence() {
       return commence
     },
-    get presents() {
-      return invites.map(({ nom, rang }) => ({ nom, joue: rang !== null }))
-    },
+    joueurs,
     fermer() {
       for (const i of invites) {
         dire(i, { t: 'fin' })

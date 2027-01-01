@@ -3,7 +3,7 @@ import type { Equipement } from '../partie/partie.ts'
 import type { InviteDeLHote } from './invite.ts'
 import { creerHote, type OptionsDeLHote } from './hote.ts'
 import { appeler, ouvrirLeCode, type Echec } from './liaison.ts'
-import type { DeLHote, DeLInvite, Lien } from './messages.ts'
+import type { AuSalon, DeLHote, DeLInvite, Lien } from './messages.ts'
 
 export interface Equipee {
   role: 'hote' | 'invite'
@@ -105,13 +105,14 @@ export interface OptionsDeLInvite {
   /** L'hôte prépare une autre partie : l'écran s'y remet. */
   surPartie(neuve: boolean): void
   surDifficulte(nom: string): void
+  surJoueurs(joueurs: AuSalon[], toi: number): void
   surNiveau(numero: 1 | 2 | 3, code: string): void
   /** Plus rien à attendre de l'hôte. */
   surFin(pourquoi: string): void
 }
 /** L'hôte recharge sa page entre deux niveaux : on l'appelle tant qu'il peut encore être en train de le faire. */
 const [ESSAIS, ENTRE_DEUX] = [40, 2000]
-export function rejoindreSalon({ equipee, version, niveau, invite, dire, surPartie, surDifficulte, surNiveau, surFin }: OptionsDeLInvite) {
+export function rejoindreSalon({ equipee, version, niveau, invite, dire, surPartie, surDifficulte, surJoueurs, surNiveau, surFin }: OptionsDeLInvite) {
   let fini = false
   let lien: Lien | null = null
   const finir = (pourquoi: string) => {
@@ -143,6 +144,7 @@ export function rejoindreSalon({ equipee, version, niveau, invite, dire, surPart
         return
       }
       if (m.t === 'niveau') return void ([1, 2, 3].includes(m.numero) && surNiveau(m.numero, String(m.code)))
+      if (m.t === 'joueurs') return surJoueurs(m.joueurs, m.toi)
       const neuve = invite.entendre(m)
       if (m.t === 'partie') {
         surDifficulte(m.difficulte)

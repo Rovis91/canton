@@ -23,12 +23,13 @@ async function arriver(adresse) {
     await page.jusqua(`[...document.querySelectorAll('.menu button')].some((b) => b.textContent.includes(${JSON.stringify(texte)}) && b.getAttribute('aria-disabled') !== 'true')`, `la ligne « ${texte} »`)
     await page.dire(`[...document.querySelectorAll('.menu button')].find((b) => b.textContent.includes(${JSON.stringify(texte)})).click()`)
   }
-  await page.ligne('À plusieurs')
+  if (!adresse?.includes('rejoindre=')) await page.ligne('À plusieurs')
+  await page.jusqua(`document.querySelector('.champs .nom')`, 'l’écran « À plusieurs »')
   await page.dire(`document.querySelector('.champs .nom').value = '${nom}'`)
   return Object.assign(page, { nom })
 }
 const rejoindre = async (page, code) => {
-  await page.dire(`document.querySelector('.champs .code').value = '${code.toLowerCase()}'`)
+  if (code) await page.dire(`document.querySelector('.champs .code').value = '${code.toLowerCase()}'`)
   await page.ligne('Rejoindre')
   await page.jusqua('window.canton?.equipee?.role === "invite"', 'il entre chez l’hôte')
 }
@@ -42,7 +43,7 @@ try {
   const adresse = await hote.dire('location.origin + location.pathname')
   await hote.photo('plusieurs')
   await hote.ligne('Créer une partie')
-  await hote.jusqua('window.canton?.salon?.noms.length && /Rejoindre/.test(canton.salon.texte)', 'le code répond')
+  await hote.jusqua('window.canton?.salon?.joueurs.length && /Rejoindre/.test(canton.salon.texte)', 'le code répond')
   let code = await hote.dire('canton.salon.code')
   etape(`l’hôte a son code, ${await hote.dire('canton.salon.texte')}`)
   await hote.photo('salon')
@@ -52,19 +53,30 @@ try {
   await hote.jusqua(`canton.etat.journal.difficulte !== ${JSON.stringify(avant)} && document.querySelector('.scene.chargement') && ${nomDe}`, 'la difficulté change')
   const choisie = await hote.dire(nomDe)
   const invites = []
+  // Le lien, sur cet ordinateur : l'adresse de la maison y mène aussi, mais un pare-feu peut la fermer.
+  assert.match(await hote.dire(`document.querySelector('.salon .liens span').textContent`), new RegExp(`[?]rejoindre=${code}$`))
+  // Un vrai clic : le navigateur ne copie que dans le geste du joueur.
+  const [x, y] = await hote.dire(`(({ left, top, width, height }) => [left + width / 2, top + height / 2])(document.querySelector('.salon .liens button').getBoundingClientRect())`)
+  for (const type of ['mousePressed', 'mouseReleased']) await hote.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 })
+  await hote.jusqua(`document.querySelector('.salon .liens button').textContent === 'Copié'`, 'le lien se copie', 10)
   for (let i = 1; i < joueurs; i++) {
-    const invite = await arriver(adresse)
+    const parLeLien = i > 1 || joueurs === 2
+    const invite = await arriver(parLeLien ? `${adresse}?rejoindre=${code}` : adresse)
     if (i === 1) {
+      if (parLeLien) assert.equal(await invite.dire(`document.querySelector('.champs .code').value`), code)
+      await invite.photo('invite')
       await invite.dire(`document.querySelector('.champs .code').value = 'ZZZZZ'`)
       await invite.ligne('Rejoindre')
       await invite.jusqua(`/Personne ne répond/.test(document.body.innerText)`, 'un mauvais code le dit')
     }
-    await rejoindre(invite, code)
+    await rejoindre(invite, i === 1 ? code : null)
     invites.push(invite)
   }
   const [premier] = invites
   await premier.jusqua(`/pas encore commencé/.test(document.body.innerText)`, 'il attend l’hôte')
+  await premier.jusqua(`document.querySelectorAll('.salon li:not(.libre)').length === ${joueurs} && /J2 \\(toi\\)/.test(document.querySelector('.salon ol').textContent)`, 'il se voit dans la liste')
   await premier.photo('attente')
+  await hote.photo('salon-plein')
   await entrer(hote)
   await premier.jusqua(`document.body.innerText.includes('Difficulté : ${choisie}.')`, 'il lit la difficulté de l’hôte')
   for (const i of invites) await entrer(i)

@@ -3,7 +3,7 @@ import { creerMenu } from '../son/menu.ts'
 import { creerMusique } from '../son/musique.ts'
 import { OUVERTURE_EN_CHINOIS, traduire } from './paroles.ts'
 import { DefaultLoadingManager, Timer } from 'three'
-import { creerInterface, type Reglages } from '../interface/interface.ts'
+import { creerInterface, type Reglages, type Salon } from '../interface/interface.ts'
 import { DU_MATERIAU, PASSAGES, nombre } from '../interface/textes.ts'
 import { RATION } from '../partie/lagune.ts'
 import { BOURSE } from '../partie/sanctuaire.ts'
@@ -34,7 +34,7 @@ import { lireCode, nouveauCode } from '../reseau/liaison.ts'
 import { creerInvite, creerSolides } from '../reseau/invite.ts'
 import { nomPropre } from '../reseau/messages.ts'
 import { aRelever } from '../partie/equipe.ts'
-import { DE_QUOI_COMMENCER, ENTRER, NIVEAUX, adresseDe, arriver, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
+import { DE_QUOI_COMMENCER, ENTRER, NIVEAUX, REJOINDRE, adresseDe, arriver, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 const parametres = new URLSearchParams(location.search)
@@ -56,6 +56,9 @@ let robotJoueur: RobotJoueur | null = null
 
 // À plusieurs (#124) : le salon ouvert ou rejoint à l'accueil suit ses joueurs d'un niveau au suivant, dans cet onglet.
 const onglet = () => sessionStorage
+/** Il arrive par le lien d'un ami : l'écran « À plusieurs » s'ouvre, le code déjà écrit. */
+const appel = lireCode(parametres.get(REJOINDRE) ?? '')
+parametres.delete(REJOINDRE)
 const equipee: Equipee | null = parametreRobot === null && parametres.has(ENTRER) ? lireEquipee(onglet) : null
 const [hoteIci, inviteIci] = [equipee?.role === 'hote', equipee?.role === 'invite']
 
@@ -160,7 +163,8 @@ const ihm = creerInterface(element('interface'), {
   equipe: {
     role: equipee?.role ?? null,
     nom: nomRetenu(),
-    code: lireEquipee(onglet)?.role === 'invite' ? lireEquipee(onglet)!.code : '',
+    code: appel ?? (lireEquipee(onglet)?.role === 'invite' ? lireEquipee(onglet)!.code : ''),
+    appele: appel !== null,
     creer(nom, numero) {
       retenirLeNom(nom.trim())
       partirAvec({ role: 'hote', code: nouveauCode(), nom: nomPropre(nom), jeton: nouveauJeton() }, numero)
@@ -935,23 +939,25 @@ affichage.moteur.setAnimationLoop(
 charge = true
 retenir()
 const ATTENTE_DE_L_HOTE = 'L’hôte prépare la suite…'
-let salonMontre = { code: '', noms: [] as string[], texte: '' }
-const montrerLeSalon = (plus: Partial<typeof salonMontre>) => ihm.salon((salonMontre = { ...salonMontre, ...plus }))
-if (equipee && hoteIci) {
-  // En réseau local, l'adresse où les autres ordinateurs de la maison trouvent le jeu ; en ligne, celle de cette page.
+let salonMontre: Salon = { code: '', liens: [], joueurs: [], toi: 0, texte: '' }
+const montrerLeSalon = (plus: Partial<Salon>) => ihm.salon((salonMontre = { ...salonMontre, ...plus }))
+if (equipee) {
+  // Le lien à envoyer : en réseau local, l'adresse où les autres ordinateurs de la maison trouvent le jeu, ou les adresses ; en ligne, celle de cette page.
   const maison = ['localhost', '127.0.0.1'].includes(location.hostname) ? await fetch('adresse-locale.txt').then((r) => (r.ok ? r.text() : ''), () => '') : ''
-  const ou = /^http:\/\/[\d./:]+( ou http:\/\/[\d./:]+)*$/.test(maison) ? maison : ['localhost', '127.0.0.1'].includes(location.hostname) ? '' : location.origin + location.pathname
-  const texte = `${ou ? `Le jeu s’ouvre à ${ou}\n` : ''}« À plusieurs », puis « Rejoindre ». On peut arriver en cours de partie, et ce menu ne l’arrête pas.`
-  const noms = () => [`${equipee.nom} (toi)`, ...(salonDHote?.hote.presents ?? []).map(({ nom, joue }) => (joue ? nom : `${nom} : prêt à entrer`))]
+  const ou = /^http:\/\/[\d./:]+( ou http:\/\/[\d./:]+)*$/.test(maison) ? maison.split(' ou ') : ['localhost', '127.0.0.1'].includes(location.hostname) ? [] : [location.origin + location.pathname]
+  montrerLeSalon({ code: equipee.code, liens: ou.map((adresse) => `${adresse}?${REJOINDRE}=${equipee.code}`) })
+}
+if (equipee && hoteIci) {
+  const texte = 'Envoie le lien, ou donne le code : « À plusieurs », puis « Rejoindre ». On peut arriver en cours de partie.'
   salonDHote = ouvrirSalon({
     code: equipee.code, version: VERSION_DU_JEU, niveau: niveau.numero, difficulte: () => reglages.difficulte, nom: equipee.nom,
     // Au premier niveau, on commence comme l'hôte, les mains vides ; aux autres, avec ce qu'on portait, sinon de quoi commencer.
     equipement: (jeton) => (niveau.numero === 1 ? undefined : Object.hasOwn(equipee.equipements ?? {}, jeton) ? equipee.equipements![jeton] : DE_QUOI_COMMENCER),
-    surChangement: () => montrerLeSalon({ noms: noms() }),
+    surChangement: () => montrerLeSalon({ joueurs: salonDHote!.hote.joueurs() }),
     dire: (souci) => montrerLeSalon({ texte: souci ?? texte }),
   })
+  montrerLeSalon({ texte: 'J’ouvre le code…' })
   salonDHote.hote.suivre(premiereOuSuivante)
-  montrerLeSalon({ code: equipee.code, noms: noms(), texte: 'J’ouvre le code…' })
   // Un onglet caché ne reçoit plus d'images : un métronome à part fait vivre la partie des autres.
   const metronome = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'])))
   let [dernierBattement, enTrop] = [performance.now(), 0]
@@ -969,7 +975,7 @@ if (equipee && invite) {
     ihm.pret(texte === null, texte ?? undefined)
     // En pleine partie, aucun menu ne le dirait.
     if (enJeu) annonce = { texte: texte ?? '', fin: texte ? Infinity : 0 }
-    montrerLeSalon({ code: '', noms: [], texte: texte ?? `Tu peux entrer dans la partie. Difficulté : ${DIFFICULTES[reglages.difficulte].nom}.` })
+    montrerLeSalon({ texte: texte ?? `Tu peux entrer dans la partie. Difficulté : ${DIFFICULTES[reglages.difficulte].nom}.` })
   }
   salonDInvite = rejoindreSalon({
     equipee, version: VERSION_DU_JEU, niveau: niveau.numero, invite,
@@ -980,10 +986,12 @@ if (equipee && invite) {
       if (invite.entree) montrerLeSalon({ texte: 'La partie continue pendant ce menu.' })
     },
     surDifficulte(nom) { if (Object.hasOwn(DIFFICULTES, nom)) reglages.difficulte = nom as NomDifficulte },
+    surJoueurs: (joueurs, toi) => montrerLeSalon({ joueurs, toi }),
     surNiveau: (numero, code) => void partirAvec({ ...equipee, code }, numero),
     surFin(pourquoi) {
       if (document.pointerLockElement) document.exitPointerLock()
       else if (enJeu) suspendre()
+      montrerLeSalon({ code: '', liens: [], joueurs: [] })
       attendre(pourquoi)
     },
   })

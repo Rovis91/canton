@@ -28,6 +28,8 @@ export const NIVEAUX: readonly [Niveau, Niveau, Niveau] = [
 export const niveauDemande = (adresse: URLSearchParams): Niveau => NIVEAUX[adresse.get('niveau') === '3' ? 2 : adresse.get('niveau') === '2' ? 1 : 0]
 /** On vient de choisir ce niveau : sa page montre qu'il se charge, sans repasser par l'accueil. */
 export const ENTRER = 'entrer'
+/** Le code de l'ami qui invite, dans le lien qu'il a envoyé. */
+export const REJOINDRE = 'rejoindre'
 /** L'adresse où ce niveau commence, les autres paramètres gardés. */
 export function adresseDe(adresse: URLSearchParams, numero: Niveau['numero']) {
   const p = new URLSearchParams(adresse)

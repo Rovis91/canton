@@ -238,7 +238,7 @@ describe('un invité', () => {
     fil().bouts[0].surFin()
     jouer(5)
     expect(partie.etat.equipiers[1]!.present).toBe(false)
-    expect(hote.presents).toHaveLength(0)
+    expect(hote.joueurs()).toHaveLength(1)
     brancher()
     jouer(60)
     expect(partie.etat.equipiers).toHaveLength(2)
@@ -258,7 +258,8 @@ describe('un invité', () => {
     expect(d!.recu).toEqual([{ t: 'refus', raison: 'complet' }])
     expect(frapper('b').recu[0]!.t).toBe('bienvenue')
     expect(b!.recu.at(-1)).toEqual({ t: 'refus', raison: 'ailleurs' })
-    expect(hote.presents).toHaveLength(3)
+    expect(hote.joueurs()).toHaveLength(4)
+    expect(c!.recu.at(-1)).toEqual({ t: 'joueurs', joueurs: hote.joueurs(), toi: 2 })
   })
 
   it('part, revient ou entre pendant que l’hôte prépare la partie suivante, sans rien casser', async () => {
