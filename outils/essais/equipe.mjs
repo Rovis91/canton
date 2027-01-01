@@ -1,5 +1,5 @@
 // À plusieurs (#124), dans le jeu construit et par le vrai service de codes : créer, rejoindre, jouer, tomber, relever, partir, revenir, changer de niveau, finir.
-//   npm run essai:equipe -- [joueurs, 2 à 4] [dossier de captures]      NIVEAU=2 : au village ; internet nécessaire
+//   npm run essai:equipe -- [joueurs, 2 à 4] [dossier de captures]      NIVEAU=2 : au village ; RELAIS=1 : par le relais seul ; internet nécessaire
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'

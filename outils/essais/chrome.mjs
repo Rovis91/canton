@@ -1,4 +1,4 @@
-// Le jeu servi et un Chrome sans fenêtre pour le piloter : interface.mjs et photo.mjs s'en servent.  NIVEAU=2 : le second niveau. ACCUEIL=1 : s'arrêter à l'accueil, où rien n'est encore chargé.
+// Le jeu servi et un Chrome sans fenêtre pour le piloter : interface.mjs et photo.mjs s'en servent.  NIVEAU=2 : le second niveau. ACCUEIL=1 : s'arrêter à l'accueil, où rien n'est encore chargé. RELAIS=1 : à plusieurs, ne passer que par le relais.
 import { spawn } from 'node:child_process'
 import { rmSync } from 'node:fs'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -66,7 +66,7 @@ export async function ouvrir(adresseDonnee, port = 4197) {
     await cmd('Page.enable')
     await cmd('Runtime.enable')
     await cmd('Emulation.setFocusEmulationEnabled', { enabled: true })
-    await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS })
+    await cmd('Page.addScriptToEvaluateOnNewDocument', { source: SANS_SOURIS + (process.env.RELAIS ? ';RTCPeerConnection = class extends RTCPeerConnection { constructor(c) { super({ ...c, iceTransportPolicy: "relay" }) } }' : '') })
     await cmd('Page.navigate', { url: `${adresse}${adresse.includes('?') ? '&' : '?'}${process.env.ACCUEIL ? '' : 'entrer=1&'}${process.env.NIVEAU ? `niveau=${process.env.NIVEAU}` : ''}` })
     return { cmd, dire, exceptions, avertis, fermer }
   } catch (erreur) {

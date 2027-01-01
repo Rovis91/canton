@@ -1,4 +1,4 @@
-// Relier deux navigateurs (#124) : PeerJS les présente l'un à l'autre par un code court, puis ils se parlent directement. https://peerjs.com/docs/
+// Relier deux navigateurs (#124) : PeerJS les présente l'un à l'autre par un code court, puis ils se parlent directement, ou par notre relais si rien d'autre ne passe. https://peerjs.com/docs/
 // Chargé à la demande : seul, le jeu ne contacte personne.
 import type { DataConnection, Peer } from 'peerjs'
 import type { Lien } from './messages.ts'
@@ -13,6 +13,17 @@ export function lireCode(texte: string) {
   return code.length === LONGUEUR && [...code].every((l) => LETTRES.includes(l)) ? code : null
 }
 const adresse = (code: string) => `canton-xiguan-${code}`
+const RELAIS = 'srv705363.hstgr.cloud:3478'
+/** Le mot de passe du relais se lit forcément dans la page : ce sont les limites de débit du serveur qui le protègent. */
+const OPTIONS = {
+  debug: 0,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: [`turn:${RELAIS}?transport=udp`, `turn:${RELAIS}?transport=tcp`], username: 'canton', credential: 'aa1fc220b28d74c34b9dfc8ae99f184b' },
+    ],
+  },
+}
 
 const [BATTEMENT, SILENCE] = [1000, 10]
 const VIVANT = '.'
@@ -60,7 +71,7 @@ export async function ouvrirLeCode(code: string, accueillir: (lien: Lien) => voi
   let pair: Peer
   let ferme = false
   const ouvrir = () => {
-    pair = new Pair(adresse(code), { debug: 0 })
+    pair = new Pair(adresse(code), OPTIONS)
     pair.on('open', () => dire(null))
     pair.on('connection', (c) => c.on('open', () => accueillir(habiller(c))))
     // Le service de présentation oublie parfois : on se présente à nouveau. Ceux qui jouent déjà ne le sentent pas.
@@ -85,7 +96,7 @@ export type Echec = 'introuvable' | 'injoignable'
 /** Appelle l'hôte qui a ce code. Échoue par un `Echec`. */
 export async function appeler(code: string): Promise<Lien> {
   const { Peer: Pair } = await import('peerjs')
-  const pair = new Pair({ debug: 0 })
+  const pair = new Pair(OPTIONS)
   return new Promise<Lien>((oui, non) => {
     const rater = (echec: Echec) => {
       clearTimeout(delai)

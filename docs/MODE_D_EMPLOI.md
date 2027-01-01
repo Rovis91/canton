@@ -55,7 +55,7 @@ Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier 
 
 ## À plusieurs
 
-Jusqu'à quatre, en ligne, sans VPN. À l'accueil, « À plusieurs » :
+Jusqu'à quatre, en ligne. À l'accueil, « À plusieurs » :
 
 - **Tu invites** : ton nom, la difficulté (à changer aussi avant « Rejouer »), « Créer une partie ». Le code s'affiche, avec un lien à copier et la liste des joueurs ; Échap les remontre. La première fois, dis oui à Windows (réseaux privés). Garde ta page ouverte : le jeu tourne chez toi.
 - **Tu rejoins** : le lien, ou ton nom et le code, même en cours de partie. Onglet fermé, tu repars de zéro.
