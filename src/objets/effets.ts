@@ -42,8 +42,6 @@ const BRAISE: Sorte = { chute: -1.6, vie: 1.1, tailles: [0.045, 0.02], couleur: 
 /** L'eau : ce qui jaillit, et la brume qui reste un instant. */
 const JET: Sorte = { chute: 9.8, vie: 0.75, tailles: [0.10, 0.05], couleur: [0.62, 0.66, 0.60], opacite: 0.85, lueur: 0 }
 const EMBRUN: Sorte = { chute: 1.4, vie: 0.6, tailles: [0.3, 1.3], couleur: [0.55, 0.58, 0.54], opacite: 0.42, lueur: 0 }
-/** Le trait d'une balle alliée : des points de feu le long de son chemin. */
-const TRAIT: Sorte = { chute: 0, vie: 0.16, tailles: [0.07, 0.02], couleur: [2.2, 1.5, 0.6], opacite: 0.9, lueur: 1 }
 /** Bouffées et braises d'un feu, par seconde et par mètre carré. */
 const [BOUFFEES, BRAISES] = [0.8, 0.9]
 const GOUTTE: Sorte = { chute: 9.8, vie: 0.6, tailles: [0.2, 0.13], couleur: FRAIS, opacite: 1, lueur: 0, net: 'goutte' }
@@ -342,12 +340,9 @@ export function creerEffets(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, 
     },
     /** De l'eau jaillit ; `force` 1 : un corps y tombe, 3 : le crabe en sort. */
     eclabousser,
-    /** Un allié tire, d'ici à là. */
-    tracer(de: Trio, vers: Trio) {
+    /** Un allié tire d'ici : l'éclair seul, rien ne montre la balle en chemin (porteur, 2027-01-02). */
+    flamber(de: Trio) {
       lancer({ ...ECLAIR, vie: 0.08, tailles: [0.5, 0.8] }, de, [0, 0, 0])
-      const [a, b] = [new THREE.Vector3(...de), new THREE.Vector3(...vers)]
-      const n = Math.min(40, Math.ceil(a.distanceTo(b) / 0.8))
-      for (let i = 1; i < n; i++) lancer(TRAIT, a.clone().lerp(b, i / n).toArray(), [0, 0, 0])
     },
     /** La bouteille se brise en ce point : le verre vole, l'essence s'enflamme d'un coup. */
     briser([x, y, z]: Trio) {

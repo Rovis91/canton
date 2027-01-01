@@ -5,9 +5,12 @@ import { mondeDe } from '../goules/commun.ts'
 import { preparerChute } from '../goules/monde.ts'
 import type { Decor } from '../partie/decor.ts'
 import { EN_VOL, creerDebris } from './debris.ts'
+import { ChargeurDeModeles } from './glb.ts'
+
+const MOBILES = import.meta.glob<string>('./modeles/mobiles.glb', { query: '?url&inline', import: 'default', eager: true })
 
 /** Une palissade de trente planches, un sol, et un socle qu'on peut ôter. */
-async function preparer() {
+async function preparer(modele?: THREE.Mesh) {
   await preparerChute()
   const monde = mondeDe({ paves: [{ centre: [0, -0.5, 0], taille: [60, 1, 60] }] } as unknown as Decor)
   const index: number[] = []
@@ -19,10 +22,10 @@ async function preparer() {
   }
   const geometrie = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(sommets, 3)).setIndex(index)
   geometrie.computeVertexNormals()
-  const objet = new THREE.Mesh(geometrie, new THREE.MeshBasicMaterial())
-  objet.name = 'palissade'
+  const objet = modele ?? new THREE.Mesh(geometrie, new THREE.MeshBasicMaterial())
+  objet.name ||= 'palissade'
   const scene = new THREE.Scene()
-  const debris = creerDebris(scene, objet.material, [objet], 'palissade', monde)
+  const debris = creerDebris(scene, objet.material as THREE.Material, [objet], objet.name, monde)
   const lot = scene.getObjectByName('debris') as THREE.BatchedMesh
   const etat = (socle: boolean) => ({ emplacements: [{ nom: 'socle', solidite: socle ? 1 : 0, volume: { centre: [0, 0.75, 0], taille: [8, 1.5, 8] } }], bidons: [] }) as unknown as Parameters<typeof monde.accorder>[0]
   const vivre = (secondes: number) => {
@@ -47,6 +50,21 @@ test('arrêtées, les pièces retombent quand leur appui s’en va', async () =>
   monde.accorder(etat(false))
   vivre(8)
   expect(Math.max(...hauteurs())).toBeLessThan(0.6)
+})
+
+// Les panneaux sans épaisseur d'un tas de caisses restaient en l'air ; le corps d'un mur de rue restait debout, et l'on passait à travers (porteur, 2027-01-02).
+test('ce que jettent les vrais modèles : rien ne reste en l’air, ni debout comme un mur', async () => {
+  const o = Uint8Array.from(atob(Object.values(MOBILES)[0]!.split(',')[1]!), (c) => c.charCodeAt(0))
+  const { scene } = await new Promise<{ scene: THREE.Group }>((ok, echec) => new ChargeurDeModeles().parse(o.buffer, '', ok as never, echec))
+  for (const nom of ['barricade-abimee', 'tas-caisses-abime', 'palissade-abimee', 'porte-fendue', 'briques-fendue', 'bambous-fendue', 'rue-fendue', 'ligne-fendue', 'bouchon-fendue']) {
+    const modele = scene.getObjectByName(nom) as THREE.Mesh
+    expect(modele, nom).toBeDefined()
+    const { debris, objet, etat, vivre, hauteurs } = await preparer(modele)
+    debris.briser(objet, etat(false))
+    vivre(25)
+    expect(debris.compte().enVol, nom).toBe(0)
+    expect(Math.max(0, ...hauteurs()), nom).toBeLessThan(0.75)
+  }
 })
 
 test('soufflée au moment de s’arrêter, une pièce ne reste pas en l’air', async () => {

@@ -14,6 +14,10 @@ export const [EN_VOL, AU_SOL] = [80, 240]
 const [PAR_OBJET, AU_MOINS] = [22, 4]
 /** Au bout de ce temps une pièce s'arrête où elle est (s) : une sur cinq roulerait sans fin sur une arête. */
 const DUREE = 7
+/** Plus mince que cela (m), une pièce n'a pas de poids et resterait en l'air ; un pan plus large que `PAN` dans ses deux grands sens tiendrait debout comme un mur qu'on traverse. Les deux passent dans la poussière. */
+const [MINCE, PAN] = [0.01, 1]
+/** Elle tombe ou rebondit encore (m/s) : on ne l'arrête pas là. */
+const TOMBE = 0.3
 /** Ce que l'explosion arrache au sol, des morceaux de brique plus petits que `GRAVAT` (m). */
 const [GRAVATS, GRAVAT] = [9, 0.45]
 /** Un objet qui cède moins de tant de secondes après une explosion est soufflé par elle. */
@@ -24,13 +28,26 @@ interface Lancee {
   instance: number
   echelle: THREE.Vector3
   points: Float32Array
+  /** Combien de fois on l'a fait basculer. */
+  bascules: number
   /** null : elle ne bouge plus. */
   debris: Debris | null
 }
 
+/** Ce que ces points couvrent le long de cet axe (m). */
+function etendue(points: Float32Array, axe: number) {
+  const v = points.filter((_, i) => i % 3 === axe)
+  return Math.max(...v) - Math.min(...v)
+}
+/** Cette pièce tombe et se couche comme une planche ou une brique. */
+function volante(points: Float32Array) {
+  const [mince, large] = [0, 1, 2].map((axe) => etendue(points, axe)).sort((a, b) => a - b) as [number, number, number]
+  return mince >= MINCE && large <= PAN
+}
+
 /** `modeles` : tout ce qui peut céder, par son nom ; `gravats` : le modèle dont les plus petites pièces volent aux explosions, s'il en part. */
 export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, modeles: THREE.Mesh[], gravats: string | null, monde: MondeDuJeu) {
-  const pieces = new Map(modeles.map((m) => [m.name, defaire(m.geometry, m.scale).sort((a, b) => b.taille - a.taille)]))
+  const pieces = new Map(modeles.map((m) => [m.name, defaire(m.geometry, m.scale).filter(({ points }) => volante(points)).sort((a, b) => b.taille - a.taille)]))
   const toutes = [...pieces.values()].flat()
   const lot = new THREE.BatchedMesh(AU_SOL, toutes.reduce((s, p) => s + p.geometrie.getAttribute('position').count, 0), toutes.reduce((s, p) => s + p.geometrie.getIndex()!.count, 0), matiere)
   lot.name = 'debris'
@@ -50,6 +67,23 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
     lot.deleteInstance(l.instance)
     lancees.splice(lancees.indexOf(l), 1)
   }
+  const tombe = (l: Lancee) => Math.abs(l.debris!.corps.linvel().y) > TOMBE
+  /** Une planche tombée tout droit tient en équilibre sur son bout : on la fait basculer, trois fois au plus ; appuyée à un mur, elle y reste. */
+  function bascule(l: Lancee) {
+    if (l.bascules >= 3 || l.piece.taille < 0.6) return false
+    let [bas, haut] = [Infinity, -Infinity]
+    for (let i = 0; i < l.points.length; i += 3) {
+      const { y } = vers.fromArray(l.points, i).applyQuaternion(tour)
+      ;[bas, haut] = [Math.min(bas, y), Math.max(haut, y)]
+    }
+    if (haut - bas < 0.7 * l.piece.taille) return false
+    l.bascules++
+    l.debris!.relancer([0, 0, 0])
+    // Autour de sa largeur, du côté où elle est mince.
+    const [, large] = [0, 1, 2].sort((a, b) => etendue(l.points, a) - etendue(l.points, b))
+    l.debris!.corps.setAngvel(vers.set(0, 0, 0).setComponent(large!, 2 + l.bascules).applyQuaternion(tour), true)
+    return true
+  }
   function arreter(l: Lancee) {
     l.debris!.oter()
     l.debris = null
@@ -58,14 +92,14 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
   function lancer(piece: Piece, ou: THREE.Vector3, sens: THREE.Quaternion, taille: THREE.Vector3, vitesse: Triplet, tourne: number, deja?: Lancee) {
     const enVol = lancees.filter((l) => l.debris)
     // Encore en l'air, la plus ancienne ne s'arrête pas : elle s'efface.
-    if (enVol.length >= EN_VOL) (enVol[0]!.debris!.age > 2 ? arreter : effacer)(enVol[0]!)
+    if (enVol.length >= EN_VOL) (enVol[0]!.debris!.age > 2 && !tombe(enVol[0]!) ? arreter : effacer)(enVol[0]!)
     if (!deja && lancees.length >= AU_SOL) effacer(lancees[0]!)
     const points = deja?.points ?? piece.points.map((v, i) => v * taille.getComponent(i % 3))
     const debris = monde.jeter({ points, position: ou.toArray(), rotation: sens.toArray() as [number, number, number, number], vitesse, tour: [h(tourne), h(tourne), h(tourne)] })
     if (!debris) return // une lame sans épaisseur n'a pas de forme à faire tomber
-    if (deja) return void (deja.debris = debris)
+    if (deja) return void Object.assign(deja, { debris, bascules: 0 })
     const instance = lot.addInstance(formes.get(piece)!)
-    lancees.push({ piece, instance, echelle: taille.clone(), points, debris })
+    lancees.push({ piece, instance, echelle: taille.clone(), points, bascules: 0, debris })
     lot.setMatrixAt(instance, matrice.compose(ou, sens, taille))
   }
   /** La vitesse que l'explosion donne à ce point : plus près, plus fort, et toujours vers le haut. */
@@ -128,7 +162,7 @@ export function creerDebris(scene: THREE.Object3D, matiere: THREE.Material, mode
         const { corps, age } = l.debris
         lot.setMatrixAt(l.instance, matrice.compose(place.copy(corps.translation()), tour.copy(corps.rotation()), l.echelle))
         if (place.y < -20) effacer(l)
-        else if (corps.isSleeping() || age > DUREE) arreter(l)
+        else if (corps.isSleeping() || (age > DUREE && !tombe(l))) { if (!bascule(l)) arreter(l) }
       }
     },
     vider() {

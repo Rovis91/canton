@@ -8,30 +8,39 @@ import { RAD, type Description, type Forme, type Pose, type Triplet } from './ch
 export const PAS_CHUTE = 1 / 60
 /** Au plus tant de pas par image : en retard, la chute ralentit au lieu de retarder l'image d'après. */
 const PAS_PAR_IMAGE = 3
-/** Un corps est figé après ce temps sans bouger, et au plus tard à `DELAI_CHUTE` : un corps articulé ne s'endort pas seul (docs/recherche/bibliotheques.md, « Corps qui tombent »). Ces délais se comptent depuis qu'il porte sur quelque chose. */
-const CALME = 0.5
-/**
- * À partir de cet instant le corps est freiné de plus en plus : coincé entre le sol et des butées qui se contredisent, un membre
- * gigotait sans fin (16 morts d'essai sur 72 allaient jusqu'au délai). Les butées restent : sans elles, le corps se vrille à terre.
- */
-const FREIN = 0.6
-/** Presque arrêté : sa `vitesse` (m/s), seul par terre ou mêlé à d'autres morts. Freiné trop tôt, un corps du tas resterait raide en travers. */
-const [LENT_SEUL, LENT_EN_TAS] = [0.2, 0.12]
-/** Au-delà de ce temps d'appui (s), ce qui bouge encore ne s'affaisse plus : un membre gigote. */
-const S_AFFAISSE = 4
+/** Un corps articulé ne s'endort pas seul (docs/recherche/bibliotheques.md, « Corps qui tombent »). Ces délais, en secondes, se comptent depuis qu'il porte sur quelque chose. */
+interface Arret {
+  /** Il est figé après ce temps sans bouger, et au plus tard à `delai`. */
+  calme: number
+  delai: number
+  /**
+   * À partir de cet instant le corps est freiné de plus en plus : coincé entre le sol et des butées qui se contredisent, un membre
+   * gigotait sans fin (16 morts d'essai sur 72 allaient jusqu'au délai). Les butées restent : sans elles, le corps se vrille à terre.
+   */
+  frein: number
+  /** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
+  finDesTours: number
+  /** Presque arrêté : sa `vitesse` (m/s). */
+  lent: number
+  /** Au-delà de ce temps d'appui, ce qui bouge encore ne s'affaisse plus : un membre gigote. */
+  affaisse: number
+}
+/** Seul par terre, il ne vibre plus deux secondes après sa chute (porteur, 2027-01-02) : réglé sur soixante morts, le temps à gigoter y tombe de moitié. */
+const SEUL: Arret = { calme: 0.2, delai: 2, frein: 0.5, finDesTours: 0.8, lent: 0.3, affaisse: 1.2 }
+/** Mêlé à d'autres morts, il prend son temps : freiné trop tôt, un corps du tas resterait raide en travers. */
+export const EN_TAS: Arret = { calme: 0.5, delai: 8, frein: 0.6, finDesTours: 1, lent: 0.12, affaisse: 4 }
 /** Ce frein ne retient pas ce qui descend plus que cela : un corps dont l'appui se dérobe continue de tomber. */
 const FREIN_DE_CHUTE = 2
 /** Sans rien toucher pendant ce temps, il tombe : ni frein ni délai avant qu'il porte de nouveau. Un rebond est plus court. */
 const EN_L_AIR = 0.15
-/** À partir de cet instant plus rien ne tourne : le frein a déjà presque tout arrêté, seul un avant-bras roulait encore sur lui-même. */
-const FIN_DES_TOURS = 1
-export const DELAI_CHUTE = 8
 /** Quoi qu'il arrive, même tombé hors du décor, il ne se calcule pas plus longtemps. */
 const FIN = 15
 /** Ce qui ralentit un corps qui tombe librement : ce qu'il avance, ce qu'il tourne. */
 const LIBRE = [0.2, 1] as const
 /** Les morts dont l'image est cuite (morts.ts) ne bougent plus et portent encore les autres : les derniers seulement. */
 const SOCLES = 200
+/** Le bassin plus haut que cela au-dessus du pied d'une construction (m) : le mort est couché sur elle, pas devant. */
+const PERCHE = 0.5
 /** Deux corps plus proches que cela (m, de bassin à bassin) peuvent se porter l'un l'autre. */
 const VOISINS = 1.7
 /** Ce qui ramène vers sa place un vivant renversé (m/s² par mètre d'écart) : le frottement du sol le retient à une vingtaine de centimètres. Valeur de goût. */
@@ -78,8 +87,8 @@ export interface Chute {
    * il ne tombe pas sans lui : plus il s'en éloigne, plus il peut descendre, comme sur un escalier.
    */
   attirer(la: { x: number; z: number; pieds: number }, dt: number): void
-  /** Son image ne bougera plus : il porte encore les autres, et c'est tout. */
-  abandonner(): void
+  /** Son image ne bougera plus : il porte encore les autres, et c'est tout. `tombe` : ce qui le portait s'en va, et il quitte le monde au lieu de rester en l'air. */
+  abandonner(tombe?: () => void): void
   /** Il quitte le monde ; ceux qu'il portait tombent. */
   liberer(): void
 }
@@ -128,7 +137,7 @@ export function creerMonde(solides: Solide[]) {
 
   const enChute = new Set<Interne>()
   const figees = new Set<Interne>()
-  const socles: RAPIER.RigidBody[][] = []
+  const socles: { membres: RAPIER.RigidBody[]; bassin: RAPIER.Vector; tombe: (() => void) | undefined }[] = []
   const debris: { corps: RAPIER.RigidBody; age: number }[] = []
   let reste = 0
   const suivis: ((proche: (la: RAPIER.Vector) => boolean) => void)[] = []
@@ -239,15 +248,16 @@ export function creerMonde(solides: Solide[]) {
           m.enLAir = touche.has(m) ? 0 : m.enLAir + PAS_CHUTE
           if (m.enLAir <= EN_L_AIR) m.pose += PAS_CHUTE
           else if (m.pose) (m.pose = m.lent = 0), freiner(m, ...LIBRE, false)
+          const arret = m.mele ? EN_TAS : SEUL
           // Tant qu'il s'affaisse, rien ne le retient : freiné trop tôt, il resterait raide en travers du tas.
-          if (m.pose) m.lent = Math.max(0, m.lent + (vitesse(m) < (m.mele ? LENT_EN_TAS : LENT_SEUL) || m.pose > S_AFFAISSE ? PAS_CHUTE : -PAS_CHUTE))
-          if (m.lent > FREIN) {
-            const frein = Math.exp(3 * (m.lent - FREIN))
-            freiner(m, Math.min(frein, FREIN_DE_CHUTE), 3 * frein, m.lent > FIN_DES_TOURS)
+          if (m.pose) m.lent = Math.max(0, m.lent + (vitesse(m) < arret.lent || m.pose > arret.affaisse ? PAS_CHUTE : -PAS_CHUTE))
+          if (m.lent > arret.frein) {
+            const frein = Math.exp(3 * (m.lent - arret.frein))
+            freiner(m, Math.min(frein, FREIN_DE_CHUTE), 3 * frein, m.lent > arret.finDesTours)
           }
           if (aBouge(m)) m.repere = { instant: temps, poses: relever(m.membres) }
           // Posé sur un corps qui tombe encore, il attend que l'autre s'arrête.
-          m.repos = (touche.get(m) === 2 && (temps - m.repere.instant >= CALME || m.pose >= DELAI_CHUTE)) || temps - debut >= FIN
+          m.repos = (touche.get(m) === 2 && (temps - m.repere.instant >= arret.calme || m.pose >= arret.delai)) || temps - debut >= FIN
           if (!m.repos) continue
           for (const c of m.membres) c.setBodyType(RAPIER.RigidBodyType.Fixed, false) // il reste où il est, et porte les autres
           habiller(DU_FIGE, m)
@@ -296,13 +306,13 @@ export function creerMonde(solides: Solide[]) {
           c.setLinvel({ x: v.x + dx * force, y: manque > 0 ? Math.max(v.y, Math.min(4, 10 * manque)) : v.y, z: v.z + dz * force }, true)
         }
       },
-      abandonner() {
+      abandonner(tombe) {
         if (parti) return
         parti = true
         enChute.delete(chute)
         figees.delete(chute)
-        socles.push(tous)
-        if (socles.length > SOCLES) for (const c of socles.shift()!) monde.removeRigidBody(c)
+        socles.push({ membres: tous, bassin: milieu.translation(), tombe })
+        if (socles.length > SOCLES) for (const c of socles.shift()!.membres) monde.removeRigidBody(c)
       },
       liberer() {
         if (parti) return
@@ -335,6 +345,16 @@ export function creerMonde(solides: Solide[]) {
       const [{ centre }, loin] = [solide, Math.hypot(...solide.demi) + 1]
       return () => {
         monde.removeCollider(forme, false)
+        // Un mort cuit ne sait plus tomber : couché dessus, il disparaît dans la poussière avec ce qui le portait.
+        const [qx, qy, qz, qw] = solide.rotation
+        const tour = new Quaternion(-qx, -qy, -qz, qw)
+        for (const socle of [...socles]) {
+          const { x, y, z } = new Vector3().copy(socle.bassin).sub(new Vector3(...centre)).applyQuaternion(tour)
+          if (Math.abs(x) > solide.demi[0] + 0.2 || Math.abs(z) > solide.demi[2] + 0.2 || y < PERCHE - solide.demi[1]) continue
+          socles.splice(socles.indexOf(socle), 1)
+          for (const c of socle.membres) monde.removeRigidBody(c)
+          socle.tombe?.()
+        }
         ebranler((b) => Math.hypot(b.x - centre[0], b.y - centre[1], b.z - centre[2]) < loin)
       }
     },
@@ -381,7 +401,7 @@ export function creerMonde(solides: Solide[]) {
     /** Une autre partie commence : plus un corps, plus un éclat ; le décor reste. */
     vider() {
       for (const chute of [...enChute, ...figees]) chute.abandonner()
-      for (const membres of socles.splice(0)) for (const c of membres) monde.removeRigidBody(c)
+      for (const { membres } of socles.splice(0)) for (const c of membres) monde.removeRigidBody(c)
       for (const { corps } of debris.splice(0)) monde.removeRigidBody(corps)
     },
     /** Combien tombent, sont figés et peuvent se réveiller, ne sont plus qu'un appui ; combien d'éclats bougent. */

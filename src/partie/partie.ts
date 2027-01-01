@@ -1550,7 +1550,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
       amenager()
     }
-    etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
+    etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && ouvertures.praticable(p.nom) && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
     etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
   }
 
@@ -1671,6 +1671,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         perso.grappin = g && quel !== null && quel !== perso.rang ? { ...g, autre: true } : g
       }
       etat.ennemis = ennemis.etat()
+      physique.entasser(ennemis.tas())
       for (const { perso } of joueurs) perso.signal = !perso.chute && etat.ennemis.some((e) => contreLui(e, perso.rang))
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements

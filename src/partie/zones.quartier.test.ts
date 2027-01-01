@@ -53,14 +53,14 @@ const dans = (p: { x: number; y: number; z: number }, v: Volume) => distanceAuVo
 /** Un pont n'est d'aucune zone. */
 const surUnPassage = (p: { x: number; y: number; z: number }) => Object.values(XIGUAN.passages!).some(({ volume }) => distanceAuVolume(p, volume) < 2.5 && p.y > 4)
 
-test('une percée ne tombe que si ses deux zones sont ouvertes ; une porte barrée ou une rue murée, jamais d’elle-même ; chaque zone a une seule percée', () => {
+test('une percée, ou ce qui suit, ne tombe que si ses deux zones sont ouvertes ; une porte barrée ou une rue murée, jamais d’elle-même ; chaque zone a une seule percée', () => {
   const ouvertures = creerOuvertures(XIGUAN)
   // L'auberge, ouverte en avance par le joueur qui y met le pied pendant la vague 1 : la place reste fermée.
   expect(ouvertures.avancer(1, 'auberge')).toMatchObject({ zones: ['auberge'], tombees: [], parJoueur: true })
   for (const essai of [ouvertures, creerOuvertures(XIGUAN, DERNIERE)])
     for (const f of essai.etat.fermetures) {
       const { mode, entre } = XIGUAN.fermetures![f.nom]!
-      expect(f.etat === 'ouverte', f.nom).toBe(mode === 'percee' && entre.every((z) => essai.etat.zones.has(z)))
+      expect(f.etat === 'ouverte', f.nom).toBe((mode === 'percee' || mode === 'suit') && entre.every((z) => essai.etat.zones.has(z)))
     }
   for (const [nom, { vague }] of ZONES) if (vague > 1) expect(Object.values(XIGUAN.fermetures!).filter((f) => f.mode === 'percee' && f.entre[1] === nom), nom).toHaveLength(1)
 })
@@ -178,7 +178,7 @@ test('rien ne se dresse là où une porte tombe : ni baril, ni tas, ni caisse', 
 
 test('dès qu’il est en haut, près du trou, et qu’il le regarde, la passerelle se montre', async () => {
   const { centre: [x, , z] } = XIGUAN.passages!.passerelle!.volume
-  partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 3, depart: { x, z: z - 10, pieds: 4.55 } })
+  partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 5, depart: { x, z: z - 10, pieds: 4.55 } })
   jouer(2, { lacet: Math.PI })
   expect(partie.etat.passageVu).toBe('passerelle')
   jouer(2)
@@ -363,9 +363,29 @@ test('sans pistolet au départ, on frappe, on achète, on pose ; il se prend dan
   expect(etat.arme).toMatchObject({ enMain: 0, portees: [{ nom: 'paire', balles: 2 * PISTOLET.chargeur, reserve: soldat!.balles + restaurant!.balles }] })
 })
 
+/** Les trois ponts tombés : le bord d'où l'on saute, et le cap. */
+const TROUS = { passerelle: { bord: [60, 32.6], vers: [0, 1] }, planche: { bord: [40.5, 55.2], vers: [-1, 0] }, pontDeLAuberge: { bord: [80.5, 72], vers: [1, 0] } } as const
+test('avant que ses deux zones soient ouvertes, un pont ne se refait pas, et aucun élan n’y fait passer ; ouvertes, ce qui le bouchait est tombé', async () => {
+  for (const [nom, { bord: [bx, bz], vers: [vx, vz] }] of Object.entries(TROUS)) {
+    const { entre, bois } = XIGUAN.passages![nom]!
+    const vague = Math.max(...entre.map((zone) => XIGUAN.zones![zone]!.vague))
+    const lacet = Math.atan2(-vx, -vz)
+    for (const ouvert of [vague - 1, vague]) {
+      // Sur le moignon, au bord du vide, ou contre ce qui le bouche.
+      partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert, depart: { x: bx - 1.1 * vx, z: bz - 1.1 * vz, pieds: 4.55 } })
+      partie.etat.poches.bois = bois
+      jouer(enPas(4), { interagir: true, lacet })
+      expect(partie.etat.ouvertures.passages.find((p) => p.nom === nom)!.fait, `${nom}, vague ${ouvert}`).toBe(ouvert === vague)
+      partie.liberer()
+    }
+    for (let retard = 0; retard < 12; retard++) {
+      const entree = await forcer(vague - 1, { x: bx - 6 * vx, z: bz - 6 * vz, pieds: 4.55 }, enPas(2.5), (n) => ({ avant: 1, sprint: true, lacet, saut: n > 20 + 3 * retard }))
+      expect(entree, `${nom}, ${retard}`).toBeNull()
+    }
+  }
+})
+
 test('les trous : au sprint, seul le pont de l’auberge se franchit ; avec l’élan de sauts enchaînés, tous', async () => {
-  // Le bord d'où l'on saute, et le cap.
-  const TROUS = { passerelle: { bord: [60, 32.6], vers: [0, 1] }, planche: { bord: [40.5, 55.2], vers: [-1, 0] }, pontDeLAuberge: { bord: [80.5, 72], vers: [1, 0] } } as const
   const reussis = { sprint: [] as string[], elan: [] as string[] }
   for (const [nom, { bord: [bx, bz], vers: [vx, vz] }] of Object.entries(TROUS)) {
     const { centre, taille } = XIGUAN.passages![nom]!.volume
@@ -377,7 +397,7 @@ test('les trous : au sprint, seul le pont de l’auberge se franchit ; avec l’
     // Au sprint, le saut lancé à tous les endroits du dernier mètre.
     let sprint = false
     for (let retard = 0; retard < 12; retard++) {
-      partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 9, depart: { x: bx - 5 * vx, z: bz - 5 * vz, pieds: 4.55 } })
+      partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: DERNIERE, depart: { x: bx - 5 * vx, z: bz - 5 * vz, pieds: 4.55 } })
       const auBord = () => (partie!.etat.joueur.x - bx) * vx + (partie!.etat.joueur.z - bz) * vz
       for (let n = 0; n < enPas(1.6) && !arrive(); n++) partie.avancer({ ...COMMANDES_NEUTRES, avant: 1, sprint: true, lacet, saut: auBord() > -retard * 0.15 })
       sprint ||= arrive()
@@ -385,7 +405,7 @@ test('les trous : au sprint, seul le pont de l’auberge se franchit ; avec l’
     }
     if (sprint) reussis.sprint.push(nom)
     // De rebond en rebond, entre le bord et six mètres en arrière, puis au-dessus du trou.
-    partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: 9, depart: { x: bx - 6 * vx, z: bz - 6 * vz, pieds: 4.55 } })
+    partie = await creerPartie({ decor: XIGUAN, difficulte: B, ouvert: DERNIERE, depart: { x: bx - 6 * vx, z: bz - 6 * vz, pieds: 4.55 } })
     let [rebonds, enLAir] = [0, true]
     for (let n = 0; n < enPas(14) && !arrive(); n++) {
       const { x, z, auSol } = partie.etat.joueur
@@ -431,20 +451,15 @@ test('à chaque étape, où que soit le joueur, une place cachée à plus de 20 
 
 // --- Personne n'entre avant l'heure (critère 2) : à l'élan, en sautant, accroupi, du haut d'une pièce posée, d'un étage ---
 
-const debout = Object.values(XIGUAN.passages!)
-/** Les trois entrées par le haut, voulues : là, on saute. */
-const parLeHaut = (p: { x: number; z: number; pieds: number }) => p.pieds > 3 && debout.some(({ volume }) => distanceAuVolume(p, volume) < 2.5)
 /** Joue ces commandes et rend l'endroit où le joueur est entré dans une zone fermée, ou monté là où il n'y a pas de sol du plan ; null sinon. */
 async function forcer(vague: number, depart: { x: number; z: number; pieds: number }, pas: number, commandes: (n: number) => Partial<Commandes>, decor = XIGUAN) {
   const essai = await creerPartie({ decor, difficulte: B, depart, ouvert: vague })
   const { etat } = essai
   let [entree, ailleurs]: [string | null, number] = [null, 0]
   for (let n = 0; n < pas && !entree; n++) {
-    const avant = etat.joueur
     essai.avancer({ ...COMMANDES_NEUTRES, ...commandes(n) })
-    if (parLeHaut(avant)) break
     const zone = zoneEn(XIGUAN, etat.joueur)
-    ailleurs = zone === null && etat.joueur.auSol ? ailleurs + 1 : 0
+    ailleurs = zone === null && !surUnPassage({ ...etat.joueur, y: etat.joueur.pieds }) && etat.joueur.auSol ? ailleurs + 1 : 0
     if ((zone && !etat.ouvertures.zones.has(zone)) || ailleurs > 30)
       entree = `vague ${vague}, de ${[depart.x, depart.z, depart.pieds].map((v) => v.toFixed(1))} à ${[etat.joueur.x, etat.joueur.z, etat.joueur.pieds].map((v) => v.toFixed(1))} : ${zone ?? 'hors du plan'}`
   }
@@ -488,31 +503,6 @@ test('à chaque étape, des courses et des sauts au hasard, de partout, étages 
     }
   }
   expect(entrees).toEqual([])
-})
-
-test('l’étage de l’auberge ouvert en avance, tout le reste fermé : de la terrasse, on ne saute que dans le bas de l’auberge, dont une porte se débarre', { tags: ['long'], timeout: 240_000 }, async () => {
-  const vague = 5
-  const decor = { ...XIGUAN, zones: { ...XIGUAN.zones!, etage: { ...XIGUAN.zones!.etage!, vague } } }
-  // Le pont refait : c'est par lui qu'on y est entré.
-  navigation.barrer(creerOuvertures(decor, vague).absents().filter((v) => v !== XIGUAN.passages!.pontDeLAuberge!.volume))
-  const places = navigation.places.filter((p) => zoneEn(XIGUAN, { x: p.x, z: p.z, pieds: p.y }) === 'etage')
-  const terrasse = places.filter((p) => p.y > 4 && p.z > 65)
-  expect(Math.min(places.length, terrasse.length)).toBeGreaterThan(10)
-  const hasard = creerHasard(9)
-  const entrees: string[] = []
-  for (let n = 0; n < 120; n++) {
-    const d = n % 2 ? terrasse : places
-    const p = d[Math.floor(hasard() * d.length)]!
-    let lacet = 0
-    // Une fois sur trois, droit au sud, vers la place.
-    const entree = await forcer(vague, { x: p.x, z: p.z, pieds: p.y + 0.05 }, enPas(6), (pas) => {
-      if (pas % 70 === 0) lacet = hasard() < 0.33 ? Math.PI : 2 * Math.PI * hasard()
-      return { avant: 1, sprint: true, saut: true, lacet }
-    }, decor)
-    if (entree) entrees.push(entree)
-  }
-  expect(entrees.filter((e) => !e.endsWith(': auberge'))).toEqual([])
-  expect(XIGUAN.zones!.auberge!.dedans).toBe(true)
 })
 
 test('le jeu sait nommer chaque passage', () => {

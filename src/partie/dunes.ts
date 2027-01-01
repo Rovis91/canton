@@ -7,8 +7,10 @@ import { HAUTEUR_JOUEUR, type Physique } from './physique.ts'
 
 /** Le côté d'une case (m), ce qu'un mort ajoute au tas, vides compris (m³), et la pente où un tas tient : relevés sur quarante corps empilés, à découvert et dans un couloir. */
 export const DUNE = { maille: 0.5, mort: 0.22, pente: 0.5 }
-/** Sous cette épaisseur (m), on enjambe un corps sans monter dessus. */
-const ENJAMBE = 0.25
+/** Ce que les pieds s'enfoncent dans les corps (m) : un seul mort fait déjà un pas à monter. */
+const ENJAMBE = 0.1
+/** À partir de cette épaisseur (m), traverser un tas coûte à un ennemi. */
+const GENE = 0.25
 /** Une construction s’escalade quand, debout sur la dune, une goule en attrape le haut bras levés : à cette distance de ses pieds (m), sur tant de cases à son pied. */
 const [A_BOUT_DE_BRAS, DE_FRONT] = [1.8, 2]
 /** Ce qu'une explosion emporte du tas (m³ au plus) et jusqu'où elle le rejette (m) : les derniers morts seulement, comme à l'image. */
@@ -29,11 +31,38 @@ interface Case {
   voisines?: { c: Case; ecart: number }[]
 }
 
+/** Les tas d'un instant, pour qui marche dessus : à chaque case `i,k,…`, la hauteur de ce qui porte les corps (sol, ou dessus d'une pièce), et leur épaisseur. */
+export type Tas = Record<string, [number, number]>
+/** Les mêmes, par colonne. */
+export type Colonnes = ReadonlyMap<string, [number, number][]>
+export function enColonnes(tas: Tas): Colonnes {
+  const colonnes = new Map<string, [number, number][]>()
+  for (const [cle, la] of Object.entries(tas)) {
+    const colonne = cle.slice(0, cle.lastIndexOf(','))
+    colonnes.set(colonne, [...(colonnes.get(colonne) ?? []), la])
+  }
+  return colonnes
+}
+/** De combien les morts élèvent, en ce point, qui se tient sur ce `sol`. */
+export function epaisseur(colonnes: Colonnes, x: number, z: number, sol: number): number {
+  const { maille } = DUNE
+  const [i, k] = [Math.floor(x / maille), Math.floor(z / maille)]
+  const [a, b] = [x / maille - i, z / maille - k]
+  let somme = 0
+  for (const [di, dk, p] of [[0, 0, (1 - a) * (1 - b)], [1, 0, a * (1 - b)], [0, 1, (1 - a) * b], [1, 1, a * b]] as const) {
+    const [base, haut] = colonnes.get(`${i + di},${k + dk}`)?.find(([base]) => Math.abs(base - sol) < ETAGE) ?? [sol, 0]
+    somme += p * Math.min(haut, Math.max(0, base + haut - sol))
+  }
+  return Math.max(0, somme - ENJAMBE)
+}
+
 export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Physique['lancerRayon']) {
   const { maille, pente } = DUNE
   /** Par colonne de la grille, une case par étage ; null : on n'y tient pas. */
   const cases = new Map<string, Case[]>()
   const vides = new Set<string>()
+  /** Ce que `relief` a rendu, tant que rien n'a bougé. */
+  let releve: { tas: Tas; colonnes: Colonnes } | null = null
   let pieces: ReadonlyMap<string, Volume> = new Map()
   /** Celles que les ennemis escaladent. */
   let franchies = new Set<string>()
@@ -78,6 +107,7 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
   /** Rien du décor entre le haut de cette case et sa voisine : un tas ne traverse pas un mur mince. */
   const ouvert = (a: Case, b: Case, ecart: number) => lancerRayon([a.x, dessus(a) + 0.1, a.z], [(b.x - a.x) / ecart, 0, (b.z - a.z) / ecart], ecart) === null
   function ebouler(depart: Case[]) {
+    releve = null
     // Un ensemble garde l'ordre d'entrée et ne prend une case qu'une fois. La borne n'est qu'une sécurité.
     const file = new Set(depart)
     let n = 0
@@ -106,8 +136,24 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
   /** Ce que cette case ajoute sous les pieds ; null : une pièce qu'on ne franchit pas. Une pièce porte à sa vraie hauteur, les corps s'enfoncent. */
   const monte = (c: Case, morts = false) => (c.piece && !morts ? (franchies.has(c.piece) ? c.haut + pieces.get(c.piece)!.taille[1] + ENJAMBE : null) : c.haut)
 
+  const relief = () => {
+    if (releve) return releve
+    const tas: Tas = {}
+    for (const [colonne, siennes] of cases)
+      for (const c of siennes) if (c.haut > 0.01) tas[`${colonne},${Math.round(c.sol)}`] = [dessus(c) - c.haut, Math.min(c.haut, c.place)].map((v) => Math.round(v * 100) / 100) as [number, number]
+    return (releve = { tas, colonnes: enColonnes(tas) })
+  }
+
   return {
     verser,
+    /** Les tas de maintenant ; le même objet tant qu'ils n'ont pas bougé. */
+    relief: () => relief().tas,
+    /** De combien les morts élèvent celui qui a ses pieds là : rien s'il est à côté ou plus haut qu'eux. */
+    sous({ x, z, pieds }: { x: number; z: number; pieds: number }): number {
+      if (!cases.size) return 0
+      const loin = lancerRayon([x, pieds + 0.3, z], [0, -1, 0], 6, true)
+      return loin === null ? 0 : Math.max(0, Math.min(loin - 0.3, epaisseur(relief().colonnes, x, z, pieds + 0.3 - loin)))
+    },
     /** De combien les pieds sont au-dessus du sol `y`, en ce point ; `morts` : sur les corps seulement, sans la pièce qu'on escalade. */
     hauteur(x: number, z: number, y: number, morts = false): number {
       if (!cases.size) return 0
@@ -158,6 +204,6 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
       return (franchies = new Set([...pied].filter(([, combien]) => combien >= DE_FRONT).map(([nom]) => nom)))
     },
     /** Le milieu de chaque case où l'on monte sur les morts. */
-    tas: (): Point[] => toutes().filter((c) => (monte(c) ?? 0) > ENJAMBE).map((c) => ({ x: c.x, y: c.sol, z: c.z })),
+    tas: (): Point[] => toutes().filter((c) => (monte(c) ?? 0) > GENE).map((c) => ({ x: c.x, y: c.sol, z: c.z })),
   }
 }

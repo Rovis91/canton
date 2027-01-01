@@ -1,5 +1,6 @@
 // Seul module qui appelle Rapier (docs/DECISIONS.md, « Architecture »). API vérifiée sur les types 0.21.0 : docs/recherche/bibliotheques.md.
 import RAPIER from '@dimforge/rapier3d-compat'
+import { enColonnes, epaisseur, type Colonnes, type Tas } from './dunes.ts'
 import type { Pave, TypePave, Volume } from './decor.ts'
 import { PAS } from './pas.ts'
 
@@ -14,6 +15,8 @@ export const HAUTEUR_ACCROUPI = 0.85
 const DEMI_HAUTEUR = HAUTEUR_JOUEUR / 2
 // Écart que le contrôleur garde avec le décor : 0,05 et pas moins, voir l'issue 1066 de dimforge/rapier.
 const ECART = 0.05
+/** Sur les morts : ce qu'il monte au plus en un pas, et de combien ses pieds les suivent en descendant (m). */
+const [MONTEE, ACCROCHE] = [0.12, 0.3]
 const SANS_ROTATION = { x: 0, y: 0, z: 0, w: 1 }
 /** Pente à partir de laquelle le joueur glisse : le contrôleur ne le retient plus. */
 const PENTE_DE_GLISSADE = Math.PI / 6
@@ -67,6 +70,8 @@ export interface Physique {
   absenter(rang: number, absent: boolean): void
   /** Ce qui s'est ajouté depuis la création, et ce qui est debout : de quoi refaire les mêmes solides ailleurs (la page d'un invité). */
   solides(): Solides
+  /** Les morts s'entassent ainsi : le joueur marche dessus, il ne les traverse pas. */
+  entasser(tas: Tas): void
   /** Range les solides comme ceux-là. */
   suivre(solides: Solides): void
   /** Baisse ou relève le corps du joueur, les pieds en place ; rend vrai s'il est baissé : sous un obstacle, il le reste. */
@@ -94,6 +99,7 @@ export interface Solides {
   ajoutes: { volume: Volume; plein: boolean | 'mur' }[]
   /** Les rangs de ce qui est debout. */
   debout: number[]
+  tas: Tas
 }
 
 /** @param volumes Les volumes des barricades, un par emplacement : créés ici, éteints, et jamais retirés (l'ordre de création reste fixe). */
@@ -141,6 +147,8 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
   const joueurs = [incarnation(depart)]
   let moi = joueurs[0]!
   const ajoutes: Solides['ajoutes'] = []
+  let tas: Tas = {}
+  let colonnes: Colonnes = new Map()
   const controleur = monde.createCharacterController(ECART)
   controleur.setMaxSlopeClimbAngle(Math.PI / 4)
   controleur.setMinSlopeSlideAngle(PENTE_DE_GLISSADE)
@@ -190,12 +198,29 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     return { depuis: p, cible: choix.cible }
   }
 
+  /** La hauteur des pieds sur les morts, pour ce corps ; null : il n'y en a pas là. */
+  const surLesMorts = ({ x, y, z }: { x: number; y: number; z: number }) => {
+    if (!colonnes.size) return null
+    const de = y - moi.demi - ECART + 0.3
+    const loin = monde.castRay(new RAPIER.Ray({ x, y: de, z }, { x: 0, y: -1, z: 0 }), 6, true, undefined, VOIT_OBSTACLES, moi.capsule)?.timeOfImpact
+    const haut = loin === undefined ? 0 : epaisseur(colonnes, x, z, de - loin)
+    return haut > 0 ? de - loin! + haut : null
+  }
+
   const physique: Physique = {
     deplacerJoueur(dx, dy, dz) {
+      const { auSol } = moi
       const { depuis, cible } = viserJoueur(dx, dy, dz)
       moi.suspendu = dy < 0 && Math.abs(cible.y - depuis.y) < 1e-3 ? moi.suspendu + 1 : 0
       // Un dixième de seconde ainsi vaut un appui : il peut sauter pour en sortir.
       moi.auSol = porte(cible) || moi.suspendu >= 6
+      const surEux = surLesMorts(cible)
+      const manque = surEux === null ? -Infinity : surEux - (cible.y - moi.demi - ECART)
+      // Il gravit le tas, et le redescend sans sauter de bosse en bosse. Sous un plafond trop bas pour s'y tenir, il passe au travers.
+      if (manque >= 0 || (auSol && dy <= 0 && manque > -ACCROCHE)) {
+        const la = { ...cible, y: cible.y + Math.min(manque, MONTEE) }
+        if (!recoupe(la)) [cible.y, moi.auSol] = [la.y, moi.auSol || dy <= 0]
+      }
       moi.corps.setNextKinematicTranslation(cible)
       monde.step()
     },
@@ -237,8 +262,12 @@ export async function creerPhysique(paves: Pave[], depart: { x: number; z: numbe
     },
     incarner: (rang) => void (moi = joueurs[rang]!),
     absenter: (rang, absent) => void joueurs[rang]!.capsule.setEnabled(!absent),
-    solides: () => ({ ajoutes: [...ajoutes], debout: barricades.flatMap((b, rang) => (b.isEnabled() ? [rang] : [])) }),
-    suivre({ ajoutes: tous, debout }) {
+    solides: () => ({ ajoutes: [...ajoutes], debout: barricades.flatMap((b, rang) => (b.isEnabled() ? [rang] : [])), tas }),
+    entasser(neuf) {
+      if (neuf !== tas) [tas, colonnes] = [neuf, enColonnes(neuf)]
+    },
+    suivre({ ajoutes: tous, debout, tas: morts }) {
+      physique.entasser(morts)
       // Une autre partie a commencé : ses pièces ne sont pas celles d'avant.
       const autre = ajoutes.findIndex((a, i) => JSON.stringify(a) !== JSON.stringify(tous[i]))
       if (autre >= 0) for (const b of barricades.splice(barricades.length - ajoutes.splice(autre).length)) monde.removeCollider(b, false)

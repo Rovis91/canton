@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Volume } from './decor.ts'
 import { DUNE, creerDunes } from './dunes.ts'
-import type { Triplet } from './physique.ts'
+import { creerPhysique, type Triplet } from './physique.ts'
 
 const RIEN = () => null
 /** Un couloir de 3 m, fermé au nord par un mur en z = 0. */
@@ -17,6 +17,40 @@ test('les morts font une dune : aussi haute et étalée que les corps empilés p
   expect(profil[0]).toBeLessThan(1.5)
   for (const [i, h] of profil.entries()) if (i) expect(profil[i - 1]! - h, `à ${i} m`).toBeLessThan(DUNE.pente + 0.1)
   expect(profil[3]).toBeLessThan(0.3)
+})
+
+test('le joueur gravit le tas et le redescend sans le traverser ni décoller ; d’un seul corps, il monte d’un pas ; d’en haut, il saute', async () => {
+  const traversee = async (morts: number) => {
+    const dunes = creerDunes(() => 0, RIEN)
+    for (let n = 0; n < morts; n++) dunes.verser(0.35 * Math.cos(2.4 * n), 0.35 * Math.sin(2.4 * n), 0, DUNE.mort)
+    const physique = await creerPhysique([{ type: 'sol', centre: [0, -0.5, 0], taille: [60, 1, 60] }], { x: -6, z: 0 })
+    physique.entasser(dunes.relief())
+    let [haut, enLAir] = [0, 0]
+    for (let n = 0; n < 120; n++) {
+      physique.deplacerJoueur(0.1, -0.005, 0)
+      const { x, y, auSol } = physique.joueur()
+      haut = Math.max(haut, y)
+      if (!auSol) enLAir++
+      if (n > 5) expect(Math.abs(y - dunes.hauteur(x, 0, 0)), `à ${x.toFixed(1)} m`).toBeLessThan(0.07)
+    }
+    expect(physique.joueur().x).toBeGreaterThan(5)
+    physique.placerJoueur(0, 0, 3)
+    for (let n = 0; n < 90; n++) physique.deplacerJoueur(0, -0.05, 0)
+    const pose = physique.joueur()
+    physique.deplacerJoueur(0, 0.1, 0)
+    const saute = physique.joueur().y - pose.y
+    physique.liberer()
+    return { haut, enLAir, pose, saute, la: dunes.hauteur(0, 0, 0) }
+  }
+  const [un, tas] = [await traversee(1), await traversee(40)]
+  expect([un.haut > 0.15, un.haut < 0.35]).toEqual([true, true])
+  expect(tas.haut).toBeGreaterThan(1)
+  for (const { enLAir, la, pose, saute } of [un, tas]) {
+    expect(enLAir).toBeLessThan(5)
+    expect(pose.auSol).toBe(true)
+    expect(Math.abs(pose.y - la)).toBeLessThan(0.07)
+    expect(saute).toBeGreaterThan(0.08)
+  }
 })
 
 test('sous un plafond trop bas, le tas n’ouvre pas la barricade', () => {
@@ -52,10 +86,10 @@ test('une pièce pleine tombée sous un plafond : à sa place non plus, le tas n
   expect(dunes.hauteur(0, 10, 0)).toBeLessThan(1.41)
 })
 
-test('un seul corps ne fait pas monter ; un tas ne traverse ni mur mince ni étage', () => {
+test('un seul corps n’est qu’un pas à monter ; un tas ne traverse ni mur mince ni étage', () => {
   const dunes = creerDunes(() => 0, (([x]: Triplet, [dx]: Triplet, portee: number) => ((x - 1.2) * (x + dx * portee - 1.2) < 0 ? 0.1 : null)) as never)
   dunes.verser(0, 0, 0, DUNE.mort)
-  expect(dunes.hauteur(0, 0, 0)).toBeLessThan(0.3)
+  expect(dunes.hauteur(0, 0, 0)).toBeLessThan(0.35)
   for (let n = 0; n < 40; n++) dunes.verser(0.5, 0, 0, DUNE.mort)
   expect(dunes.hauteur(0.5, 0, 0)).toBeGreaterThan(1)
   expect(dunes.hauteur(2, 0, 0)).toBe(0)

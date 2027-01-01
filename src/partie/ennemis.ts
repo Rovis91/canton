@@ -835,7 +835,12 @@ export function creerEnnemis(
 
   /** Ses pieds sur le sol de la navigation, sous les morts où il marche. */
   const sousLui = (p: Ennemi): Point => ({ x: p.corps.x, y: p.corps.pieds - p.surLeTas, z: p.corps.z })
-  /** Le joueur ne monte pas sur les morts, l'ennemi si : perché sur un tas du même étage, l'un atteint l'autre aussi comme si le joueur était dessus. Sinon, qui tient un couloir plein de morts serait intouchable. */
+  /** Le joueur comme les chemins le cherchent : au sol, sous les morts où il se tient, ses yeux où ils sont. */
+  const descendu = (j: Regard): Regard => {
+    const haut = dunes.sous(j)
+    return haut > 0 ? { ...j, pieds: j.pieds - haut, yeux: (j.yeux ?? HAUTEUR_YEUX) + haut } : j
+  }
+  /** L'ennemi sur un tas du même étage atteint ce joueur descendu là où il est vraiment, sur les morts lui aussi. */
   const releve = <T extends Corps>(p: Ennemi, joueur: T): T =>
     p.surLeTas > 0 && Math.abs(sousLui(p).y - joueur.pieds) <= ECART_HAUTEUR ? { ...joueur, pieds: joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) } : joueur
   const atteint = (p: Ennemi, joueur: Corps, portee: number) => [joueur, releve(p, joueur)].some((j) => aPortee(p.corps, TYPES[p.type].rayon, j, portee, vue))
@@ -891,7 +896,7 @@ export function creerEnnemis(
     return horde
       .filter((p) => {
         const hauteur = hauteurDe(p)
-        if (auBord(p) > portee || joueur.pieds >= p.corps.pieds + hauteur || releve(p, joueur).pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps, angle)) return false
+        if (auBord(p) > portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps, angle)) return false
         // Son buste, ou le bas de son corps d'où part son coup à elle (`aPortee`) : au bord d'un auvent, l'un des deux est caché.
         return [hauteur * 0.7, TYPES[p.type].rayon].some((h) => {
           const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + h - yeux[1], p.corps.z - yeux[2]]
@@ -1097,6 +1102,8 @@ export function creerEnnemis(
           p.agent.presser(allureDe(p))
         }
     },
+    /** Les tas de morts, tels que le joueur les gravit. */
+    tas: dunes.relief,
     /** Ceux-là, et eux seuls, sont pris dans des barbelés : ils n'avancent plus qu'à une part de leur allure. */
     gener(pris: ReadonlySet<number>) {
       for (const p of horde)
@@ -1110,7 +1117,7 @@ export function creerEnnemis(
      * une barricade, chacun avec son auteur, les filets lancés, et le nombre de replacements du pas.
      */
     avancer(debouts: Regard | readonly Regard[], barricades: Barricade[] = [], /** Enfermés derrière une percée : ils y restent. */ retenus = false, leurre: Leurre | null = null, /** Ce que chacun vise à la place du joueur, par son `id`. */ cibles: ReadonlyMap<number, Cible> = new Map(), /** D'où repart celui qui reste coincé. */ parmi = navigation.places) {
-      const joueurs = tous(debouts)
+      const joueurs = tous(debouts).map(descendu)
       const coups: { /** Le rang du joueur touché. */ joueur: number; ennemi: number; type: TypeEnnemi; /** Porté à l'allonge, sur un joueur hors d'atteinte. */ allonge: boolean; /** Ce qui reste de ses dégâts, avec un bras en moins. */ part: number }[] = []
       const frappes: { ennemi: number; type: TypeEnnemi; barricade: string; part: number }[] = []
       const lancers: { ennemi: number; de: Triplet; vers: Triplet }[] = []
@@ -1275,7 +1282,7 @@ export function creerEnnemis(
         if (p.type === 'pecheur') {
           if (p.reprise > 0) p.reprise--
           if (p.balance > 0 && --p.balance === 0) {
-            lancers.push({ ennemi: p.id, de: [p.corps.x, p.corps.pieds + FILET.mains, p.corps.z], vers: [joueur.x, joueur.pieds + HAUTEUR_JOUEUR / 2, joueur.z] })
+            lancers.push({ ennemi: p.id, de: [p.corps.x, p.corps.pieds + FILET.mains, p.corps.z], vers: [joueur.x, joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) + HAUTEUR_JOUEUR / 2, joueur.z] })
             p.reprise = enPas(FILET.reprise)
           }
           p.enPlace = p.balance > 0 || (p.signal === 0 && !aE2 && tenir(p, joueur))
@@ -1286,7 +1293,7 @@ export function creerEnnemis(
           if (p.reprise > 0 && !joueur.grappin) p.reprise--
           const lance = p.balance > 0 && --p.balance === 0
           if (lance) {
-            grappins.push({ ennemi: p.id, de: [p.corps.x, p.corps.pieds + GRAPPIN.mains, p.corps.z], vers: [joueur.x, joueur.pieds + HAUTEUR_JOUEUR * 0.6, joueur.z] })
+            grappins.push({ ennemi: p.id, de: [p.corps.x, p.corps.pieds + GRAPPIN.mains, p.corps.z], vers: [joueur.x, joueur.pieds + dunes.hauteur(joueur.x, joueur.z, joueur.pieds, true) + HAUTEUR_JOUEUR * 0.6, joueur.z] })
             p.reprise = enPas(GRAPPIN.reprise)
           } else if (p.balance === 0 && p.reprise === 0 && p.signal === 0 && !joueur.pris && !joueur.grappin && !aE2 && !auMur && peutAccrocher(p, joueur)) {
             p.balance = enPas(GRAPPIN.balance)

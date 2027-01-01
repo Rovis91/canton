@@ -8,7 +8,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { expect, test } from 'vitest'
 import { decrireChute, formeBasse, osAuRepos, plusBas } from '../src/goules/chute.ts'
-import { DELAI_CHUTE, creerChute, preparerChute } from '../src/goules/monde.ts'
+import { EN_TAS, creerChute, preparerChute } from '../src/goules/monde.ts'
 import type { Zone } from '../src/partie/zones.ts'
 import { lireRepos, preter } from '../src/goules/clips.ts'
 import { pousser } from '../src/goules/coups.ts'
@@ -215,7 +215,7 @@ test.each(MENEURS)('%s : tuée en pleine marche ou en pleine course, de face, de
         )
         const chute = creerChute(description, poses, [0, 0, donnees[`vitesse_${mouvement}`]], pousser(zone, tir, 1))
         while (!chute.figee) chute.avancer(1 / 60)
-        if (chute.temps >= DELAI_CHUTE) temps.push(`${mouvement} ${part} ${zone} ${tir}`)
+        if (chute.temps >= EN_TAS.delai) temps.push(`${mouvement} ${part} ${zone} ${tir}`)
         chute.liberer()
       }
   expect(temps).toEqual([])
