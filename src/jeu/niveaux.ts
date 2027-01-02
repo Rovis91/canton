@@ -42,7 +42,8 @@ export function adresseDe(adresse: URLSearchParams, numero: Niveau['numero']) {
 type Stockage = () => { getItem(cle: string): string | null; setItem(cle: string, valeur: string): void }
 /** Ce qu'on portait en arrivant à ce niveau : le recommencer redonne la même chose. */
 const CLE_ARRIVEE = { 2: 'canton-arrivee', 3: 'canton-arrivee-3' }
-const CLE_FUSIL = 'canton-fusil'
+/** Le compagnon est sorti vivant du village (la clé date du temps où il laissait son fusil). */
+const CLE_COMPAGNON = 'canton-fusil'
 const plein = (nom: NomArme): Equipement['portees'][number] => ({ nom, balles: ARMES[nom].chargeur, reserve: ARMES[nom].reserve })
 
 /** Sans être passé par le niveau d'avant : de quoi tenir le début de celui-ci. */
@@ -71,9 +72,9 @@ const ecrire = (stockage: Stockage, cle: string, valeur: string) => {
 }
 /** Ce qu'il a sur lui en passant la porte. On arrive soigné : la vie ne redonne pas d'avance un niveau perdu. */
 export const rangerArrivee = (equipement: Equipement, stockage: Stockage, vers: 2 | 3 = 2) => ecrire(stockage, CLE_ARRIVEE[vers], JSON.stringify({ ...equipement, vie: equipement.vieMax, score: 0 }))
-/** Ce qu'un invité emporte, gardé par l'hôte (#124) : soigné comme lui, et le même fusil s'ils l'ont gagné. */
+/** Ce qu'un invité emporte, gardé par l'hôte (#124) : soigné comme lui, et le fusil de précision s'ils vont au temple. */
 export const arriver = (equipement: Equipement, fusil: boolean): Equipement => ({ ...equipement, vie: equipement.vieMax, score: 0, portees: [...equipement.portees, ...(fusil && !equipement.portees.some((p) => p.nom === 'precision') ? [plein('precision')] : [])] })
-export const gagnerLeFusil = (stockage: Stockage) => ecrire(stockage, CLE_FUSIL, 'oui')
+export const sauverLeCompagnon = (stockage: Stockage) => ecrire(stockage, CLE_COMPAGNON, 'oui')
 const lire = (stockage: Stockage, cle: string) => {
   try {
     return stockage().getItem(cle)
@@ -81,8 +82,8 @@ const lire = (stockage: Stockage, cle: string) => {
     return null
   }
 }
-export const aLeFusil = (stockage: Stockage) => lire(stockage, CLE_FUSIL) === 'oui'
-/** L'équipement avec lequel commence ce niveau, le fusil de précision en plus s'il l'a gagné. */
+export const compagnonSauve = (stockage: Stockage) => lire(stockage, CLE_COMPAGNON) === 'oui'
+/** L'équipement avec lequel commence ce niveau ; au temple, le fusil de précision en plus. */
 export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equipement {
   let lu: unknown = null
   try {
@@ -98,7 +99,7 @@ export function equipementDArrivee(stockage: Stockage, niveau: 2 | 3 = 2): Equip
     // Illisible : l'équipement d'essai.
   }
   const equipement = structuredClone(valable(lu) ? lu : DE_QUOI_COMMENCER)
-  // Le fusil du compagnon se gagne à la fin du village : on ne l'a qu'au temple (porteur, 2026-12-31).
-  if (niveau === 3 && aLeFusil(stockage) && !equipement.portees.some((p) => p.nom === 'precision')) equipement.portees.push(plein('precision'))
+  // Au temple, on a toujours le fusil de précision (porteur, 2027-01-02).
+  if (niveau === 3 && !equipement.portees.some((p) => p.nom === 'precision')) equipement.portees.push(plein('precision'))
   return equipement
 }

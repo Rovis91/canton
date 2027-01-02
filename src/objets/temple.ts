@@ -1,11 +1,15 @@
 // Ce qui bouge au temple (#123) : le bateau, les portes à rondins, la hallebarde, les palanquins, les pétards et le dragon de toile.
 // Lit la partie, ne la change jamais. Les modèles : outils/blender/decor/objets_sanctuaire.py.
 import * as THREE from 'three'
+import type { MondeDuJeu } from '../goules/commun.ts'
+import type { Debris } from '../goules/monde.ts'
 import type { ImageDuJeu } from '../jeu/modules.ts'
 import type { Decor } from '../partie/decor.ts'
+import { CLOCHE } from '../partie/ennemis.ts'
 import { DRAGON, type EtatPorte } from '../partie/sanctuaire.ts'
 import { chargerLumiere } from '../style/images.ts'
 import { creerFantome, creerLisere, creerMatiere, creerOmbre } from '../style/matiere.ts'
+import { creerDebris } from './debris.ts'
 import { creerLueur } from './enMain.ts'
 import { ChargeurDeModeles } from './glb.ts'
 import { SILLAGE, creerPlan } from './lagune.ts'
@@ -24,8 +28,7 @@ const BRUME = /* glsl */ `
 const OISEAUX = { nombre: 34, x: 52, y: 42, z: -78 }
 const [COULISSE, CHUTE] = [1.4, 0.7] // secondes : une porte qui glisse, une porte ou un volet qui tombe
 const DEPASSE = 0.35 // mètres : ce qu'une porte ouverte montre hors du mur
-const DEPOUILLE = 14 // secondes : un tronçon du dragon tombé reste au sol
-export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, lieu: NonNullable<Decor['sanctuaire']>) {
+export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Object3D, lieu: NonNullable<Decor['sanctuaire']>, monde: MondeDuJeu) {
   const [{ couches, moyennes, sondes }, modeles, lumiere] = await Promise.all([chargerCommun(moteur), new ChargeurDeModeles().loadAsync(urlModeles), chargerLumiere(urlCreux)])
   const matiere = creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes })
   const exemplaire = (nom: string, habit: THREE.Material = matiere) => {
@@ -41,6 +44,41 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
     scene.add(g)
     return g
   }
+  // --- Ce qui se défait : chaque morceau tombe de là où il était, d'un bloc, et ses petites pièces volent autour ---
+  const eclats = creerDebris(scene, creerMatiere(couches, moyennes, { lumiere, pasUv: pasUv(modeles), sondes }), ['palanquin', 'dragon-tete', 'dragon-corps-a', 'dragon-corps-b', 'dragon-corps-c', 'dragon-queue'].map((nom) => trouver(modeles, nom)), null, monde)
+  const tombes: { objet: THREE.Group; debris: Debris | null }[] = []
+  /** Cet objet se détache : sa copie tombe, roule et reste où elle s'arrête. */
+  function detacher(objet: THREE.Object3D, etat: ImageDuJeu['etat'], [vx, vy, vz]: [number, number, number], pieces = true) {
+    if (pieces) eclats.briser(objet, etat)
+    objet.updateWorldMatrix(true, true)
+    const points: number[] = []
+    const [p, inverse] = [new THREE.Vector3(), objet.matrixWorld.clone().invert()]
+    const copie = objet.clone()
+    copie.visible = true
+    copie.quaternion.copy(objet.quaternion)
+    scene.add(copie)
+    objet.traverse((m) => {
+      if (!(m instanceof THREE.Mesh)) return
+      const places = m.geometry.getAttribute('position') as THREE.BufferAttribute
+      for (let i = 0; i < places.count; i += 3) points.push(...p.fromBufferAttribute(places, i).applyMatrix4(m.matrixWorld).applyMatrix4(inverse).toArray())
+    })
+    const tour = () => (Math.random() - 0.5) * 3
+    const debris = monde.jeter({ points: new Float32Array(points), position: objet.position.toArray(), rotation: objet.quaternion.toArray() as [number, number, number, number], vitesse: [vx, vy, vz], tour: [tour(), tour(), tour()] })
+    tombes.push({ objet: copie as THREE.Group, debris })
+  }
+  function laisserTomber() {
+    for (const t of tombes) {
+      if (!t.debris) continue
+      const { corps, age } = t.debris
+      t.objet.position.copy(corps.translation())
+      t.objet.quaternion.copy(corps.rotation())
+      if (corps.isSleeping() || (age > 7 && Math.abs(corps.linvel().y) < 0.3) || t.objet.position.y < -20) {
+        t.debris.oter()
+        t.debris = null
+      }
+    }
+  }
+  const elan = (v: number) => (Math.random() - 0.5) * 2 * v
   const plan = (dessin: string) => {
     const neuf = creerPlan(dessin, 1)
     scene.add(neuf.plan)
@@ -159,10 +197,29 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
   const troncons = Array.from({ length: DRAGON.corps }, (_, k) => tronconNeuf(k))
   const queue = groupe('dragon-queue')
   for (const g of [tete, ...troncons, queue]) g.rotation.order = 'YXZ'
-  const depouilles = Array.from({ length: DRAGON.corps }, (_, k) => ({ toile: tronconNeuf(k), t: DEPOUILLE }))
-  let [portaient, mord, tombee] = [0, 0, 0]
+  let [portaient, mord, tombee] = [0, 0, false]
   const places = new Map<number, THREE.Vector3>()
   /** Où chaque porteur se voit : entre ses deux derniers pas. */
+  // Autour de chaque moine, l'onde de sa cloche au sol : dedans, les autres encaissent mieux.
+  const ondes: THREE.Mesh[] = []
+  const anneau = new THREE.RingGeometry(0.94, 1, 64).rotateX(-Math.PI / 2)
+  const braise = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.42, 0.08), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending })
+  function sonner({ etat }: ImageDuJeu) {
+    const moines = etat.ennemis.filter((e) => e.type === 'moine')
+    while (ondes.length < 2 * moines.length) {
+      const onde = new THREE.Mesh(anneau, braise)
+      scene.add(onde)
+      ondes.push(onde)
+    }
+    for (const [k, onde] of ondes.entries()) {
+      const m = moines[k >> 1]
+      onde.visible = m !== undefined
+      if (!m) continue
+      // Un cercle reste au bord, l'autre y court.
+      onde.scale.setScalar(k % 2 ? CLOCHE.rayon * ((temps / 1.8) % 1) : CLOCHE.rayon)
+      onde.position.set(m.x, m.pieds + 0.06, m.z)
+    }
+  }
   function suivre({ avant, etat, part }: ImageDuJeu) {
     for (const e of etat.ennemis) {
       if (e.type !== 'porteur' && e.type !== 'dragon') continue
@@ -179,28 +236,33 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
     const d = i.etat.sanctuaire!.dragon
     if (!d) {
       for (const g of [tete, queue, ...troncons]) g.visible = false
-      for (const x of depouilles) x.toile.visible = false
-      return void ([portaient, tombee] = [0, 0])
+      return void ([portaient, tombee] = [0, false])
     }
     const la = places.get(d.tete)
     const dernier = d.corps.length - 1
-    tete.visible = la !== undefined
+    tete.visible = la !== undefined && !tombee
     if (la) {
       const e = i.etat.ennemis.find((x) => x.id === d.tete)
       if (e) {
         tete.position.copy(la)
-        // Mort, son dernier porteur le lâche : la tête se couche.
         tete.rotation.set(0.06 * Math.sin(3.1 * temps), (e.cap ?? 0) + 0.1 * Math.sin(2.3 * temps), 0.08 * Math.sin(2.7 * temps))
         tete.position.y += 0.1 * Math.sin(5 * temps)
       }
-      if (d.mort) {
-        tombee = Math.min(1, tombee + i.ecoule / 1.1)
-        tete.position.y = la.y - 1.15 * tombee ** 2
-        tete.rotation.z = 0.5 * tombee ** 2
+      // Mort, son dernier porteur la lâche : elle bascule en avant et roule.
+      if (d.mort && !tombee) {
+        tombee = true
+        detacher(tete, i.etat, [3 * Math.sin(tete.rotation.y), 1.5, 3 * Math.cos(tete.rotation.y)])
+        tete.visible = false
       }
     }
     mord += ((d.gueule !== null ? 0.5 : d.mort ? 0.1 : 0.28 + 0.24 * Math.sin(4.2 * temps)) - mord) * (1 - Math.exp(-9 * i.ecoule))
     machoire.rotation.x = mord
+    // Ceux qui sont tombés lâchent leur tronçon, là où il était à l'image d'avant. La queue suit toujours le dernier : elle ne tombe qu'avec lui.
+    for (let bout = true; portaient > d.corps.length; portaient--, bout = false) {
+      const g = troncons[portaient - 1]!
+      if (bout) (g.position.copy(queue.position), g.quaternion.copy(queue.quaternion))
+      detacher(bout && !d.corps.length ? queue : g, i.etat, [elan(1.5), 1.2, elan(1.5)])
+    }
     for (const [k, g] of troncons.entries()) {
       const ici = d.mort ? undefined : places.get(d.corps[k] ?? -1)
       g.visible = ici !== undefined && k < dernier
@@ -212,27 +274,17 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
       quoi.position.y += 0.12 * Math.sin(5 * temps - 0.9 * (k + 1))
     }
     if (dernier < 0 || d.mort) queue.visible = false
-    // Ceux qui sont tombés laissent leur morceau de toile.
-    for (; portaient > d.corps.length; portaient--) {
-      const x = depouilles[DRAGON.corps - portaient]!
-      const modele = troncons[portaient - 1]!
-      x.t = 0
-      x.toile.position.copy(modele.position)
-      x.toile.rotation.copy(modele.rotation)
-    }
     portaient = Math.max(portaient, d.corps.length)
-    for (const x of depouilles) {
-      x.t += i.ecoule
-      x.toile.visible = x.t < DEPOUILLE
-      const k = Math.min(1, x.t / 0.8) ** 2
-      x.toile.scale.set(1 + 0.25 * k, 1 - 0.88 * k, 1)
-    }
   }
   function remettre() {
     for (const p of palanquins) p.t = 0
     for (const o of portes.values()) Object.assign(o, { glisse: 0, chute: 0 })
-    for (const x of depouilles) x.t = DEPOUILLE
-    ;[portaient, tombee] = [0, 0]
+    for (const { objet, debris } of tombes.splice(0)) {
+      debris?.oter()
+      objet.removeFromParent()
+    }
+    eclats.vider()
+    ;[portaient, tombee] = [0, false]
     places.clear()
   }
   remettre()
@@ -271,15 +323,20 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
         const vu = s.palanquins[k]
         p.chaise.visible = p.volet.visible = p.ombre.visible = vu !== undefined
         if (!vu) continue
+        if (vu.etape === 'tombe' && !p.t) {
+          // Le volet blindé saute devant, la caisse verse : la partie en fait un obstacle, elle reste où elle est.
+          eclats.briser(p.chaise, etat)
+          detacher(p.volet, etat, [2.5 * Math.sin(vu.cap) + elan(0.8), 1.5, 2.5 * Math.cos(vu.cap) + elan(0.8)], false)
+        }
         p.t = vu.etape === 'tombe' ? Math.min(1, p.t + dt / CHUTE) : 0
+        p.volet.visible = vu.etape !== 'tombe'
         const [chute, pas] = [p.t ** 2, vu.etape === 'porte' ? Math.sin(6.5 * temps + k) : 0]
         p.ombre.position.set(vu.x, vu.pieds + 0.02, vu.z)
         p.ombre.rotation.y = vu.cap
         p.chaise.position.set(vu.x, vu.pieds + 0.03 * pas - 0.27 * chute, vu.z)
         p.chaise.rotation.set(0.09 * chute, vu.cap, 0.02 * pas + 0.13 * chute)
-        const devant = 1.35 + 0.25 * chute
-        p.volet.position.set(vu.x + Math.sin(vu.cap) * devant, vu.pieds + (0.18 + 0.03 * pas) * (1 - chute) + 0.06 * chute, vu.z + Math.cos(vu.cap) * devant)
-        p.volet.rotation.set(1.5 * chute, vu.cap, 0)
+        p.volet.position.set(vu.x + Math.sin(vu.cap) * 1.35, vu.pieds + 0.18 + 0.03 * pas, vu.z + Math.cos(vu.cap) * 1.35)
+        p.volet.rotation.set(0, vu.cap, 0)
       }
 
       while (guirlandes.length < s.petards.length) guirlandeNeuve()
@@ -305,6 +362,9 @@ export async function creerTemple(moteur: THREE.WebGLRenderer, scene: THREE.Obje
 
       suivre(i)
       dessinerLeDragon(i)
+      sonner(i)
+      laisserTomber()
+      eclats.image(dt)
     },
   }
 }

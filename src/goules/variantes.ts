@@ -9,9 +9,9 @@ import { cuirasser } from './plomb.ts'
 import { creerTirage, entre, parmi } from './tirage.ts'
 
 /** Les corps de chaque ennemi, et combien d'apparences on taille dans chacun. */
-export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'], chien: ['chien'], aquatique: ['aquatique'], porteur: ['base', 'femme'], dragon: ['base'] } as const satisfies Record<TypeEnnemi, readonly string[]>
+export const CORPS = { goule: ['base', 'femme', 'gros'], brute: ['brute', 'batteur'], sprinteuse: ['sprinteuse'], echafaudeur: ['echafaudeur'], pecheur: ['pecheur'], boss: ['boss'], chien: ['chien'], aquatique: ['aquatique'], porteur: ['base', 'femme'], dragon: ['base'], moine: ['moine'] } as const satisfies Record<TypeEnnemi, readonly string[]>
 export type NomCorps = (typeof CORPS)[TypeEnnemi][number]
-export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1, chien: 3, aquatique: 5, porteur: 4, dragon: 1 }
+export const PAR_CORPS: Record<TypeEnnemi, number> = { goule: 8, brute: 6, sprinteuse: 7, echafaudeur: 6, pecheur: 6, boss: 1, chien: 3, aquatique: 5, porteur: 4, dragon: 1, moine: 4 }
 
 /** L'apparence du n-ième ennemi de son type, parmi `total` : les suivants n'ont ni son corps ni la sienne, et elle ne revient qu'après toutes les autres. */
 export const rangApparence = (n: number, total: number) => (n * 5) % total
@@ -28,7 +28,7 @@ const HABITS = {
   cheveux: ['cheveux-noirs', 'cheveux-noirs', 'cheveux-noirs', 'acier'],
 } as const
 /** Le bras que les plaques ont pris dans chaque modèle (plaques_bras de outils/blender/goules.py), et de combien elles l'usent. La sprinteuse, l'échafaudeur et le pêcheur les ont aux deux, et les gardent. */
-const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur' | 'boss' | 'chien' | 'aquatique'>, string>
+const BRAS_PRIS = { base: 'g', femme: 'd', gros: 'g', brute: 'd', batteur: 'g' } as const satisfies Record<Exclude<NomCorps, 'sprinteuse' | 'echafaudeur' | 'pecheur' | 'boss' | 'chien' | 'aquatique' | 'moine'>, string>
 const PLAQUES = 0.3
 /** Le poil des chiens du quartier : brun, noir, fauve terne. Jamais roux : l'orange est à leur chiffon. */
 const PELAGES = ['brun', 'cheveux-noirs', 'sciage'] as const
@@ -38,9 +38,11 @@ const FILETS = { epaule_fond: 'charbon', epaule_mailles: 'ciment', main_fond: 'c
 const PLOMB = { plaque_tete: 'acier', plaque_torse: 'acier', plaque_dos: 'acier', plaque_epauleGauche: 'acier', plaque_epauleDroite: 'acier', plaque_jambes: 'acier', etuis: 'noyer' } as const
 /** Ce que la goule aquatique a ramené du fond : tel que son modèle le fait. */
 const DU_FOND = ['algues', 'coquilles'] as const
-type Piece = (typeof DU_FOND)[number] | keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon' | keyof typeof FILETS | keyof typeof PLOMB
+/** Le chapelet et la cloche du moine : tels que son modèle les fait. */
+const DU_TEMPLE = ['chapelet', 'cloche'] as const
+type Piece = (typeof DU_FOND)[number] | (typeof DU_TEMPLE)[number] | keyof typeof HABITS | 'oeil' | 'dents' | 'chiffon' | keyof typeof FILETS | keyof typeof PLOMB
 /** Ni usées ni salies par le tirage. */
-const INTACTES: Piece[] = ['oeil', 'dents', 'cheveux', ...DU_FOND]
+const INTACTES: Piece[] = ['oeil', 'dents', 'cheveux', ...DU_FOND, ...DU_TEMPLE]
 
 /** Un corps lu, dont on taille des apparences. */
 export interface Etoffe {
@@ -76,6 +78,7 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
   const coursiere = nom === 'sprinteuse'
   const pecheur = nom === 'pecheur'
   const grimpeur = nom === 'echafaudeur'
+  const moine = nom === 'moine'
   const brulables = coursiere ? BRULABLES.filter((os) => !os.startsWith('jambe')) : BRULABLES // le mal lui a laissé ses jambes
   const t = creerTirage(1959 + 31 * rang)
   const [maigre, epais] = coursiere || grimpeur ? [-0.006, 0.003] : nom === 'gros' || nom === 'brute' || nom === 'batteur' ? [-0.006, 0.03] : [-0.008, 0.012]
@@ -95,18 +98,19 @@ export function tirerApparences(nom: NomCorps, combien: number): Apparence[] {
     const chair = entre(t, maigre, epais)
     const sans = new Set<Piece>()
     if (nom === 'femme' ? t() < 0.15 : t() < 0.4) sans.add('cheveux')
-    if (t() < 0.45 && !grimpeur) sans.add('tablier') // le sien : ses lames de bambou, qui disent son métier
-    if (t() < 0.6 && !coursiere && !grimpeur && !pecheur && nom !== 'aquatique') sans.add('chiffon') // les leurs se voient de loin : on les reconnaît à lui
+    if (t() < 0.45 && !grimpeur && !moine) sans.add('tablier') // les leurs disent qui ils sont : des lames de bambou, l'écharpe du moine
+    if (t() < 0.6 && !coursiere && !grimpeur && !pecheur && !moine && nom !== 'aquatique') sans.add('chiffon') // les leurs se voient de loin : on les reconnaît à lui
     const teintes: Apparence['teintes'] = {}
     for (const piece of Object.keys(HABITS) as (keyof typeof HABITS)[]) teintes[piece] = teinte(parmi(t, HABITS[piece]))
     teintes.chemise = teinte(HABITS.chemise[(i * 3 + rang * 4) % HABITS.chemise.length]!)
-    if (grimpeur) delete teintes.tablier
+    if (grimpeur || moine) delete teintes.tablier
+    if (moine) delete teintes.chemise // sa robe ocre : on le reconnaît à elle
     // Verdie par l'eau : sa peau dit d'où elle sort.
     if (nom === 'aquatique') Object.assign(teintes, { peau: teinte('vert-de-gris'), cheveux: teinte('cheveux-noirs') })
     if (pecheur) for (const [piece, nomDeTeinte] of Object.entries(FILETS)) teintes[piece as Piece] = teinte(nomDeTeinte)
     const pris = parmi(t, ['g', 'd', 'gd', ''])
     const plaques = { g: pris.includes('g') ? PLAQUES : 0, d: pris.includes('d') ? PLAQUES : 0 }
-    if (nom === 'sprinteuse' || nom === 'echafaudeur' || nom === 'pecheur' || nom === 'aquatique') plaques.g = plaques.d = 0
+    if (nom === 'sprinteuse' || nom === 'echafaudeur' || nom === 'pecheur' || nom === 'aquatique' || nom === 'moine') plaques.g = plaques.d = 0
     else plaques[BRAS_PRIS[nom]] -= PLAQUES
     return {
       teintes,

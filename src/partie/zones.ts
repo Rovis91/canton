@@ -23,6 +23,7 @@ export const MESURES: Record<TypeEnnemi, { tete: { haut: number; avance: number;
   aquatique: { tete: { haut: 1.2, avance: 0.32, rayon: 0.18 }, bassin: 0.75, buste: 0.19, corps: 0.32 },
   // Prises sur son modèle, plaques comprises, entre son pas lent et sa course.
   boss: { tete: { haut: 1.9, avance: 0.23, rayon: 0.22 }, bassin: 1.1, buste: 0.32, corps: 0.55 },
+  moine: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.19, corps: 0.32 },
   // Sous sa charge ou sous la toile, c'est une goule ; la tête du dragon, elle, est au-dessus de celle de qui la tient.
   porteur: { tete: { haut: 1.35, avance: 0.2, rayon: 0.17 }, bassin: 0.86, buste: 0.18, corps: 0.32 },
   dragon: { tete: { haut: 1.6, avance: 0.5, rayon: 0.45 }, bassin: 0.86, buste: 0.3, corps: 0.5 },

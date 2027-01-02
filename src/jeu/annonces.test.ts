@@ -60,7 +60,7 @@ test('chaque niveau a ses mots, et ses annonces qui restent deux fois plus longt
   expect(annonceDuPas(etat([cloche]), village.decor, 2)).toEqual({ texte: `Une cloche : le bateau vient à quai, devant ${village.decor.lagune!.escales[0]!.lieu}`, fin: 100 + 2 * PAS_D_ANNONCE })
   expect(dit([cloche], { victoire: true }, village.decor, 2)).toBeNull()
   expect(annonceDuPas(etat([{ type: 'compagnon', etape: 'mort' }]), village.decor, 2)!.fin).toBe(100 + 2 * PAS_D_ANNONCE)
-  expect(dit([{ type: 'palanquin', etape: 'tombe' }], {}, temple.decor, 3)).toBe('Le palanquin est par terre')
+  expect(dit([{ type: 'palanquin', etape: 'tombe' }], {}, temple.decor, 3)).toBeNull() // il se découvre
   expect(dit([{ type: 'porte', etape: 'cedee', nom: 'x' }], {}, temple.decor, 3)).toBe('Le mur a cédé : recule derrière le suivant !')
   expect(dit([prime, { type: 'dragon', etape: 'perd' }], {}, temple.decor, 3)).toBe('Assaut repoussé — prime : +200')
 })

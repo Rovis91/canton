@@ -233,7 +233,7 @@ def enceinte(nom, L, H, ep, d):
     for s in (0, 180):
         q = r.place(ry=s)
         bas = 0.5
-        q.nappe(lambda a, b: ((a - 0.5) * L, bas + (haut - bas) * b, e - 0.03), max(1, round(L / 1.6)), 3, L, haut - bas, usure=lambda a, b: 0.4 + 0.35 * onde(L * a, 3 * b, nom) + (0.3 if troue and b < 0.4 else 0))
+        q.nappe(lambda a, b: ((a - 0.5) * L, bas + (haut - bas) * b, e - 0.03), max(1, round(L / 1.6)), 3, L, haut - bas, usure=lambda a, b: 0.4 + 0.35 * onde(L * a, 3 * b, nom))
         for k, (u, v) in enumerate(rangs(L, 1.5)):
             q.avec(mat='dalle', teinte='brut', mousse=0.65, ton=0.4 + 0.14 * bruit(nom, s, k)).bloc(u + 0.005, v - 0.005, 0, 0.5, 0, e, 0.015, 'fh')
         t = q.avec(mat='tuile', teinte='jade', usure=0.4, mousse=0.6, ton=0.6)

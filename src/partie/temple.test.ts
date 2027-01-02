@@ -6,7 +6,7 @@ import { creerNavigation, type Navigation, type Point } from './navigation.ts'
 import { DE_QUOI_COMMENCER } from '../jeu/niveaux.ts'
 import { sansDegat } from './difficulte.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, type Commandes, type Evenement, type Options, type Partie } from './partie.ts'
-import { BATEAU, DRAGON, MUR, PETARDS, REPIT } from './sanctuaire.ts'
+import { BATEAU, DRAGON, MUR, PETARDS, RADIATION, REPARATION, REPIT, irradiation, placeAuRefuge } from './sanctuaire.ts'
 import { SAUVE } from './score.ts'
 import { OBJETS, SANCTUAIRE, TEMPLE, TERRASSE } from './temple.ts'
 
@@ -25,7 +25,7 @@ const atteint = (nom: string, vers: Point, de = DEPART) => {
 const COEUR = { x: 50, y: TERRASSE, z: 166 }
 const HABITANTS = [...SANCTUAIRE.restent, ...SANCTUAIRE.groupes.flatMap((g) => g.gens)]
 /** Toutes les places des trois refuges, comme sanctuaire.ts les distribue. */
-const REFUGES = SANCTUAIRE.lignes.flatMap(({ refuge: { x, y, z, ecart } }) => HABITANTS.map((_, i) => ({ x: x + ecart[0] * (i % 6), y, z: z + ecart[1] * Math.floor(i / 6) })))
+const REFUGES = SANCTUAIRE.lignes.flatMap(({ refuge }) => HABITANTS.map((_, i) => placeAuRefuge(refuge, i)))
 const places = () => navigation.places.filter((p) => SANCTUAIRE.front.some((z) => p.x >= z.x[0] && p.x <= z.x[1] && p.z >= z.z[0] && p.z <= z.z[1] && Math.abs(p.y - z.niveau) < 0.6))
 
 test('on va à pied partout où l’on a quelque chose à faire', () => {
@@ -85,11 +85,11 @@ test('aucune barque ni aucun objet sur la route du bateau', () => {
     }
 })
 
-test('neuf assauts au plus, et le dragon au dernier', () => {
+test('quinze assauts au plus, et le dragon au dernier', () => {
   for (const d of Object.values(DECORS.temple.difficultes)) {
-    expect(d.vagues).toHaveLength(9)
-    expect(d.derniere).toBe(9)
-    expect(d.vagues[8]!.dragon).toBe(true)
+    expect(d.vagues).toHaveLength(15)
+    expect(d.derniere).toBe(15)
+    expect(d.vagues[14]!.dragon).toBe(true)
   }
 })
 
@@ -108,7 +108,7 @@ const T = COEUR.y
 /** Sans ennemis à combattre : l'assaut commence et finit aussitôt. */
 const VIDE = { ...difficulte, vagues: difficulte.vagues.map((v) => ({ goules: 0, brutes: 0, cadence: v.cadence })) }
 /** Une seule goule, que les gardes n'abattent pas. */
-const VIVACE = sansDegat({ ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], derniere: 9, ennemis: { ...difficulte.ennemis, goule: { ...difficulte.ennemis.goule, vie: 5000 } } })
+const VIVACE = sansDegat({ ...difficulte, vagues: [{ goules: 1, brutes: 0, cadence: 1 }], derniere: 15, ennemis: { ...difficulte.ennemis, goule: { ...difficulte.ennemis.goule, vie: 5000 } } })
 const gens = (partie: Partie) => partie.etat.sanctuaire!.survivants
 const groupe = (nom: string) => SANCTUAIRE.groupes.findIndex((g) => g.nom === nom)
 const etapes = (vus: Evenement[], type: Evenement['type']) => vus.filter((e) => e.type === type).map((e) => (e as { etape?: string }).etape)
@@ -218,7 +218,7 @@ test('le dernier habitant, traîné, compte encore ; emporté, tout est perdu', 
 
 const partis = (partie: Partie) => gens(partie).filter((v) => v.etape === 'sauve')
 
-test('à chaque assaut le bateau vient seul, prend trois habitants et repart ; ceux qui ont perdu leur maison passent d’abord', async () => {
+test('à chaque assaut le bateau vient seul, prend ses places et repart ; ceux qui ont perdu leur maison passent d’abord', async () => {
   const partie = await creer({ difficulte: VIDE })
   const { etat } = partie
   const s = etat.sanctuaire!
@@ -229,7 +229,7 @@ test('à chaque assaut le bateau vient seul, prend trois habitants et repart ; c
   const score = etat.score
   jouer(partie, 3, { ecourter: true }, () => etat.vague === 1)
   jouer(partie, 60, {}, () => partis(partie).length === BATEAU.places)
-  expect(partis(partie).map((v) => v.nom).sort()).toEqual(refugies.map((v) => v.nom).sort())
+  expect(partis(partie).map((v) => v.nom)).toEqual(expect.arrayContaining(refugies.map((v) => v.nom)))
   expect(etat.score - score).toBeGreaterThanOrEqual(3 * SAUVE)
   partie.liberer()
 }, 60_000)
@@ -253,8 +253,9 @@ test('un bateau de plus : deux voyages par assaut, et la nuit finit plus tôt', 
     // Il reste cinq habitants : deux bateaux les prennent d'un coup, un seul non.
     for (const v of gens(partie).filter((v) => v.groupe !== null && v.etape !== 'sauve').slice(5)) v.etape = 'sauve'
     partie.etat.sanctuaire!.gardes.forEach((g) => (g.etape = 'poste'))
-    jouer(partie, 320, {}, () => etat.vague === 2)
-    expect([etat.vague, s.dernier]).toEqual([2, achats === 1])
+    etat.vague = BATEAU.auMoins - 1 // jamais avant
+    jouer(partie, 320, {}, () => etat.vague === BATEAU.auMoins)
+    expect([etat.vague, s.dernier]).toEqual([BATEAU.auMoins, achats === 1])
     partie.liberer()
   }
 }, 120_000)
@@ -278,7 +279,7 @@ test('un mur a une seule vie pour ses deux portes ; il cède pour de bon, tous s
   const s = etat.sanctuaire!
   jouer(partie, 1)
   const [grande, petite] = SANCTUAIRE.lignes[0]!.portes.map((nom) => etat.emplacements.find((e) => e.nom === nom)!)
-  const pleine = MUR.solidite * difficulte.barricade.solidite
+  const pleine = MUR.solidite[0]! * difficulte.barricade.solidite
   expect([grande!.solidite, petite!.solidite]).toEqual([pleine, pleine])
   grande!.solidite -= pleine / 4
   petite!.solidite -= pleine / 4
@@ -328,6 +329,9 @@ test('un bateau de plus ne se vend plus quand l’assaut qui vient est déjà le
   jouer(partie, 0.1)
   expect(bateau()).toBe('disponible')
   for (const v of gens(partie).filter((v) => v.groupe !== null).slice(BATEAU.places)) v.etape = 'sauve'
+  jouer(partie, 0.1)
+  expect(bateau()).toBe('disponible')
+  etat.vague = BATEAU.auMoins - 1
   jouer(partie, 0.1)
   expect(bateau()).toBe('plein')
   partie.liberer()
@@ -468,5 +472,74 @@ test('le dragon de toile : sa tête ne craint rien tant qu’on le porte ; chaqu
   expect(etat.victoire).toBe(true)
   jouer(partie, 40, {}, () => s.depart !== null && etat.sortie !== null)
   expect(etat.sortie).toEqual(SANCTUAIRE.escale.carre)
+  partie.liberer()
+}, 60_000)
+
+test('l’air irradié prend la vie de plus en plus vite vers le nord, et jamais au champ ; ses tas reviennent à chaque répit', async () => {
+  const perdu = async (z: number) => {
+    const partie = await creer({ difficulte: VIDE, depart: { x: 50, z, pieds: 0 } })
+    const avant = partie.etat.vie
+    jouer(partie, 2)
+    const { vie } = partie.etat
+    partie.liberer()
+    return avant - vie
+  }
+  const [champ, rue, fond] = [await perdu(44), await perdu(18), await perdu(-10)]
+  expect(champ).toBe(0)
+  expect(rue).toBeGreaterThan(3)
+  expect(fond).toBeGreaterThan(3 * rue)
+  const partie = await creer({ difficulte: VIDE })
+  const { etat } = partie
+  const la = () => etat.materiaux.filter((t) => irradiation(SANCTUAIRE, t) > 0).length
+  etat.materiaux = etat.materiaux.filter((t) => irradiation(SANCTUAIRE, t) === 0)
+  jouer(partie, 2, { ecourter: true }, () => etat.vague === 1)
+  jouer(partie, 2, {}, () => etat.moment === 'intermede')
+  expect(la()).toBe(RADIATION.tas)
+  partie.liberer()
+}, 30_000)
+
+test('un mur abîmé se répare, la touche tenue, contre du bois ; sans bois, non', async () => {
+  const partie = await creer({ difficulte: VIDE, depart: { x: 50, z: 65.6, pieds: 0 } })
+  const { etat } = partie
+  const s = etat.sanctuaire!
+  jouer(partie, 0.1)
+  for (const e of etat.emplacements) if (e.nom === SANCTUAIRE.lignes[0]!.portes[0]) e.solidite /= 2
+  jouer(partie, 0.1)
+  etat.poches.bois = REPARATION.bois
+  jouer(partie, REPARATION.duree + 0.2, { interagir: true })
+  expect(s.murs[0]).toBeCloseTo(0.5 + REPARATION.part)
+  expect(etat.poches.bois).toBe(0)
+  jouer(partie, REPARATION.duree + 0.2, { interagir: true })
+  expect(s.murs[0]).toBeCloseTo(0.5 + REPARATION.part)
+  partie.liberer()
+})
+
+test('la marchande vend aussi pendant l’assaut, et le moine endurcit ceux qui l’entourent', async () => {
+  const partie = await creer({ difficulte: VIVACE, depart: { ...milieu(SANCTUAIRE.etal), pieds: T } })
+  jouer(partie, 2, { ecourter: true }, () => partie.etat.vague === 1)
+  jouer(partie, 0.1)
+  expect(partie.etat.liste?.point).toBe('ravitailleur')
+  partie.liberer()
+  const vie = async (moine: number) => {
+    const partie = await creer({ difficulte: sansDegat(difficulte), depart: { x: 50, z: 50, pieds: 0 }, ennemis: [{ type: 'brute', x: 50, z: 44, pieds: 0 }, { type: 'moine', x: 50, z: moine, pieds: 0 }] })
+    for (const g of partie.etat.sanctuaire!.gardes) g.etape = 'tombe'
+    const vus = jouer(partie, 1, () => {
+      const e = partie.etat.ennemis[0]
+      return e ? { tir: true, viser: true, lacet: Math.atan2(-(e.x - partie.etat.joueur.x), -(e.z - partie.etat.joueur.z)) } : {}
+    }, () => partie.etat.evenements.some((e) => e.type === 'touche'))
+    partie.liberer()
+    return (vus.find((e) => e.type === 'touche') as { degats: number }).degats
+  }
+  expect(await vie(40)).toBeCloseTo((await vie(20)) / 2)
+}, 30_000)
+
+test('un cortège de six palanquins : jamais plus de deux portés à la fois, et la partie continue', async () => {
+  const partie = await creer({ depart: { ...milieu(SANCTUAIRE.etal), pieds: T }, difficulte: sansDegat({ ...difficulte, vagues: [{ goules: 8, brutes: 0, cadence: 0.1, palanquins: 6 }], derniere: 15 }) })
+  const s = partie.etat.sanctuaire!
+  jouer(partie, 2, { ecourter: true }, () => partie.etat.vague === 1)
+  let portes = 0
+  jouer(partie, 90, () => ((portes = Math.max(portes, s.palanquins.filter((p) => p.etape === 'porte').length)), {}))
+  expect(s.palanquins.length).toBeGreaterThan(2)
+  expect(portes).toBe(2)
   partie.liberer()
 }, 60_000)

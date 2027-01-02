@@ -18,6 +18,8 @@ export interface Vague {
   chiens?: number
   /** De même, celles qui sont des goules aquatiques (#121). */
   aquatiques?: number
+  /** De même, ses moines à la cloche (le temple). */
+  moines?: number
   /** Le crabe du village flottant vient avec elle. */
   crabe?: boolean
   /** Au temple (#123) : combien de palanquins, et si le dragon de toile la mène. */
@@ -89,7 +91,7 @@ const vague = (goules: number, brutes: number, cadence: number): Vague => ({ gou
 export const DIFFICULTES = {
   A: {
     nom: 'clément',
-    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, aquatique: { vie: 22, degats: 8, gain: 14 }, boss: { vie: 2500, degats: 35, gain: 0 }, porteur: { vie: 25, degats: 8, gain: 14 }, dragon: { vie: 700, degats: 26, gain: 0 } },
+    ennemis: { goule: { vie: 25, degats: 8, gain: 12 }, brute: { vie: 120, degats: 20, gain: 40 }, sprinteuse: { vie: 15, degats: 8, gain: 12 }, echafaudeur: { vie: 15, degats: 8, gain: 12 }, pecheur: { vie: 25, degats: 8, gain: 12 }, chien: { vie: 10, degats: 8, gain: 12 }, aquatique: { vie: 22, degats: 8, gain: 14 }, moine: { vie: 60, degats: 8, gain: 30 }, boss: { vie: 2500, degats: 35, gain: 0 }, porteur: { vie: 25, degats: 8, gain: 14 }, dragon: { vie: 700, degats: 26, gain: 0 } },
     crabe: { ficelle: 280, ventre: 1300 }, dragon: { porteur: 130 },
     vagues: [
       vague(6, 0, 2),
@@ -106,7 +108,7 @@ export const DIFFICULTES = {
     facteur: 1.1,
     prime: 50,
     argentDeDepart: 150,
-    prix: { bateau: 900, chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 30, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
+    prix: { bateau: 2200, chasse: 450, assaut: 900, sulfateuse: 1800, munitions: 30, soins: 80, armure: 120, mainsSures: 300, cuirEpais: 600, bricoleur: 275, grenades: 60, cocktails: 50 },
     chanceMunitions: 0.2,
     barricade: { prix: 100, solidite: 800, pose: 1.5, partReparation: 0.5 },
     tourelle: { prix: 300, solidite: 300, portee: 15, delai: 0.5625, degats: 9 },
@@ -117,7 +119,7 @@ export const DIFFICULTES = {
   },
   B: {
     nom: 'tendu',
-    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, aquatique: { vie: 45, degats: 18, gain: 9 }, boss: { vie: 5000, degats: 52, gain: 0 }, porteur: { vie: 45, degats: 18, gain: 9 }, dragon: { vie: 1200, degats: 38, gain: 0 } },
+    ennemis: { goule: { vie: 45, degats: 18, gain: 7, vitesse: 4.4 }, brute: { vie: 175, degats: 40, gain: 20, vitesse: 2.7 }, sprinteuse: { vie: 25, degats: 18, gain: 7 }, echafaudeur: { vie: 25, degats: 18, gain: 7 }, pecheur: { vie: 45, degats: 18, gain: 7, vitesse: 3.8 }, chien: { vie: 20, degats: 18, gain: 7 }, aquatique: { vie: 45, degats: 18, gain: 9 }, moine: { vie: 110, degats: 18, gain: 22 }, boss: { vie: 5000, degats: 52, gain: 0 }, porteur: { vie: 45, degats: 18, gain: 9 }, dragon: { vie: 1200, degats: 38, gain: 0 } },
     crabe: { ficelle: 420, ventre: 2100 }, dragon: { porteur: 220 },
     vagues: [
       vague(8, 0, 1.8),
@@ -134,7 +136,7 @@ export const DIFFICULTES = {
     facteur: 1.15,
     prime: 35,
     argentDeDepart: 110,
-    prix: { bateau: 1100, chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 42, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
+    prix: { bateau: 2800, chasse: 550, assaut: 1100, sulfateuse: 2200, munitions: 42, soins: 120, armure: 180, mainsSures: 375, cuirEpais: 750, bricoleur: 325, grenades: 100, cocktails: 80 },
     chanceMunitions: 0.1,
     barricade: { prix: 140, solidite: 900, pose: 1.5, partReparation: 0.5 },
     tourelle: { prix: 425, solidite: 240, portee: 14, delai: 0.625, degats: 9 },
@@ -145,7 +147,7 @@ export const DIFFICULTES = {
   },
   C: {
     nom: 'rude',
-    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, aquatique: { vie: 62, degats: 25, gain: 7 }, boss: { vie: 7500, degats: 58, gain: 0 }, porteur: { vie: 62, degats: 25, gain: 7 }, dragon: { vie: 1800, degats: 45, gain: 0 } },
+    ennemis: { goule: { vie: 60, degats: 25, gain: 5, vitesse: 4.8 }, brute: { vie: 190, degats: 50, gain: 18, vitesse: 2.9 }, sprinteuse: { vie: 40, degats: 25, gain: 5 }, echafaudeur: { vie: 40, degats: 25, gain: 5 }, pecheur: { vie: 60, degats: 25, gain: 5, vitesse: 4.1 }, chien: { vie: 30, degats: 25, gain: 5 }, aquatique: { vie: 62, degats: 25, gain: 7 }, moine: { vie: 150, degats: 25, gain: 18 }, boss: { vie: 7500, degats: 58, gain: 0 }, porteur: { vie: 62, degats: 25, gain: 7 }, dragon: { vie: 1800, degats: 45, gain: 0 } },
     crabe: { ficelle: 560, ventre: 2900 }, dragon: { porteur: 300 },
     vagues: [
       vague(10, 0, 1.5),
@@ -162,7 +164,7 @@ export const DIFFICULTES = {
     facteur: 1.2,
     prime: 20,
     argentDeDepart: 100,
-    prix: { bateau: 1300, chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 48, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
+    prix: { bateau: 3200, chasse: 650, assaut: 1350, sulfateuse: 2700, munitions: 48, soins: 150, armure: 220, mainsSures: 450, cuirEpais: 850, bricoleur: 400, grenades: 130, cocktails: 110 },
     chanceMunitions: 0.05,
     barricade: { prix: 170, solidite: 800, pose: 1.5, partReparation: 0.5 },
     tourelle: { prix: 550, solidite: 210, portee: 13, delai: 0.6875, degats: 15 },
@@ -184,7 +186,7 @@ export const PAR_JOUEUR = 0.5
 export const renfort = (joueurs: number) => 1 + PAR_JOUEUR * (joueurs - 1)
 
 export function composerVague(difficulte: Difficulte, numero: number, ouverts = 0, joueurs = 1) {
-  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, chiens = 0, aquatiques = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
+  const { goules, brutes, sprinteuses = 0, echafaudeurs = 0, pecheurs = 0, chiens = 0, aquatiques = 0, moines = 0, boss, cadence } = difficulte.vagues[Math.min(numero, difficulte.vagues.length) - 1]!
   const dur = difficulte.facteur ** Math.max(0, numero - difficulte.vagues.length)
   const plus = dur * renfort(joueurs)
   const nombre = Math.round(goules * plus)
@@ -197,7 +199,7 @@ export function composerVague(difficulte: Difficulte, numero: number, ouverts = 
   }
   const communes = remplacer(Array<TypeEnnemi>(nombre).fill('goule'), 'sprinteuse', Math.round(sprinteuses * plus))
   const grimpeuses = remplacer(communes, 'echafaudeur', Math.round(echafaudeurs * plus))
-  const petites = remplacer(remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus)), 'aquatique', Math.round(aquatiques * plus))
+  const petites = remplacer(remplacer(remplacer(grimpeuses, 'pecheur', Math.round(pecheurs * plus)), 'aquatique', Math.round(aquatiques * plus)), 'moine', Math.round(moines * plus), 0.5)
   // Le chien, souvent seul de sa sorte, vient au milieu de la vague, pas après toutes les goules.
   const lentes = Math.round(brutes * plus)
   const types: TypeEnnemi[] = [...remplacer(petites, 'chien', Math.round(chiens * renfort(joueurs)), 0.5), ...Array<TypeEnnemi>(difficulte.brutesTot ? 0 : lentes).fill('brute'), ...(boss ? (['boss'] as const) : [])]

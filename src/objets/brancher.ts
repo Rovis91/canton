@@ -34,7 +34,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
   const effets = creerEffets(moteur, lieu, quartier.jour, decor)
   lieu.add(main.envol)
   const lagune = decor.lagune && (await import('./lagune.ts').then(({ creerLagune }) => creerLagune(moteur, lieu, decor.lagune!, effets.eclabousser)))
-  const temple = decor.sanctuaire && (await import('./temple.ts').then(({ creerTemple }) => creerTemple(moteur, lieu, decor.sanctuaire!)))
+  const temple = decor.sanctuaire && (await import('./temple.ts').then(({ creerTemple }) => creerTemple(moteur, lieu, decor.sanctuaire!, mondeDe(decor))))
   if (temple) main.armer(temple.hallebarde)
   const { x, z, pieds = 0 } = decor.depart
   quartier.photographier(camera.position.clone().set(x, pieds + 1.8, z), true)

@@ -308,12 +308,24 @@
   @media (prefers-reduced-motion: reduce) { .alerte, .compagnon.aTerre { animation: none; } }
   .compagnon.aTerre i { background: #ffd9a0; }
   .compagnon.mort { opacity: .6; }
-  /* Le temple : le mur qui tient, puis ceux qu'il reste à emmener. */
-  .gens { align-items: flex-start; font-size: 28px; line-height: 1.25; }
-  .gens b, .gens small { display: block; }
-  .gens small { font-size: 22px; }
-  .gens .jauge { width: 300px; margin: 4px 0 8px; }
-  .gens.cede .jauge i { background: #c8451d; }
+  /* Le temple : les civils d'abord, puis les trois murs, chacun son nom, sa jauge et son compte. */
+  .gens { display: block; width: 540px; padding: 12px 20px 14px; font-size: 24px; line-height: 1.25; }
+  .gens p, .gens ul { margin: 0; padding: 0; }
+  .gens .civils { display: flex; align-items: baseline; gap: 12px; }
+  .gens .civils { white-space: nowrap; }
+  .gens .civils b { font-size: 44px; line-height: 1; }
+  .gens .peine { color: #ff9d6e; }
+  .gens.pris .peine { margin: 4px -20px; padding: 2px 20px; background: #8e2413; color: #fff; }
+  .gens ul { margin: 10px 0 8px; list-style: none; }
+  .gens li { display: grid; grid-template-columns: 230px 1fr 78px; align-items: center; gap: 10px; }
+  .gens li .jauge { width: auto; height: 12px; margin: 0; }
+  .gens li em { font-style: normal; text-align: right; }
+  .gens li.tient, .gens li.cede { font-weight: bold; }
+  .gens li.attend { opacity: .6; }
+  .gens li.tombe { color: #c9a79a; }
+  .gens li.tombe span { text-decoration: line-through; }
+  .gens li.cede { color: #ff9d6e; }
+  .gens li.cede .jauge i { background: #c8451d; }
   .compagnon.mort .jauge { display: none; }
   .crabe { position: absolute; left: 50%; top: calc(24px * var(--e)); width: 900px; padding: 12px 40px 8px; background: rgb(22 25 26 / .8); color: #f0e6ca; text-align: center; font-size: 34px; transform: translateX(-50%) scale(max(.62, var(--e))); transform-origin: 50% 0; }
   /* Au temple, le compte des habitants tient le coin de gauche. */

@@ -69,25 +69,27 @@ La mort arrête la partie : on relance en un clic, au début du niveau où l'on 
 - **On garde ses armes, pas sa fortune** : l'argent emporté est plafonné, et quelques tourelles au plus tiennent debout, comme au quartier.
 - **Le bateau ravitailleur** accoste à chaque accalmie, jamais deux fois de suite au même endroit, sa cloche l'annonce ; on y achète et on reçoit aussitôt, le plein de balles compris ; un achat fait, l'assaut suivant ne tarde plus. Chaque ponton, mais pas le quai, ne porte qu'un certain poids de constructions. Rester retranché ne paie pas.
 - **L'eau** ralentit, use vite la vie et empêche de tirer ; on se hisse sur n'importe quel bord.
-- **Le compagnon.** On le trouve encerclé ; secouru, il garde ses distances, tire un peu, et dit où acheter. Il a une armure ; sa vie revient entre les assauts, jamais pendant, et ce que le joueur prend pour lui-même le soigne aussi. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, les siens offrent une arme unique, gardée pour les parties suivantes. Mort, rien.
+- **Le compagnon.** On le trouve encerclé ; secouru, il garde ses distances, tire un peu, et dit où acheter. Il a une armure ; sa vie revient entre les assauts, jamais pendant, et ce que le joueur prend pour lui-même le soigne aussi. À terre, on a un moment pour le relever, sinon il meurt pour de bon, et le niveau reste gagnable. Vivant à la fin, il suit le joueur au temple. Mort, rien.
 - **Les veilleurs** tirent de loin, depuis leurs bateaux : un coup de main, jamais assez pour gagner à la place du joueur.
 - **Boss, le crabe ficelé** : il faut couper ses ficelles, dont chacune libère une pince, puis viser son ventre. Il lance des noyés et des rochers. Il brise des pontons, jamais le dernier chemin.
 
 ### Niveau 3
 
 - **Tenir pendant que les bateaux emmènent les gens.** La ville morte s'est réveillée, le village ne passera pas la nuit, le canal est le seul chemin. Les assauts s'enchaînent seuls, un compte à rebours à l'écran.
-- **Trois zones, un mur chacune, un seul front.** Chaque mur a une seule vie, montrée à l'écran. Ses portes s'ouvrent seules devant le joueur et les siens, jamais devant les ennemis. Quand il cède, tous se replient derrière le suivant ; la zone est perdue, avec les habitants qui n'ont pas eu le temps d'en sortir. On vise une fin où l'on survit à peine.
-- **Des gens à garder.** Chacun vit sa vie tant que sa zone tient. Une goule qui en attrape un le traîne dehors ; on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il ne reste personne à sauver**, ou quand le joueur meurt. Aucun enfant.
+- **Trois zones, un mur chacune, un seul front.** Chaque mur a une seule vie, montrée à l'écran. Ses portes s'ouvrent seules devant le joueur et les siens, jamais devant les ennemis. Le joueur le répare un peu, contre du bois. Quand il cède, tous se replient derrière le suivant ; la zone est perdue, avec les habitants qui n'ont pas eu le temps d'en sortir. On vise une fin où l'on survit à peine.
+- **Des gens à garder**, une soixantaine, jusque dans des cabanes de fortune entre la salle et l'eau : ce sont eux qui font durer la nuit. Chacun vit sa vie tant que sa zone tient. Une goule qui en attrape un le traîne dehors ; on a quelques secondes pour l'abattre. Tes coups ne les blessent pas. **Perdu quand il ne reste personne à sauver**, ou quand le joueur meurt. Aucun enfant.
 - **Les bateaux chargent et partent seuls**, à chaque assaut ; l'écran dit combien de gens il reste. Rien à choisir.
-- **La boutique est dans la grande salle.** On y achète des armes, ou un bateau de plus : la nuit finit plus tôt, et rapporte moins.
+- **L'avenue d'où ils viennent est irradiée** : pas de mur invisible, on y va aussi loin qu'on l'ose, et la vie baisse de plus en plus vite. C'est là qu'est le gros du butin, et il y revient.
+- **La boutique est dans la grande salle**, ouverte aussi pendant les assauts. On y achète des armes, ou un bateau de plus : la nuit finit plus tôt, et rapporte moins.
 - **Des gardes** à vieux fusils tiennent le mur, se replient avec lui, et peuvent tomber pour de bon. Seuls, ils ne tiennent pas.
 - **Tourelles sans limite**, chacune plus chère que celle d'avant.
 - **La hallebarde**, prise au mur, remplace la mailloche : elle touche tout ce qui est devant et le repousse, sauf la brute et le boss.
 - **La guirlande de pétards** attire les ennemis pendant qu'elle claque.
+- **Le moine** marche derrière les autres ; autour de lui, un cercle au sol où les coups portent moitié moins. Il se tue le premier.
 - **Les porteurs** montent un palanquin qui arrête les balles ; abattus, ils le laissent en travers.
 - **Boss, le dragon de toile** : un costume de cortège porté par une file de goules. Sa tête arrête les balles ; chaque porteur tué le raccourcit et l'accélère, jusqu'à celui qui tient la tête. Le jour se lève.
 
-**Hors périmètre** : jouer avec des inconnus, les uns contre les autres ou au-delà de quatre, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond en jeu, lampe torche, réparation. Les autres cartes et modes sont dans `IDEES.md`.
+**Hors périmètre** : jouer avec des inconnus, les uns contre les autres ou au-delà de quatre, classement en ligne, mobile, comptes, manette, tireur à tir instantané chez les ennemis, musique de fond en jeu, lampe torche, réparation (sauf les murs du temple). Les autres cartes et modes sont dans `IDEES.md`.
 
 ## 5. Technique
 

@@ -39,12 +39,16 @@ export const TYPES = {
   aquatique: { ...GABARITS.aquatique, vitesse: 2.6, portee: 1.2, frappe: 1.6, allure: 'saut' },
   // Avec tout son plomb ; il accélère à chaque plaque perdue (`BOSS`, boss.ts). Son coup vaut autant de fois sur tout ce qui est construit.
   boss: { ...GABARITS.boss, vitesse: 2.5, portee: 1.4, frappe: 1.9, allure: 'saut' },
+  // Il marche derrière les autres, et sa cloche les endurcit (`CLOCHE`).
+  moine: { ...GABARITS.moine, vitesse: 3.1, portee: 1.2, frappe: 1.6, allure: 'saut' },
   // Il porte le palanquin ou le corps du dragon (sanctuaire.ts) ; lâché, c'est une goule.
   porteur: { ...GABARITS.porteur, vitesse: 4, portee: 1.2, frappe: 1.6, allure: 'saut' },
   // Celui qui tient la tête du dragon de toile : il mène le cortège, et ne descend que par les marches.
   dragon: { ...GABARITS.dragon, vitesse: 3.4, portee: 1.5, frappe: 2.3, allure: 'marche' },
 } satisfies Record<string, { allure: Allure } & Record<string, unknown>>
 export type TypeEnnemi = keyof typeof TYPES
+/** La cloche du moine : autour de lui (m), les autres ne reçoivent que cette part des coups ; lui et les autres moines les reçoivent entiers. */
+export const CLOCHE = { rayon: 8, part: 0.5 }
 /** Sa hauteur, debout ou à terre. */
 export const hauteurDe = (e: { type: TypeEnnemi; perdus?: readonly Membre[]; renverse?: Renverse }) => (couche(e) ? RAMPER.hauteur : TYPES[e.type].hauteur)
 /**
@@ -729,6 +733,9 @@ export function creerEnnemis(
   const vitesseDe = (p: Ennemi) => (rampe(p) ? Math.max(RAMPER.auMoins, debout(p.type) * RAMPER.part) : debout(p.type))
   const allureDe = (p: Ennemi) => (p.impose !== null ? p.impose : vitesseDe(p) * (p.presse ? HATE : 1) + (p.plomb ? (PLAQUES.length - p.plomb.size) * BOSS.parPlaque : 0)) * (p.gene ? BARBELE.frein : 1) * p.frein
 
+  /** La part des coups que lui laisse un moine debout près de lui. Le boss et le dragon ont leurs propres défenses. */
+  const endurci = (p: Ennemi) => (p.type !== 'moine' && p.type !== 'dragon' && p.type !== 'boss' && horde.some((m) => m.type === 'moine' && Math.hypot(m.corps.x - p.corps.x, m.corps.z - p.corps.z) < CLOCHE.rayon && Math.abs(m.corps.pieds - p.corps.pieds) < 3) ? CLOCHE.part : 1)
+
   /**
    * Cet ennemi reçoit ces dégâts sur cette zone, qui les double si c'est la tête ; à zéro point de vie il meurt et sort du jeu.
    * `de` : le côté d'où vient le coup, depuis son axe ; `surPlomb` : la part qu'en prend une plaque du boss, s'il en a une là : lui n'a rien.
@@ -737,7 +744,7 @@ export function creerEnnemis(
     if (p.garde) return { mort: false, zone, degats: 0, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, revenu: p.revenu, plomb: null }
     const plaque = p.plomb && plaqueTouchee(zone, de, p.cap)
     if (plaque && p.plomb!.has(plaque)) return { mort: false, zone, degats: 0, id: p.id, type: p.type, corps: p.corps, perdus: p.perdus, revenu: p.revenu, plomb: surLePlomb(p, plaque, coup * surPlomb) }
-    const degats = coup * facteur[zone]
+    const degats = coup * facteur[zone] * endurci(p)
     p.marque = PAS_MARQUE
     p.vie -= degats
     const mort = p.vie <= 0
@@ -1058,7 +1065,7 @@ export function creerEnnemis(
       if (arrache) dunes.souffler(centre[0], centre[2], centre[1])
       for (const p of [...horde]) {
         const milieu: Triplet = [p.corps.x, p.corps.pieds + hauteurDe(p) / 2, p.corps.z]
-        const degats = retire(milieu)
+        const degats = retire(milieu) * endurci(p)
         if (degats <= 0 || p.garde) continue
         // Tant qu'il a une plaque, le souffle s'y perd : une seule saute par explosion.
         const plaque = p.plomb && plaqueSoufflee(p.plomb, [centre[0] - p.corps.x, centre[2] - p.corps.z], p.cap)

@@ -23,11 +23,19 @@ export interface Habitant extends Point {
   cap: number
   geste: Geste
 }
+export type Refuge = Point & { ecart: [number, number]; rangs?: [number, number] }
+/** La place de ce rang dans un refuge. Plus de monde que de places : ils se serrent. */
+export function placeAuRefuge({ x, y, z, ecart, rangs: [large, combien] = [6, 5] }: Refuge, rang: number): Point {
+  const n = rang % (large * combien)
+  return { x: x + ecart[0] * (n % large), y, z: z + ecart[1] * Math.floor(n / large) }
+}
 export interface Sanctuaire {
+  /** Au nord de cette ligne (z), l'air est irradié, de plus en plus. */
+  irradie: number
   /** Les sols d'où viennent les assauts : un seul côté. */
   front: Surface[]
-  /** Du premier mur au dernier : ses portes, où se pose un palanquin devant lui, et où l'on se réfugie quand il tombe, par rangs de six (écarts en x et z). */
-  lignes: { nom: string; portes: string[]; devant: Point; refuge: Point & { ecart: [number, number] } }[]
+  /** Du premier mur au dernier : ses portes, où se pose un palanquin devant lui, et où l'on se réfugie quand il tombe, par rangs (écarts en x et z ; `rangs` : combien par rang, et combien de rangs ; six et cinq sans lui). */
+  lignes: { nom: string; portes: string[]; devant: Point; refuge: Refuge }[]
   /** Les portes à claire-voie, qui sont aussi des emplacements du décor. */
   portes: Record<string, Volume>
   escale: Escale
@@ -42,10 +50,16 @@ export interface Sanctuaire {
 }
 
 // Tout ce qui suit est valeur de sensation.
+/** L'air irradié : ce qu'il retire par seconde à `repere` mètres dans la zone, quatre fois plus deux fois plus loin, armure ou pas ; tous les combien il mord (s) ; combien de tas y reviennent à chaque répit. */
+export const RADIATION = { degats: 10, repere: 36, tic: 0.5, tas: 9 }
+/** À quel point l'air est irradié ici : 0 hors de la zone, 1 à `repere` mètres. Ceux d'en face n'en souffrent plus. */
+export const irradiation = (lieu: Pick<Sanctuaire, 'irradie'> | undefined, { z }: { z: number }) => (lieu ? Math.max(0, (lieu.irradie - z) / RADIATION.repere) : 0)
+/** Réparer un mur debout, la touche tenue devant une de ses portes : les secondes, le bois, la part de vie rendue. */
+export const REPARATION = { duree: 2.5, bois: 2, part: 0.2 }
 /** L'argent emporté du niveau d'avant, au plus : il paierait sinon trop de tourelles d'entrée. */
 export const BOURSE = 1500
-/** Le bateau : `reste` : combien de secondes il s'attarde après avoir déposé le joueur ; `montee` : au moins, à chaque accostage, le temps qu'on les voie monter ; `places` : combien il en prend ; `auPlus` : combien de bateaux en tout. */
-export const BATEAU = { allure: 11, reste: 6, montee: 3, places: 3, auPlus: 3, taille: [9.4, 2.2, 3.4] as Triplet }
+/** Le bateau : `reste` : combien de secondes il s'attarde après avoir déposé le joueur ; `montee` : au moins, à chaque accostage, le temps qu'on les voie monter ; `places` : combien il en prend ; `auPlus` : combien de bateaux en tout ; `auMoins` : le dragon ne vient pas avant cet assaut. */
+export const BATEAU = { allure: 11, reste: 6, montee: 3, places: 4, auPlus: 2, auMoins: 10, taille: [9.4, 2.2, 3.4] as Triplet }
 /** Les gens : leur allure, celle de qui les traîne (m/s), combien au plus sont traînés à la fois. */
 export const SURVIVANT = { allure: 4.6, traine: 2.2, ensemble: 3 }
 /** Le vieux sonneur mène le joueur : il marche, attend qu'il soit à cette distance (m), lui parle, et repart après ces secondes. */
@@ -56,13 +70,13 @@ export const REPIT = { premier: 75, entre: 25 }
 export const couche = (p: EtatPalanquin): Volume => ({ centre: [p.x, p.pieds + 0.75, p.z], taille: [1.7, 1.5, 1.8], lacet: p.cap })
 /** Un garde (seuls, ils perdent le premier mur au deuxième assaut : ils aident, ils ne remplacent pas le joueur) : sa vie, son vieux fusil, d'où une goule s'en prend à lui, d'où elle y renonce, et de si près d'une porte il la voit entre les rondins (m). */
 export const GARDE = { vie: 120, delai: 4, portee: 34, degats: 9, allure: 5.2, prend: 3.5, lache: 7, auxPortes: 2.5 }
-/** Un mur : ce qu'il encaisse, en fois une barricade, toutes ses portes ensemble ; d'où une porte s'ouvre devant le joueur et les siens (m), les ennemis la trouvant toujours fermée ; la part de vie où l'on dit qu'il cède ; lui tombé, les secondes qu'on a pour quitter sa zone. */
-export const MUR = { solidite: 7, passe: 2.4, cede: 0.35, repli: 15 }
-/** Ceux qui attendent encore un bateau, hors ceux qui partent avec le joueur, et combien d'assauts il faut pour les emmener tous. */
+/** Un mur : ce que chacun encaisse, du faubourg à la salle, en fois une barricade, toutes ses portes ensemble (le premier, à deux portes et à ciel ouvert, est celui que l'on défend le moins bien) ; d'où une porte s'ouvre devant le joueur et les siens (m), les ennemis la trouvant toujours fermée ; la part de vie où l'on dit qu'il cède ; lui tombé, les secondes qu'on a pour quitter sa zone. */
+export const MUR = { solidite: [18, 13, 7], passe: 2.4, cede: 0.35, repli: 15 }
+/** Ceux qui attendent encore un bateau, hors ceux qui partent avec le joueur, et combien d'assauts restent après celui-là, le dragon compris. */
 export const aEmmener = (s: EtatSanctuaire) => s.survivants.filter((v) => v.groupe !== null && (v.etape === 'la' || v.etape === 'va' || v.etape === 'traine'))
-export const assautsEncore = (s: EtatSanctuaire) => Math.ceil(aEmmener(s).length / (BATEAU.places * s.bateaux))
+export const assautsEncore = (s: EtatSanctuaire, vague: number) => Math.max(1, BATEAU.auMoins - vague, Math.ceil(aEmmener(s).length / (BATEAU.places * s.bateaux)))
 /** Ce qu'ils visent : la part de chaque type qui va à ceux de la salle ; blessé, ou le joueur sous la main, c'est à lui qu'ils en veulent. */
-const VERS_LA_SALLE: Record<TypeEnnemi, number> = { goule: 0.7, sprinteuse: 0.6, echafaudeur: 0.5, aquatique: 0.8, brute: 0.8, porteur: 0.8, pecheur: 0, chien: 0, boss: 0, dragon: 0 }
+const VERS_LA_SALLE: Record<TypeEnnemi, number> = { goule: 0.7, sprinteuse: 0.6, echafaudeur: 0.5, aquatique: 0.8, brute: 0.8, porteur: 0.8, moine: 0, pecheur: 0, chien: 0, boss: 0, dragon: 0 }
 const SOUS_LA_MAIN = 3
 /** Ceux qui peuvent traîner quelqu'un. */
 const TRAINEURS: readonly TypeEnnemi[] = ['goule', 'sprinteuse', 'echafaudeur', 'aquatique', 'brute', 'porteur', 'dragon']
@@ -79,6 +93,7 @@ export const PALANQUIN = {
   caisse: [1.6, 1.9, 1.7] as Triplet,
   tombe: 2,
   toutLes: 26,
+  auMoins: 6,
 }
 /** Le dragon de toile : combien portent son corps, d'un porteur au suivant (m), son allure à neuf, ce que chaque mort y ajoute, et les secondes qu'il passe sur une proie. */
 export const DRAGON = { corps: 8, ecart: 1.7, allure: 3.3, parMort: 0.42, proie: 13, entre: 5 }
@@ -188,7 +203,7 @@ export function creerSanctuaire(jeu: Jeu) {
   const lieu = decor.sanctuaire
   const dire = (e: EvenementSanctuaire | { type: 'bateau'; etape: 'cloche' | 'amarre' | 'part'; escale: string }) => void etat.evenements.push(e)
   const places = navigation.places.filter((p) => lieu.front.some((z) => p.x >= z.x[0] && p.x <= z.x[1] && p.z >= z.z[0] && p.z <= z.z[1] && Math.abs(p.y - z.niveau) < 0.6))
-  const PLEINE = MUR.solidite * difficulte.barricade.solidite
+  const pleine = (ligne: number) => MUR.solidite[ligne]! * difficulte.barricade.solidite
 
   /** Chacun, son groupe, et où il vit. */
   const habitants = [...lieu.restent.map((h) => ({ h, groupe: null as number | null })), ...lieu.groupes.flatMap(({ gens }, groupe) => gens.map((h) => ({ h, groupe })))]
@@ -223,7 +238,7 @@ export function creerSanctuaire(jeu: Jeu) {
   const parler = (phrase: Replique) => dire({ type: 'replique', phrase })
   const presents = () => s.survivants.filter((v) => v.etape === 'la' || v.etape === 'va' || v.etape === 'traine')
   /** L'assaut qui vient est-il le dernier : ceux qui restent tiennent dans les bateaux. */
-  const auBout = () => assautsEncore(s) <= 1 || etat.vague + 1 >= difficulte.derniere!
+  const auBout = () => assautsEncore(s, etat.vague) <= 1 || etat.vague + 1 >= difficulte.derniere!
 
   // --- Marcher ---
   const routes = new Map<object, Point[]>()
@@ -265,7 +280,7 @@ export function creerSanctuaire(jeu: Jeu) {
     const { carre } = lieu.escale
     const refuge = lieu.lignes[Math.max(0, s.ligne - 1)]!.refuge
     envoyer(v, ou === 'chez lui' ? chezLui(v)
-      : ou === 'refuge' ? { x: refuge.x + refuge.ecart[0] * (rang % 6), y: refuge.y, z: refuge.z + refuge.ecart[1] * Math.floor(rang / 6) }
+      : ou === 'refuge' ? placeAuRefuge(refuge, rang)
       : { x: carre.x[1] - 0.6, y: carre.niveau, z: carre.z[1] - 0.6 })
   }
   /** Le sonneur et la marchande ne se laissent prendre qu'à la fin, ou restés seuls. */
@@ -409,12 +424,12 @@ export function creerSanctuaire(jeu: Jeu) {
     const debout = s.portes.filter((p) => p.ligne === s.ligne)
     if (!debout.length) return
     // Ses portes partagent la même vie : un coup sur l'une compte pour toutes.
-    const vie = s.murs[s.ligne]! * PLEINE
+    const vie = s.murs[s.ligne]! * pleine(s.ligne)
     // Au millionième près : des coups qui tombent juste laisseraient un mur sans vie que rien n'arrête plus, et qui n'aurait pas cédé.
     const coups = debout.reduce((n, p) => n + vie - etat.emplacements.find((e) => e.nom === p.nom)!.solidite, 0)
     if (coups < 1e-6) return
     const reste = vie - coups > 1e-6 ? vie - coups : 0
-    s.murs[s.ligne] = reste / PLEINE
+    s.murs[s.ligne] = reste / pleine(s.ligne)
     for (const p of debout) jeu.porte(p.nom, reste)
     if (reste) return
     for (const p of debout) mettre(p, 'cedee')
@@ -430,7 +445,7 @@ export function creerSanctuaire(jeu: Jeu) {
     for (const v of s.survivants) if ((v.etape === 'la' || v.etape === 'va') && v.ou !== 'bateau' && (perdu(v.z) || (v.ou === 'chez lui' && perdu(chezLui(v).z)))) mener(v, 'refuge')
   }
 
-  // --- Les bateaux : à chaque assaut, chacun vient prendre trois habitants ; on n'en voit jamais qu'un à quai ---
+  // --- Les bateaux : à chaque assaut, chacun vient prendre quatre habitants ; on n'en voit jamais qu'un à quai ---
   const { bateau: quai, nom: escale, carre } = lieu.escale
   const coque = physique.ajouter({ centre: [quai.x, BATEAU.taille[1] / 2 - 1, quai.z], taille: BATEAU.taille, lacet: quai.cap - Math.PI / 2 }, true)
   physique.barricade(coque, true)
@@ -511,7 +526,7 @@ export function creerSanctuaire(jeu: Jeu) {
     but: Point
   }
   const palanquins: Palanquin[] = []
-  let [aVenir, prochain, nes] = [0, 0, 0]
+  let [aVenir, prochain, nes, entre] = [0, 0, 0, 0]
   const auRepere = ({ x, z, pieds, cap }: EtatPalanquin, droite: number, devant: number) => ({ x: x + Math.cos(cap) * droite + Math.sin(cap) * devant, z: z - Math.sin(cap) * droite + Math.cos(cap) * devant, pieds })
   const volumesDe = (p: EtatPalanquin): Volume[] => {
     const ecran = auRepere(p, 0, PALANQUIN.ecran.devant)
@@ -527,7 +542,8 @@ export function creerSanctuaire(jeu: Jeu) {
     return pres
   }
   function amenerUnPalanquin() {
-    if (!aVenir || --prochain > 0 || etat.ennemis.length + PALANQUIN.porteurs.length + PALANQUIN.suite > etat.plafond) return
+    // Chacun tient une place parmi ceux qui marchent, et l'état n'en réserve que deux au-dessus du plafond (partie.ts) : une de plus arrêterait la partie.
+    if (!aVenir || --prochain > 0 || palanquins.filter((p) => p.agent).length >= 2 || ennemis.etat().length + PALANQUIN.porteurs.length + PALANQUIN.suite > etat.plafond) return
     const ou = ennemis.placeLibre('brute', regards(), places)
     if (!ou) return
     const vu: EtatPalanquin = { id: ++nes, x: ou.x, z: ou.z, pieds: ou.pieds, cap: 0, etape: 'porte' }
@@ -543,7 +559,7 @@ export function creerSanctuaire(jeu: Jeu) {
     palanquins.push(p)
     s.palanquins.push(vu)
     aVenir--
-    prochain = enPas(PALANQUIN.toutLes)
+    prochain = entre
     dire({ type: 'palanquin', etape: 'vient', point: ici(vu, 1) })
   }
   function poserLePalanquin(p: Palanquin) {
@@ -768,6 +784,12 @@ export function creerSanctuaire(jeu: Jeu) {
     /** Un bateau de plus, qui se paie : la nuit finit plus tôt. */
     bateauDePlus: { possible: () => s.bateaux < BATEAU.auPlus && !s.dernier && !auBout(), ajouter: () => void s.bateaux++ },
     dernier: auBout,
+    /** Le mur abîmé dont une porte est sous la main, son nom ; null : aucun. */
+    aReparer: (ou: Ici & { pieds: number }) => (s.murs[s.ligne]! < 1 ? s.portes.find((p) => p.ligne === s.ligne && p.etape !== 'cedee' && distanceAuVolume(ou, p.volume) < MUR.passe && Math.abs(ou.pieds - (p.volume.centre[1] - p.volume.taille[1] / 2)) < 1.5)?.nom : null) ?? null,
+    reparer() {
+      s.murs[s.ligne] = Math.min(1, s.murs[s.ligne]! + REPARATION.part)
+      for (const p of s.portes) if (p.ligne === s.ligne) jeu.porte(p.nom, s.murs[s.ligne]! * pleine(s.ligne))
+    },
     /** Rien ne se pose dans une porte, ni où le bateau accoste. */
     refuser(volume: Volume): 'escale' | 'porte' | null {
       if (distanceAuVolume({ x: (carre.x[0] + carre.x[1]) / 2, z: (carre.z[0] + carre.z[1]) / 2 }, volume) < 2) return 'escale'
@@ -805,6 +827,8 @@ export function creerSanctuaire(jeu: Jeu) {
       if (guide && sonneur.etape !== 'traine') mener(sonneur, 'chez lui')
       voyages = dernier ? 1 : voyages + s.bateaux
       ;[aVenir, prochain, guide, s.accueil] = [Math.round(combien * equipe.renfort()), enPas(8), null, false]
+      // Un cortège de six n'étire pas l'assaut : plus il y en a, plus ils se suivent.
+      entre = enPas(Math.max(PALANQUIN.auMoins, PALANQUIN.toutLes / Math.max(1, aVenir / 2)))
       if (dernier) {
         dragon = { trace: [], reculs: new Map(), attend: enPas(DRAGON.entre), proie: 'salle', tour: 0, pare: -Infinity }
         parler('dernier')
@@ -829,7 +853,7 @@ export function creerSanctuaire(jeu: Jeu) {
     },
     /** Un pas, après les ennemis. `appuie` : ce joueur tient la touche, et rien d'autre ne la prend. */
     avancer(appuie: (rang: number) => boolean) {
-      if (!dresses) for (const p of s.portes) jeu.porte(p.nom, PLEINE)
+      if (!dresses) for (const p of s.portes) jeu.porte(p.nom, pleine(p.ligne))
       dresses = true
       veillerAuxMurs()
       if (etat.moment === 'vague' && !etat.victoire) porterLesPalanquins()
