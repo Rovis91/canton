@@ -118,6 +118,17 @@ test('contre une construction le tas s’appuie, puis on passe par-dessus ; souf
   expect(dunes.hauteur(0, 9.5, 0)).toBeGreaterThan(0.1)
 })
 
+test('les morts couchés sur une pièce s’en vont avec elle ; ceux du sol, à côté, restent', () => {
+  const dunes = creerDunes(() => 0, RIEN)
+  dunes.dresser(new Map([['caisse', { centre: [0, 0.5, 0], taille: [3, 1, 3] }]]))
+  for (let n = 0; n < 6; n++) dunes.verser(0, 0, 0, DUNE.mort)
+  for (let n = 0; n < 6; n++) dunes.verser(6, 0, 0, DUNE.mort)
+  expect(dunes.hauteur(0, 0, 0, true)).toBeGreaterThan(0.1)
+  dunes.dresser(new Map())
+  expect([dunes.hauteur(0, 0, 0), dunes.sous({ x: 0, z: 0, pieds: 0 })]).toEqual([0, 0])
+  expect(dunes.hauteur(6, 0, 0)).toBeGreaterThan(0.1)
+})
+
 test('une dune à l’étage n’ouvre pas la barricade du dessous ; un mort relevé quitte le tas', () => {
   // Deux sols l'un sur l'autre, la barricade en bas.
   const dunes = creerDunes(({ x, y }) => (Math.abs(x) < 1.6 ? (y > 2 ? 3.5 : 0) : null), RIEN)

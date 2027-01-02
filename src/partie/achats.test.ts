@@ -516,9 +516,9 @@ test('C25 : la boîte se ramasse au même niveau ; à sa verticale, deux mètres
     dessus++
   })
   expect(dessus).toBeGreaterThan(3)
-  // Tombé de la plate-forme, il la ramasse dès qu'il est à son niveau.
+  // Tombé de la plate-forme, il la ramasse dès qu'il est à son niveau, compté depuis le mort où elle est tombée (moins de 25 cm).
   expect(auSol(boite!, partie.etat.joueur)).toBeLessThan(1)
-  expect(partie.etat.joueur.pieds - boite!.pieds).toBeLessThanOrEqual(MEME_NIVEAU)
+  expect(partie.etat.joueur.pieds - boite!.pieds).toBeLessThanOrEqual(MEME_NIVEAU + 0.25)
   expect(partie.etat.joueur.pieds - boite!.pieds).toBeGreaterThan(MEME_NIVEAU - 0.3)
   partie.liberer()
 })

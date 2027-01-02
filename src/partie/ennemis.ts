@@ -836,7 +836,7 @@ export function creerEnnemis(
   /** Ses pieds sur le sol de la navigation, sous les morts où il marche. */
   const sousLui = (p: Ennemi): Point => ({ x: p.corps.x, y: p.corps.pieds - p.surLeTas, z: p.corps.z })
   /** Le joueur comme les chemins le cherchent : au sol, sous les morts où il se tient, ses yeux où ils sont. */
-  const descendu = (j: Regard): Regard => {
+  const descendu = <T extends Omit<Regard, 'lacet'>>(j: T): T => {
     const haut = dunes.sous(j)
     return haut > 0 ? { ...j, pieds: j.pieds - haut, yeux: (j.yeux ?? HAUTEUR_YEUX) + haut } : j
   }
@@ -893,10 +893,12 @@ export function creerEnnemis(
   function sousLaMain(joueur: Regard, portee: number, angle?: number) {
     const yeux: Triplet = [joueur.x, joueur.pieds + (joueur.yeux ?? HAUTEUR_YEUX), joueur.z]
     const auBord = (p: Ennemi) => Math.hypot(p.corps.x - joueur.x, p.corps.z - joueur.z) - TYPES[p.type].rayon
+    // Perché sur un tas, il atteint aussi ceux de la pente, qui l'atteignent.
+    const bas = descendu(joueur).pieds
     return horde
       .filter((p) => {
         const hauteur = hauteurDe(p)
-        if (auBord(p) > portee || joueur.pieds >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps, angle)) return false
+        if (auBord(p) > portee || bas >= p.corps.pieds + hauteur || joueur.pieds + HAUTEUR_JOUEUR <= p.corps.pieds || !devant(joueur, joueur.lacet, p.corps, angle)) return false
         // Son buste, ou le bas de son corps d'où part son coup à elle (`aPortee`) : au bord d'un auvent, l'un des deux est caché.
         return [hauteur * 0.7, TYPES[p.type].rayon].some((h) => {
           const v: Triplet = [p.corps.x - yeux[0], p.corps.pieds + h - yeux[1], p.corps.z - yeux[2]]
@@ -1104,6 +1106,7 @@ export function creerEnnemis(
     },
     /** Les tas de morts, tels que le joueur les gravit. */
     tas: dunes.relief,
+    descendu,
     /** Ceux-là, et eux seuls, sont pris dans des barbelés : ils n'avancent plus qu'à une part de leur allure. */
     gener(pris: ReadonlySet<number>) {
       for (const p of horde)

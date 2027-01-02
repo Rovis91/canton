@@ -186,7 +186,11 @@ export function creerDunes(solEn: (p: Point) => number | null, lancerRayon: Phys
     dresser(debout: ReadonlyMap<string, Volume>) {
       pieces = debout
       vides.clear() // le décor a pu s'ouvrir
-      for (const c of toutes()) c.piece = dans(c)
+      for (const c of toutes()) {
+        // Ceux qu'elle portait s'en vont avec elle, à l'image aussi (`dresser`, src/goules/monde.ts).
+        if (c.piece && !debout.has(c.piece)) c.haut = 0
+        c.piece = dans(c)
+      }
       ebouler(toutes().filter((c) => c.haut > 0))
     },
     /** Les pièces que les tas permettent d'escalader : il s'en dresse un de l'autre côté qu'un joueur, et il reste au-dessus d'elles de quoi se tenir debout. */

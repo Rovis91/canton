@@ -90,6 +90,8 @@ test('qui tient un couloir plein de morts reste frappé, si haut que soient les 
   for (let n = 0; n < 3; n++) ennemis.ajouter('goule', { x: n - 1, z: -2 }, 1000)
   const joueur = surLesMorts(physique, ennemis)
   expect(joueur.pieds).toBeGreaterThan(1.5)
+  // De là-haut, il prend encore ce qui est au sol.
+  expect(Math.abs(ennemis.descendu(joueur).pieds)).toBeLessThan(0.1)
   let [coups, haut] = [0, 0]
   for (let n = 0; n < 900; n++) {
     coups += ennemis.avancer(joueur).coups.length

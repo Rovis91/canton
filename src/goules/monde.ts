@@ -312,7 +312,9 @@ export function creerMonde(solides: Solide[]) {
         enChute.delete(chute)
         figees.delete(chute)
         socles.push({ membres: tous, bassin: milieu.translation(), tombe })
-        if (socles.length > SOCLES) for (const c of socles.shift()!.membres) monde.removeRigidBody(c)
+        // Le plus ancien ne porte plus personne, mais s'en va toujours avec ce qui le porte.
+        const vieux = socles.at(-SOCLES - 1)
+        if (vieux) for (const c of vieux.membres.splice(0)) monde.removeRigidBody(c)
       },
       liberer() {
         if (parti) return
@@ -350,7 +352,9 @@ export function creerMonde(solides: Solide[]) {
         const tour = new Quaternion(-qx, -qy, -qz, qw)
         for (const socle of [...socles]) {
           const { x, y, z } = new Vector3().copy(socle.bassin).sub(new Vector3(...centre)).applyQuaternion(tour)
-          if (Math.abs(x) > solide.demi[0] + 0.2 || Math.abs(z) > solide.demi[2] + 0.2 || y < PERCHE - solide.demi[1]) continue
+          if (!socle.tombe || Math.abs(x) > solide.demi[0] + 0.2 || Math.abs(z) > solide.demi[2] + 0.2 || y < PERCHE - solide.demi[1]) continue
+          // À l'étage au-dessus, c'est son plancher qui le porte.
+          if (y > solide.demi[1] && monde.castRay(new RAPIER.Ray(socle.bassin, { x: 0, y: -1, z: 0 }), y - solide.demi[1], true, undefined, groupes(0xffff, DECOR))) continue
           socles.splice(socles.indexOf(socle), 1)
           for (const c of socle.membres) monde.removeRigidBody(c)
           socle.tombe?.()
@@ -405,7 +409,7 @@ export function creerMonde(solides: Solide[]) {
       for (const { corps } of debris.splice(0)) monde.removeRigidBody(corps)
     },
     /** Combien tombent, sont figés et peuvent se réveiller, ne sont plus qu'un appui ; combien d'éclats bougent. */
-    compte: () => ({ enChute: enChute.size, figees: figees.size, socles: socles.length, debris: debris.length }),
+    compte: () => ({ enChute: enChute.size, figees: figees.size, socles: socles.filter((s) => s.membres.length).length, debris: debris.length }),
     liberer: () => monde.free(),
   }
 }

@@ -208,19 +208,19 @@ test('un corps ôté du dessous, une barricade abattue : ce qui s’y appuyait t
   monde.liberer()
 })
 
-test('un mort cuit couché sur une barricade s’en va avec elle ; celui d’à côté reste', async () => {
+test('un mort cuit couché sur une barricade s’en va avec elle ; celui d’à côté et celui de l’étage au-dessus restent', async () => {
   await preparerChute()
-  const monde = creerMonde([SOL])
+  const monde = creerMonde([SOL, { ...SOL, centre: [0, 3.9, 0], demi: [3, 0.1, 3] }])
   const oter = monde.dresser({ centre: [0, 0.5, 0], demi: [1.6, 0.5, 1.6], rotation: [0, 0, 0, 1] })
   const partis: string[] = []
-  for (const [nom, lieu] of [['dessus', [0, 1, 0]], ['devant', [4, 0, 0]]] as const) {
+  for (const [nom, lieu] of [['dessus', [0, 1, 0]], ['devant', [5, 0, 0]], ['étage', [0, 4, 0]]] as const) {
     const mort = monde.tomber(description, en([...lieu], 0), [0, 0, 0], {})
     for (let t = 0; t < 8 && !mort.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
     mort.abandonner(() => partis.push(nom))
   }
   oter()
   expect(partis).toEqual(['dessus'])
-  expect(monde.compte().socles).toBe(1)
+  expect(monde.compte().socles).toBe(2)
   monde.liberer()
 })
 
