@@ -40,7 +40,7 @@ La machine ne porte qu'un calcul lourd à la fois : chacun passe par `npm run to
 
 À lui poser une par une.
 
-1. D'où vient l'album que jouent les haut-parleurs, pour en lire la licence, et s'il entre en ligne malgré le doute ; sans réponse, du souffle. La branche `claude/son-design-sonore-291c5c`, sur le dépôt public depuis le 26, en contient neuf morceaux : la retirer ou non.
+1. D'où vient l'album que jouent les haut-parleurs, pour en lire la licence, et s'il entre en ligne malgré le doute ; sans réponse, du souffle.
 2. L'ancien échantillon de style de l'étape 3 (`echantillon.html`, `src/echantillon/`, `Lancer Echantillon.cmd`, issue #24) peut-il disparaître ? Seul `src/echantillon/poids.ts` sert encore.
 3. La goule de base et la brute lui conviennent-elles ?
 4. Le son, au casque, en jeu : tirs, goules à plusieurs, bruits jamais écoutés (bidon, crayon, panier, gong, mailloche, poulie, grenade), souffle des haut-parleurs ; pendant une rafale dans la halle, entend-il encore la goule avant son coup ?
