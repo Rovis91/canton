@@ -106,7 +106,7 @@ test('dans une ruelle où l’on ne se croise pas, il ne retient pas les goules 
   expect(pas.some((p) => p.evenements.some((e) => e.type === 'coup' && p.ennemis.find(({ id }) => id === e.ennemi)?.type === 'goule'))).toBe(true)
 })
 
-test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la vague finit', { tags: ['long'] }, async () => {
+test('jamais plus de quatre en jeu ; celui de trop laisse passer les goules, et la vague finit', { tags: ['long'] }, async () => {
   const essai: Difficulte = { ...B, vagues: [{ goules: 12, pecheurs: 6, brutes: 0, cadence: 0.2 }] }
   const partie = await creerPartie({ decor: XIGUAN, ouvert: true, difficulte: essai, depart: { x: 60, z: 60 } })
   let auPlus = 0
@@ -116,15 +116,15 @@ test('jamais plus de deux en jeu ; celui de trop laisse passer les goules, et la
     const { ennemis } = partie.etat
     auPlus = Math.max(auPlus, ennemis.filter((e) => e.type === 'pecheur').length)
     for (const e of ennemis) if (e.type === 'pecheur') vus.add(e.id)
-    if (n === Math.round(8 / PAS)) expect([ennemis.length, partie.etat.restants]).toEqual([8, 12])
+    if (n === Math.round(8 / PAS)) expect([ennemis.length, partie.etat.restants]).toEqual([10, 12])
   }
-  expect([auPlus, vus.size]).toEqual([2, 2])
+  expect([auPlus, vus.size]).toEqual([FILET.enJeu, FILET.enJeu])
   partie.liberer()
 })
 
-test('les pêcheurs sont du village : aucun au quartier (porteur, 2026-12-31)', () => {
+test('des pêcheurs au quartier et au village, aucun au temple (porteur, 2027-01-02)', () => {
   const combien = (d: Difficulte) => d.vagues.reduce((somme, _, rang) => somme + composerVague(d, rang + 1).ennemis.filter((e) => e.type === 'pecheur').length, 0)
-  for (const { difficultes, attendus } of [{ difficultes: DECORS.xiguan.difficultes, attendus: false }, { difficultes: DECORS.village.difficultes, attendus: true }])
+  for (const { difficultes, attendus } of [{ difficultes: DECORS.xiguan.difficultes, attendus: true }, { difficultes: DECORS.village.difficultes, attendus: true }, { difficultes: DECORS.temple.difficultes, attendus: false }])
     for (const d of Object.values(difficultes)) {
       // Au contact, c'est une goule ; seule son allure est à lui.
       expect({ ...d.ennemis.pecheur, vitesse: 0 }).toEqual({ ...d.ennemis.goule, vitesse: 0 })

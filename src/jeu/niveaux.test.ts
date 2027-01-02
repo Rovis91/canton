@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { DECORS } from '../partie/decors.ts'
 import { creerPartie, emporter } from '../partie/partie.ts'
 import { COMPTEURS, creerKits } from '../partie/pose.ts'
-import { DE_QUOI_COMMENCER, NIVEAUX, adresseDe, aLeFusil, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
+import { DE_QUOI_COMMENCER, NIVEAUX, adresseDe, compagnonSauve, equipementDArrivee, sauverLeCompagnon, niveauDemande, rangerArrivee } from './niveaux.ts'
 
 const tiroir = () => {
   const la = new Map<string, string>()
@@ -52,19 +52,19 @@ test('un équipement rangé par une version d’avant se relit sans rien perdre 
   for (const compteur of COMPTEURS) expect(relire(JSON.stringify({ ...complet, [compteur]: undefined })), compteur).toEqual({ ...complet, [compteur]: 0 })
 })
 
-test('sans rien, avec un contenu abîmé ou un navigateur qui refuse : l’équipement d’essai ; le fusil gagné s’y ajoute une fois', () => {
+test('sans rien, avec un contenu abîmé ou un navigateur qui refuse : l’équipement d’essai ; le compagnon sauvé se retient', () => {
   expect(equipementDArrivee(FERME)).toEqual(DE_QUOI_COMMENCER)
-  gagnerLeFusil(FERME)
+  sauverLeCompagnon(FERME)
   for (const abime of ['', '{', 'null', '3', '{}', JSON.stringify({ ...DE_QUOI_COMMENCER, portees: [] }), JSON.stringify({ ...DE_QUOI_COMMENCER, portees: [{ nom: 'canon', balles: 1, reserve: 1 }] }), JSON.stringify({ ...DE_QUOI_COMMENCER, enMain: 7 }), JSON.stringify({ ...DE_QUOI_COMMENCER, argent: null }), ...COMPTEURS.flatMap((c) => [null, '3'].map((n) => JSON.stringify({ ...DE_QUOI_COMMENCER, argent: 431, [c]: n })))]) {
     const stockage = tiroir()
     stockage().setItem('canton-arrivee', abime)
     expect(equipementDArrivee(stockage), abime).toEqual(DE_QUOI_COMMENCER)
   }
   const stockage = tiroir()
-  expect(aLeFusil(stockage)).toBe(false)
-  gagnerLeFusil(stockage)
+  expect(compagnonSauve(stockage)).toBe(false)
+  sauverLeCompagnon(stockage)
   const avec = equipementDArrivee(stockage)
-  // Le fusil de précision se gagne en sauvant le tireur : on ne l'a pas en y arrivant (porteur, 2026-12-31).
+  // Le fusil de précision n'est donné qu'au temple (porteur, 2027-01-02).
   expect(avec.portees.map((p) => p.nom)).toEqual(['paire', 'chasse', 'assaut'])
   rangerArrivee(avec, stockage)
   expect(equipementDArrivee(stockage).portees).toHaveLength(3)

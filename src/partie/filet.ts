@@ -22,7 +22,7 @@ export const FILET = {
   prise: 2.5,
   allure: 1.8,
   /** Jamais plus de pêcheurs en jeu à la fois. */
-  enJeu: 2,
+  enJeu: 4,
 } as const
 
 type Corps = { x: number; z: number; pieds: number }

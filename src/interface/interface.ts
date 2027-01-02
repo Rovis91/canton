@@ -149,7 +149,7 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
       <div class="annonce" aria-live="assertive"></div>
       <div class="crabe" role="img" hidden><b></b><div class="jauge"><i></i></div><p></p></div>
       <div class="compagnon" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div><div class="jauge armure"><u></u></div></div></div>
-      <div class="compagnon gens" role="img" hidden>${CHAPEAU}<div><b></b><div class="jauge"><i></i></div><b></b><small></small></div></div>
+      <div class="compagnon gens" role="img" hidden><p class="civils"><b></b><span></span></p><p class="peine"></p><ul>${['Mur du faubourg', 'Mur de la cour', 'Porte de la salle'].map((nom) => `<li><span>${nom}</span><div class="jauge"><i></i></div><em></em></li>`).join('')}</ul><small></small></div>
       <p class="phrase alerte" role="alert"></p>
       <p class="phrase parole" role="status"></p>
       <div class="pieces" hidden></div><p class="phrase message" role="status"></p><p class="phrase invite" role="status"></p>
@@ -676,26 +676,30 @@ export function creerInterface(racineDOM: HTMLElement, prise: Prise): Interface 
     if (moment !== 'intermede') return ''
     return `${sanctuaire!.accueil ? 'Suis le vieux sonneur — ' : ''}${vague ? 'prochain' : 'premier'} assaut dans ${Math.ceil(compteARebours / 60)} s`.replace(/^p/, 'P')
   }
-  function dessinerTemple({ sanctuaire: s }: Etat) {
+  function dessinerTemple({ sanctuaire: s, vague }: Etat) {
     const combien = (...etapes: string[]) => s!.survivants.filter((v) => etapes.includes(v.etape)).length
-    const [la, pris, sauves] = s ? [combien('la', 'va', 'traine'), combien('traine'), combien('sauve')] : [0, 0, 0]
-    const encore = s ? assautsEncore(s) : 0
-    const mur = s ? Math.ceil((s.murs[s.ligne] ?? 0) * 100) : 0
-    siChange('gens', s ? `${la} ${pris} ${sauves} ${s.ligne} ${mur} ${encore} ${s.dernier}` : '', () => {
+    const [la, pris, sauves, morts] = s ? [combien('la', 'va', 'traine'), combien('traine'), combien('sauve'), combien('perdu')] : [0, 0, 0, 0]
+    const encore = s ? Math.min(assautsEncore(s, vague), (difficultes[reglages.difficulte]?.derniere ?? Infinity) - vague) : 0
+    const murs = s ? s.murs.map((part) => Math.ceil(part * 100)) : []
+    siChange('gens', s ? `${la} ${pris} ${sauves} ${morts} ${s.ligne} ${murs} ${encore} ${s.dernier}` : '', () => {
       const bloc = $('.gens')
       bloc.hidden = !s
       if (!s) return
-      const dit = pris ? `${pris > 1 ? `${pris} sont emportés` : 'On en emporte un'} !` : `À sauver : ${la} — partis : ${sauves}`
-      bloc.className = `compagnon gens${pris ? ' aTerre' : ''}`
-      const tient = ['Premier mur', 'Deuxième mur', 'Porte de la grande salle'][s.ligne] ?? 'Plus aucun mur'
-      const nuit = s.dernier ? 'Dernier assaut' : `Tout le monde parti dans ${encore} assaut${encore > 1 ? 's' : ''}`
-      bloc.setAttribute('aria-label', `${tient} : ${mur} %. ${dit}. ${nuit}`)
-      const [nom, combien] = bloc.querySelectorAll('b')
-      nom!.textContent = tient
-      combien!.textContent = dit
+      bloc.className = `compagnon gens${pris ? ' pris' : ''}`
+      const peine = [pris ? `${pris} emporté${pris > 1 ? 's' : ''} : tue qui ${pris > 1 ? 'les' : 'le'} traîne !` : '', morts ? `${morts} perdu${morts > 1 ? 's' : ''}` : ''].filter(Boolean).join(' — ')
+      const nuit = s.dernier ? 'Dernier assaut' : encore > 1 ? `Encore ${encore} assauts` : 'Le prochain assaut est le dernier'
+      bloc.querySelector('.civils b')!.textContent = `${sauves} / ${s.survivants.length}`
+      bloc.querySelector('.civils span')!.textContent = `civils sauvés, ${la} encore là`
+      bloc.querySelector('.peine')!.textContent = peine
       bloc.querySelector('small')!.textContent = nuit
-      bloc.querySelector<HTMLElement>('i')!.style.width = `${mur}%`
-      bloc.classList.toggle('cede', mur < 100 * MUR.cede)
+      const dits = [...bloc.querySelectorAll('li')].map((li, i) => {
+        const etat = i < s.ligne ? 'tombé' : `${murs[i]} %`
+        li.className = i < s.ligne ? 'tombe' : i > s.ligne ? 'attend' : murs[i]! < 100 * MUR.cede ? 'cede' : 'tient'
+        li.querySelector<HTMLElement>('i')!.style.width = i < s.ligne ? '0' : `${murs[i]}%`
+        li.querySelector('em')!.textContent = etat
+        return `${li.querySelector('span')!.textContent} : ${etat}`
+      })
+      bloc.setAttribute('aria-label', `${sauves} civils sauvés sur ${s.survivants.length}, ${la} encore là. ${peine}. ${dits.join(', ')}. ${nuit}`)
     })
     const dragon = s?.dragon && !s.dragon.mort ? s.dragon : null
     if (s) siChange('crabe', dragon ? `${jauge10(dragon.vie)} ${dragon.corps.length}` : '', () => {

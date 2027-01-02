@@ -25,7 +25,7 @@ import { auRepos, marcher, type Allant } from './marche.ts'
 import { PAS, creerHasard, enPas } from './pas.ts'
 import { HAUTEUR_JOUEUR, HAUTEUR_YEUX, RAYON_JOUEUR, creerPhysique, type Solides, type Triplet } from './physique.ts'
 import { creerRevenants, type Gisant } from './revenants.ts'
-import { BOURSE, REPIT, creerSanctuaire, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
+import { BOURSE, RADIATION, REPARATION, REPIT, creerSanctuaire, irradiation, type EtatSanctuaire, type EvenementSanctuaire } from './sanctuaire.ts'
 import { PAS_INTERMEDE, creerVagues } from './vagues.ts'
 import { creerTourelles } from './tourelle.ts'
 import { FACTEUR_TOURELLE, MESURES, type Tetes, type Zone } from './zones.ts'
@@ -185,6 +185,8 @@ type Fait =
   | EvenementSanctuaire
   | { /** Le boss cogne à la porte blindée du quai, puis l'enfonce (#121) ; `sortie` : la partie est gagnée, et l'on peut partir. */ type: 'blindee'; etape: 'coups' | 'enfoncee' }
   | { type: 'sortie' }
+  | { /** L'air irradié du temple lui a retiré ces points de vie. */ type: 'radiation'; degats: number }
+  | { /** Un mur du temple est réparé. */ type: 'murRepare'; point: Triplet }
   | { /** Le joueur se tient dans ce feu (son `id`), allumé en ce point : ces points sont retirés à son armure et à sa vie. */ type: 'brulure'; feu: number; point: Triplet; degats: number }
 
 /** Ce qui se tient sur un emplacement : rien, ou une barricade, et ce qu'il lui reste de solidité. */
@@ -294,7 +296,7 @@ export interface Etat extends Kits {
   /** Le passage à refaire que le joueur a sous les yeux, de près : on lui montre ce qu'il deviendrait (#122). */
   passageVu: string | null
   /** Ce qu'une touche tenue débarre ou refait, juste devant ; `manque` : le bois qu'il n'a pas. */
-  passageDevant: { sorte: 'fermeture' | 'passage'; nom: string; force: number; manque: number } | null
+  passageDevant: { sorte: 'fermeture' | 'passage' | 'mur'; nom: string; force: number; manque: number } | null
   /** Les points de la partie (score.ts), et par quoi se multiplient les prochains. */
   score: number
   multiplicateur: number
@@ -446,6 +448,8 @@ interface Joueur {
   coupsRecus: number
   /** Ses coups reçus, explosions comprises, quand il a forcé une caisse pour la dernière fois. */
   coupsVus: number
+  /** Les pas passés à réparer un mur du temple. */
+  repare: number
   /** La touche était déjà enfoncée au pas d'avant : un appui ne prend qu'une chose, et tant qu'elle reste tenue il ne sert à rien d'autre. */
   appuyait: boolean
   appuiPris: boolean
@@ -461,7 +465,7 @@ interface Joueur {
   interagit: boolean
 }
 /** Ce qui ne regarde que son auteur : ses coéquipiers n'en savent rien, ou en voient un geste. */
-const PRIVES: readonly Evenement['type'][] = ['tir', 'corpsACorps', 'coup', 'achat', 'refus', 'rature', 'commande', 'livraison', 'butin', 'pistolet', 'materiau', 'brulure', 'force']
+const PRIVES: readonly Evenement['type'][] = ['tir', 'corpsACorps', 'coup', 'achat', 'refus', 'rature', 'commande', 'livraison', 'butin', 'pistolet', 'materiau', 'brulure', 'radiation', 'force']
 
 export async function creerPartie(options: Options = {}): Promise<Partie> {
   const decor = garnir(options.decor ?? STAND_DE_TIR)
@@ -531,6 +535,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const filets = creerFilets((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const grappin = creerGrappin((origine, direction, portee) => physique.lancerRayon(origine, direction, portee, true))
   const hasard = options.hasard ?? creerHasard(options.graine ?? 1)
+  /** Le sien : les autres tirages de la partie ne changent pas. */
+  const hasardDesTas = creerHasard((options.graine ?? 1) ^ 0x3d1a7)
   // Le premier pistolet se trouve ; tout ouvert dès le début, il l'a déjà en main.
   const enMainDesLeDebut = !decor.pistolets || (options.ouvert ?? !!options.ennemis) === true
   const premier = Object.values(decor.pistolets ?? {}).find((p) => p.depart)
@@ -590,7 +596,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       Object.assign(perso, reste)
     }
     if (options.seconde) arme.porter(options.seconde)
-    return { nom, present: true, perso, arme, corpsACorps: creerCorpsACorps(difficulte.corpsACorps.delai), allant: auRepos(), coupsRecus: 0, coupsVus: 0, appuyait: false, appuiPris: false, finDuGeste: 0, geste: { commandes: COMMANDES_NEUTRES }, avantLePas: perso.joueur, enGeste: false, nage: false, prises: false, interagit: false }
+    return { nom, present: true, perso, arme, corpsACorps: creerCorpsACorps(difficulte.corpsACorps.delai), allant: auRepos(), coupsRecus: 0, coupsVus: 0, repare: 0, appuyait: false, appuiPris: false, finDuGeste: 0, geste: { commandes: COMMANDES_NEUTRES }, avantLePas: perso.joueur, enGeste: false, nage: false, prises: false, interagit: false }
   }
   const joueurs = [neuf(0, '', options.equipement)]
   /** Celui dont parlent l'état et la physique. Hors des gestes de chacun, le premier. */
@@ -754,10 +760,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   const enVente = (vague: number) => !!decor.lagune || !!decor.sanctuaire || tourelleEnVente(vague)
   /** Le prix d'un article, quand le ticket en porte déjà `inscrits`. */
   const prixDe = (nom: Article, inscrits = 0) => (estKit(nom) ? prixDuKit(nom, difficulte, etat.rabais, tourellesPayees(journal) + inscrits) : difficulte.prix[nom])
-  /** La liste à afficher : les articles du point d'achat où se tient le joueur. Pendant une vague, seul l'atelier sert. */
+  /** La liste à afficher : les articles du point d'achat où se tient le joueur. Pendant une vague, seuls servent l'atelier et, au temple, la marchande (porteur, 2027-01-02). */
   function lister(): Etat['liste'] {
     const point = pointDAchat()
-    if (!point || (etat.moment !== 'intermede' && point !== 'atelier')) return null
+    if (!point || (etat.moment !== 'intermede' && point !== 'atelier' && !(sanctuaire && point === 'ravitailleur'))) return null
     const { portees } = moi.arme.etat
     const possede = (article: Article) => portees.some((portee) => portee.nom === article) || etat.atouts.some((atout) => atout === article)
     const plein = (article: Article) =>
@@ -1126,6 +1132,26 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       for (const [rang, degats] of recus.entries()) if (degats > 0) pour(joueurs[rang]!, () => void etat.evenements.push({ type: 'brulure', feu: feu.id, point: centre, degats }))
     }
     etat.feux = etat.feux.filter((feu) => feu.reste > 0)
+  }
+
+  /** L'air irradié, au fond de l'avenue du temple : il prend la vie, jamais l'armure. */
+  function irradier() {
+    if (etat.pas % enPas(RADIATION.tic)) return
+    for (const j of debouts()) pour(j, () => {
+      const degats = RADIATION.degats * RADIATION.tic * irradiation(decor.sanctuaire, etat.joueur) ** 2
+      if (!degats || etat.victoire) return
+      etat.vie = Math.max(0, etat.vie - degats)
+      vagueDuJournal.degats.push({ points: degats, signal: 0 })
+      etat.evenements.push({ type: 'radiation', degats })
+    })
+  }
+  /** À chaque répit, la zone irradiée rend des tas : il y a toujours de quoi y retourner. */
+  function regarnir() {
+    const vides = Object.entries(decor.materiaux ?? {}).filter(([nom, { z }]) => irradiation(decor.sanctuaire, { z }) > 0 && !etat.materiaux.some((t) => t.nom === nom))
+    for (let i = 0; i < RADIATION.tas && vides.length; i++) {
+      const [[nom, { x, z, pieds, haut = 0 }]] = vides.splice(Math.floor(hasardDesTas() * vides.length), 1) as [(typeof vides)[number]]
+      etat.materiaux = [...etat.materiaux, { nom, sorte: MATERIAUX[Math.floor(hasardDesTas() * MATERIAUX.length)]!, x, z, pieds, haut }]
+    }
   }
 
   /** L'achat de l'article de ce rang dans la liste affichée : fait, son prix est retiré ; refusé, rien n'est retiré. Les deux se disent. */
@@ -1553,7 +1579,17 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       amenager()
     }
     etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && ouvertures.praticable(p.nom) && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
-    etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
+    // Un mur du temple se répare à tout moment, tant qu'il tient.
+    const mur = sanctuaire && !(caisse && !caisse.ouverte) ? sanctuaire.aReparer(ennemis.descendu(etat.joueur)) : null
+    const manqueAuMur = Math.max(0, REPARATION.bois - etat.poches.bois)
+    moi.repare = mur && tient && !manqueAuMur ? moi.repare + 1 : 0
+    if (moi.repare >= enPas(REPARATION.duree)) {
+      moi.repare = 0
+      etat.poches.bois -= REPARATION.bois
+      sanctuaire!.reparer()
+      etat.evenements.push({ type: 'murRepare', point: decor.sanctuaire!.portes[mur!]!.centre })
+    }
+    etat.passageDevant = mur ? { sorte: 'mur', nom: mur, force: moi.repare / enPas(REPARATION.duree), manque: manqueAuMur } : devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
   }
 
   /** Il prend ce qui l'attend au panier. Les soins en dernier : ils rendent toute la vie, celle du Cuir épais du même papier comprise. */
@@ -1702,6 +1738,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       for (const j of joueurs) pour(j, forcer)
       lancerEtExploser()
       bruler()
+      irradier()
       freiner()
       for (let rang = etat.mines.length - 1; rang >= 0; rang--) {
         const mine = etat.mines[rang]!
@@ -1746,7 +1783,10 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         }
         ramener()
         if (etat.victoire) (lagune ?? sanctuaire)?.partir()
-        else (lagune ?? sanctuaire)?.accalmie()
+        else {
+          ;(lagune ?? sanctuaire)?.accalmie()
+          regarnir()
+        }
         ouvertures.finir(etat.vague)
         gagner(difficulte.prime)
         marquer(POINTS.vague * etat.vague)

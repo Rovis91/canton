@@ -13,6 +13,7 @@ import { ARMES } from '../partie/arme.ts'
 import { DECORS } from '../partie/decors.ts'
 import { atteintVolume } from '../partie/corpsACorps.ts'
 import type { NomDifficulte } from '../partie/difficulte.ts'
+import { REPARATION, irradiation } from '../partie/sanctuaire.ts'
 import { COMMANDES_NEUTRES, PAS, creerPartie, emporter, type Etat, type Partie } from '../partie/partie.ts'
 import { kitsPortes, type RefusDePose } from '../partie/pose.ts'
 import type { Tetes } from '../partie/zones.ts'
@@ -34,7 +35,7 @@ import { lireCode, nouveauCode } from '../reseau/liaison.ts'
 import { creerInvite, creerSolides } from '../reseau/invite.ts'
 import { nomPropre } from '../reseau/messages.ts'
 import { aRelever } from '../partie/equipe.ts'
-import { DE_QUOI_COMMENCER, ENTRER, NIVEAUX, REJOINDRE, adresseDe, arriver, equipementDArrivee, gagnerLeFusil, niveauDemande, rangerArrivee } from './niveaux.ts'
+import { DE_QUOI_COMMENCER, ENTRER, NIVEAUX, REJOINDRE, adresseDe, arriver, equipementDArrivee, sauverLeCompagnon, niveauDemande, rangerArrivee } from './niveaux.ts'
 import { CHIFFRES, TOUCHES, commandeChiffre, commandesClavier, kitSuivant, rangDeMolette, tourner, type Vue } from './touches.ts'
 
 const parametres = new URLSearchParams(location.search)
@@ -348,14 +349,14 @@ const ensemble = () => (salonDHote ? salonDHote.hote.commence : (invite?.entree 
 function afficherMenu() {
   const { pas, finie, victoire, vague, compteurs, score } = partie.etat
   const secondes = Math.floor(pas * PAS)
-  // Il part : son équipement passe au niveau suivant ; le compagnon vivant lui laisse son fusil.
+  // Il part : son équipement passe au niveau suivant ; le compagnon vivant le suit au temple.
   let emporte = ''
   if (finie && victoire && inviteIci) {
     emporte = niveau.numero === 3 ? '' : 'L’hôte vous emmène au niveau suivant.'
-    if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') gagnerLeFusil(stockage)
+    if (partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort') sauverLeCompagnon(stockage)
   } else if (finie && victoire && !nomRobot) {
     // Ce que portent ses invités part avec le code du niveau suivant.
-    if (hoteIci) equipements = salonDHote!.hote.equipements((rang) => arriver(emporter(premiereOuSuivante.vueDe(rang)), !!partie.etat.lagune && partie.etat.lagune.compagnon.etape !== 'mort'))
+    if (hoteIci) equipements = salonDHote!.hote.equipements((rang) => arriver(emporter(premiereOuSuivante.vueDe(rang)), !!partie.etat.lagune))
     if (niveau.numero === 1) {
       rangerArrivee(emporter(partie.etat), stockage)
       emporte = `Tout te suit, l’argent jusqu’à ${RATION.argent}.`
@@ -363,8 +364,8 @@ function afficherMenu() {
       rangerArrivee(emporter(partie.etat), stockage, 3)
       emporte = `Tout te suit, l’argent jusqu’à ${BOURSE}.`
       if (partie.etat.lagune.compagnon.etape !== 'mort') {
-        gagnerLeFusil(stockage)
-        emporte = `Son fusil aussi, l’argent jusqu’à ${BOURSE}.`
+        sauverLeCompagnon(stockage)
+        emporte = `Lui aussi te suit ; l’argent, jusqu’à ${BOURSE}.`
       }
     }
   }
@@ -687,6 +688,7 @@ function accesDevant({ scelles, scelleDevant }: typeof partie.etat) {
 /** Devant un passage tombé ou une zone à ouvrir de l'intérieur : la touche, et le bois qu'il y faut. */
 function passageDevant({ passageDevant: devant, passageVu, poches }: typeof partie.etat) {
   const bois = (nom: string) => `${PASSAGES[nom]} : bois ${poches.bois}/${decor.passages![nom]!.bois}`
+  if (devant?.sorte === 'mur') return devant.force ? 'Réparation…' : `Réparer le mur : bois ${poches.bois}/${REPARATION.bois}${devant.manque ? '' : ' — E tenue'}`
   if (!devant && passageVu) return bois(passageVu)
   if (!devant) return ''
   if (devant.force) return devant.sorte === 'passage' ? 'Construction…' : 'Ouverture…'
@@ -708,6 +710,8 @@ function afficherEtat(etat = partie.etat) {
   element('marques').hidden = (finie && etat.victoire) || ouverture !== null
   marques.dessiner(marques.lister(etat, vue.lacet))
   element('mailles').style.opacity = etat.entrave > 0 && !finie ? '0.8' : '0'
+  const dose = finie || etat.chute ? 0 : irradiation(decor.sanctuaire, etat.joueur)
+  element('radiation').style.opacity = String(Math.min(1, dose ? 0.25 + 0.75 * dose : 0))
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte || !element('lunette').hidden
   element('reperes').hidden = !joue || ihm.ouverte
@@ -744,7 +748,7 @@ let finMontree = false
 const SORTIE_DU_TUNNEL = 2.5
 /** Vers la fin d'un niveau, les fichiers du suivant se téléchargent d'avance : « Continuer » n'attend pas. */
 const DU_VILLAGE = import.meta.glob<string>(['../objets/modeles/village*.{glb,webp}', '../goules/modeles/goule-{aquatique,compagnon}*.{glb,webp}'], { eager: true, query: '?url', import: 'default' })
-const DU_TEMPLE = import.meta.glob<string>(['../objets/modeles/temple*.{glb,webp}', '../goules/modeles/goule-{vivante,ancien}*.{glb,webp}'], { eager: true, query: '?url', import: 'default' })
+const DU_TEMPLE = import.meta.glob<string>(['../objets/modeles/temple*.{glb,webp}', '../goules/modeles/goule-{vivante,ancien,moine}*.{glb,webp}'], { eager: true, query: '?url', import: 'default' })
 let suivant: Promise<unknown> | null = null
 // Un échec ne coûte rien : le niveau suivant les redemandera.
 const preparerLaSuite = () => (suivant ??= Promise.allSettled(Object.values(niveau.numero === 1 ? DU_VILLAGE : DU_TEMPLE).map((url) => fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()))))

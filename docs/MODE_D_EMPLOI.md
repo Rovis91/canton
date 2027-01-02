@@ -34,22 +34,23 @@ Double-clique sur `Lancer Canton.cmd` dans `C:\Users\antoi\Documents\Netechoppe\
 
 - **Les assauts** s'enchaînent seuls, douze en tout, le premier aussi dur que la dixième vague du quartier. Ils viennent des ruelles du quai et de l'eau, par n'importe quel bord : surveille ton dos. Les trois derniers ennemis sont marqués à l'écran.
 - **Le bateau** accoste pendant l'accalmie, ailleurs à chaque fois : suis sa cloche et son signe. E ouvre la liste ; tu reçois aussitôt, et les munitions font le plein. Dix secondes après un achat, l'assaut part.
-- **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. Tes soins et ton armure lui servent aussi, et sa vie revient entre les assauts. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te vaut un fusil de précision, gardé pour les parties suivantes ; clic droit pour la lunette.
+- **L'homme encerclé**, à ton arrivée : dégage-le et il te suit, en tirant. Tes soins et ton armure lui servent aussi, et sa vie revient entre les assauts. S'il tombe, tiens E près de lui avant la fin du compte. Vivant à la fin, il te suit au temple.
 - **L'eau** use vite ta vie et t'empêche de tirer : avance contre n'importe quel bord, tu te hisses. Des bulles annoncent une goule qui en sort.
 - **Les pontons** ne portent qu'un certain nombre de constructions, le quai de pierre autant que tu veux, mais c'est là qu'ils viennent le plus ; cinq tourelles au plus (trois au quartier).
 - **Le crabe**, au douzième assaut : coupe ses quatre cordes à la balle, puis tire dans son ventre. Quitte le cercle au sol, il va y frapper. Presque sans balles, on t'en lance. Lui mort, le bateau vient te chercher.
 
 ## Le niveau 3 : le temple
 
-« Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Vingt-six personnes y vivent : tu perds quand il n'en reste plus.
+« Continuer » y mène après le village ; la ligne « Niveau » de l'accueil aussi. Soixante-deux personnes y vivent ; plus une, tu perds. Tu y as toujours le fusil de précision ; clic droit pour la lunette.
 
-- **Tiens les murs** pendant que les bateaux emmènent les habitants. Tout part seul : assauts, portes, bateaux. L'écran compte ceux qui restent.
-- **Trois murs**, chacun sa barre de vie, tous attaqués par la route. Quand l'un cède, recule derrière le suivant : sa zone est perdue.
-- **La boutique** est dans la grande salle. Un bateau de plus : une nuit plus courte, mais moins d'argent gagné.
-- **La hallebarde** : E la prend, F fauche devant toi. **Les pétards** attirent les goules.
-- **Le dragon**, à la fin : tire sur ceux qui le portent, sa tête arrête les balles.
+- **Tiens les murs** pendant que les bateaux emmènent les habitants. En haut, les sauvés et les trois murs.
+- **Trois murs**, chacun sa barre de vie, tous attaqués par la route. Au pied d'un mur, E tenue le répare contre du bois. Il cède : recule.
+- **La boutique**, dans la grande salle, ne ferme jamais. Un bateau de plus : une nuit plus courte.
+- **L'avenue est irradiée** : plus tu montes, plus ça brûle. Le gros du butin y est.
+- **La hallebarde** : E la prend, F fauche devant toi. **Les pétards** attirent les goules. **Le moine** endurcit ceux de son cercle : lui d'abord.
+- **Le dragon**, à la fin : tire sur ses porteurs.
 
-Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée, secousses), touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui ; le jeu la met aussi tout seul.
+Échap referme d'abord une liste d'achat, l'atelier ou la pièce en main ; sinon il met en pause : réglages (volume, souris, image allégée, secousses), touches, « Recommencer ». Si l'image saccade, mets « Image allégée » sur oui.
 
 Pour me signaler un défaut : dis où tu étais, la vague, et envoie le fichier de « Exporter le journal » (panneau de pause ou écran de fin).
 

@@ -112,6 +112,11 @@ def structure():
             pose(faire('garde-bambou-%s' % cote(L), O.garde_bambou, L), x, bas, z, cap)
         elif h == 'mur-brique':
             pose(faire('mur-brique-%sx%sx%s' % (cote(L), cote(t), cote(ep)), O.mur_brique, L, t, ep), x, bas, z, cap)
+        elif h == 'planches' or (h == 'linteau' and avant == 'planches'):
+            f, sorte = (Vi.mur_planches, 'mur') if h == 'planches' else (Vi.linteau_planches, 'linteau')
+            pose(faire('%s-planches-%sx%s-%d' % (sorte, cote(L), cote(t), i % 2), f, L, t), x, bas, z, cap, ('indigo', 'vert-de-gris', 'ivoire', 'brun')[int(4 * bruit(round(x / 8), round(z / 8), 'cabane'))])
+        elif h == 'tole':
+            pose(faire('toit-tole-%sx%s' % (cote(l), cote(p)), Vi.toit_tole, l, p), x, bas, z)
         elif h == 'linteau':
             if avant in ('maison', 'mur-ruine'):
                 pose(faire('cloison-avenue-%sx%s' % (cote(L), cote(t)), Av.cloison, L, t, ep), x, bas, z, cap)
@@ -149,6 +154,10 @@ def avenue(poser):
         souffle = '' if not creux else 'mince' if x < 50 else 'ouvert' if z > 13 else ''
         chute = 0.3 * chute if souffle == 'ouvert' else chute
         poser(faire('immeuble-%s-%d-%d-%s%s%s' % (cote(long), n, round(100 * chute), pied, flancs and '-' + flancs + str(int(x > 50)), souffle), Av.immeuble, long, n, chute, pied, flancs, souffle=souffle), x, 0, z, cap)
+    for s in (-1, 1):                                        # sous les portes des maisons, le sol continue
+        poser(faire('sol-seuil', O.terre, 6, 24), 50 + s * 51, -0.02, 52)
+        poser(faire('sol-ruelle', O.terre, 6, 36), 50 + s * 43, -0.02, 22)
+        poser(faire('sol-impasse', O.terre, 8, 6), 50 + s * 36, -0.02, 1)
     # Plus loin, les mêmes en plus haut, jusqu'au bout.
     for k in range(8):
         for cote_ in (-1, 1):

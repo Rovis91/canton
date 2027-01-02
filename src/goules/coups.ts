@@ -43,7 +43,7 @@ const SECOUSSES: Record<Zone, { buste: number; tete: number; tour: number; plong
 /** Le bras touché : de combien il est jeté dans le sens du coup, et de combien il s'ouvre ; le bassin suit le tour du buste pour cette part. */
 const [JETE, OUVRE, SUIT] = [0.8, 0.5, 0.4]
 /** Une brute encaisse, une sprinteuse et un échafaudeur volent. */
-const POIDS: Record<TypeEnnemi, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25, echafaudeur: 1.25, pecheur: 1, boss: 0.2, chien: 1.4, aquatique: 1, porteur: 0.6, dragon: 0.3 }
+const POIDS: Record<TypeEnnemi, number> = { goule: 1, brute: 0.45, sprinteuse: 1.25, echafaudeur: 1.25, pecheur: 1, boss: 0.2, chien: 1.4, aquatique: 1, moine: 1, porteur: 0.6, dragon: 0.3 }
 
 /** `sens` : où va le coup, de longueur 1 vu de dessus ; `cote` : 1 touché à gauche, -1 à droite, 0 au milieu. */
 export function secouer(r: Ressorts, type: TypeEnnemi, zone: Zone, [sx, , sz]: Triplet, cote: number) {

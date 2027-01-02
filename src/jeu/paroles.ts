@@ -23,9 +23,9 @@ export const PAROLES: Record<Parole, Replique> = {
 }
 /** Ce que dit le vieux sonneur, au temple (#123). */
 export const REPLIQUES: Record<Phrase, Replique> = {
-  arrivee: ['你來了！死城醒了。船來帶人走，你守住牆！', 'Te voilà ! La ville morte s’est réveillée. Les bateaux emmènent les nôtres : tiens les murs, le temps qu’ils partent.'],
-  boutique: ['要買東西，來大殿。多一條船，就早走一步。', 'Pour acheter, viens ici, dans la grande salle. Un bateau de plus, et nous serons tous partis plus tôt.'],
-  murs: ['牠們從那邊來。三道牆，破一道，退一道。', 'Ils viennent de là-bas. Trois murs : quand l’un cède, on recule derrière le suivant.'],
+  arrivee: ['你來了。今晚，死城不睡。', 'Te voilà. Cette nuit, la ville morte ne dort pas.'],
+  boutique: ['香客從前在這裏許願。現在，在這裏買子彈。', 'Ici, on venait faire des vœux. Maintenant, on vient chercher des balles.'],
+  murs: ['那條街，沒有人走得到盡頭。', 'Cette avenue… personne n’est allé au bout et revenu.'],
   repli: ['牆破了！退到廟門！', 'Le mur est tombé ! Repliez-vous dans la cour !'],
   repliSalle: ['守不住了！退進大殿！', 'La cour est perdue ! Tous dans la grande salle !'],
   repliQuai: ['大殿守不住了！退到船邊！', 'La salle est perdue ! Tous au bateau !'],

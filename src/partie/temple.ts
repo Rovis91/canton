@@ -21,8 +21,8 @@ const { blocs, endroits, bloc, plancher, mur, garde, rampe, lieuDe } = creerChan
 const [FAUBOURG, JARDINS, COURS, SALLE, QUAI]: Lieu[] = ['l’avenue', 'les jardins', 'la cour du temple', 'la grande salle', 'le quai du canal']
 
 // --- La ville morte : une avenue à arcades dans l'axe de la porte, qu'on voit du rempart jusqu'au bout ; devant le mur, un champ nu ---
-/** L'avenue s'arrête là pour le jeu ; Blender la prolonge. `CHAMP` : où finissent les maisons. */
-const [NORD, CHAMP] = [4, 40]
+/** Jusque-là les maisons de l'avenue se visitent ; plus au nord, la chaussée seule, jusqu'à `BOUT`, que l'air irradié défend mieux qu'un mur. `CHAMP` : où finissent les maisons, et où l'air commence à mordre. */
+const [BOUT, NORD, CHAMP] = [-32, 4, 40]
 const AVENUE: Bornes = [38, 62]
 plancher('route', AVENUE, [NORD, MUR1], 0)
 lieuDe([2, 98], [NORD, MUR1], 0, FAUBOURG!, 'ciel ouvert', 'faubourg')
@@ -43,8 +43,8 @@ for (const [cote, etages, chutes] of [[-1, [3, 2, 3, 2], [0.35, 0.7, 0.15, 0.45]
     const z: Bornes = [NORD + 9 * i, NORD + 9 * (i + 1)]
     immeubles.push([50 + cote * 12, (z[0] + z[1]) / 2, -90 * cote, 9, n, chutes[i]!, true])
     mur('maison', 'z', devanture, ...z, 0, 4.4, [[z[0] + 0.9, z[0] + 3.6], [z[0] + 5.4, z[0] + 8.1]], 0.3, 3)
-    mur('mur-ruine', 'z', fond, ...z, 0, 4.4, [[z[0] + 3, z[0] + 6]], 0.3, 3)
-    if (i) mur('mur-ruine', 'x', z[0], Math.min(devanture, fond) + 0.15, Math.max(devanture, fond) - 0.15, 0, 4.4, [i % 2 ? x(20, 23) : x(26, 29)], 0.3, 3)
+    mur('maison', 'z', fond, ...z, 0, 4.4, [[z[0] + 3, z[0] + 6]], 0.3, 3)
+    if (i) mur('maison', 'x', z[0], Math.min(devanture, fond) + 0.15, Math.max(devanture, fond) - 0.15, 0, 4.4, [i % 2 ? x(20, 23) : x(26, 29)], 0.3, 3)
     for (const c of [z[0], z[0] + 4.5]) bloc('maison', 'pilier', [50 + cote * 12.25 - 0.25, 50 + cote * 12.25 + 0.25], [0, 4.4], [c - (c === NORD ? 0 : 0.25), c + 0.25])
     bloc('maison', 'dalle', x(12, 32.2), [4.4, 4.8], z)
     bloc('maison', 'mur', x(12, 32), [4.8, 4.8 + 3.6 * n], z)
@@ -54,7 +54,10 @@ for (const [cote, etages, chutes] of [[-1, [3, 2, 3, 2], [0.35, 0.7, 0.15, 0.45]
   mur('maison', 'x', CHAMP - 0.15, Math.min(devanture, fond) + 0.15, Math.max(devanture, fond) - 0.15, 0, 4.4, [x(18, 21), x(25.5, 28.5)], 0.3, 3)
   immeubles.push([50 + cote * 22, CHAMP, 0, 20, etages[3]!, chutes[3]! * 0.7], [50 + cote * 44, CHAMP, 0, 8, 2, 0.5])
   for (const z of [46, 58]) immeubles.push([50 + cote * 48, z, -90 * cote, 12, 2 + (z > 50 ? 0 : 1), z > 50 ? 0.75 : 0.3])
-  for (const b of [boutiques, arcade, ruelle]) mur('mur-ruine', 'x', NORD, ...b, 0, 4.4, [], 0.3)
+  for (const b of [boutiques, arcade, ruelle]) mur('maison', 'x', NORD, ...b, 0, 4.4, [], 0.3)
+  // De l'autre côté de la ruelle, et au fond, des façades entières : on n'y voit plus le vide.
+  for (const [k, z] of [10, 22, 34].entries()) immeubles.push([50 + cote * 40, z, -90 * cote, 12, 2, 0.25 + 0.2 * k])
+  immeubles.push([50 + cote * 36, NORD, 0, 8, 2, 0.4])
   bloc('maison', 'mur', bord, [0, 9], [NORD, CHAMP])
   bloc('maison', 'mur', x(48, 56), [0, 9], [CHAMP, MUR1])
 }
@@ -160,6 +163,20 @@ mur('enceinte', 'x', MUR3, 63.2, 68, TERRASSE, ENCEINTE, [], 0.4)
   lieuDe(x, z, TERRASSE, SALLE!, 'couvert', 'salle')
 }
 
+// --- Entre la salle et l'eau : les cabanes de ceux que les bateaux ont déposés, adossées à l'enceinte ---
+/** Une cabane de planches sous des tôles : ses murs, et sa porte, du côté que regarde `porte`. */
+export const CABANES: Record<string, [x: Bornes, z: Bornes, porte: 'nord' | 'sud' | 'est' | 'ouest', niveau?: number]> = {
+  A: [[14.3, 18.3], [166, 170], 'est'], B: [[14.3, 18.3], [172, 176], 'est'], C: [[14.3, 18.3], [178, 182], 'est'], D: [[18, 22.4], [187.8, 191.5], 'nord'], E: [[29, 33.4], [187.8, 191.5], 'nord'], F: [[35.2, 39.6], [187.8, 191.5], 'nord'],
+  G: [[60.4, 64.8], [187.8, 191.5], 'nord'], I: [[72.6, 77], [156.3, 160], 'sud'], J: [[81.7, 85.7], [173.4, 177.4], 'ouest'], K: [[24, 28.4], [156.3, 160], 'sud'], L: [[38.3, 42.2], [194.8, 198.6], 'est', 0], M: [[57.8, 61.7], [194.8, 198.6], 'ouest', 0],
+}
+for (const [x, z, porte, bas = COUR] of Object.values(CABANES)) {
+  const passage = ([a, b]: Bornes): Bornes[] => [[(a + b) / 2 - 1, (a + b) / 2 + 1]]
+  for (const [cote, place] of [['nord', z[0] + 0.12], ['sud', z[1] - 0.12]] as const) mur('planches', 'x', place, ...x, bas, 2.8, porte === cote ? passage(x) : [], 0.24, 2.45)
+  for (const [cote, place] of [['ouest', x[0] + 0.12], ['est', x[1] - 0.12]] as const) mur('planches', 'z', place, z[0] + 0.24, z[1] - 0.24, bas, 2.8, porte === cote ? passage(z) : [], 0.24, 2.45)
+  bloc('tole', 'dalle', [x[0] - 0.05, x[1] + 0.05], [bas + 2.8, bas + 3.05], [z[0] - 0.05, z[1] + 0.05])
+  lieuDe(x, z, bas, bas ? SALLE! : QUAI!, 'couvert', 'cabane')
+}
+
 // --- Le quai du canal, en bas du grand escalier : on y arrive, on en repart, rien d'autre ---
 const QUAIS: Bornes = [38, 62]
 plancher('dalles', QUAIS, [192, 210], 0)
@@ -233,6 +250,10 @@ export const OBJETS: Objet[] = [
   ['couture', 23, 164.4, 70, undefined, COUR], ['couture', 27, 166.2, 250, undefined, COUR], ['vente-tissus', 18, 163, 90, undefined, COUR], ['linge', 21.6, 171.4, 0, undefined, COUR], ['linge', 21.6, 174.6, 0, undefined, COUR], ['linge', 26, 178, 80, undefined, COUR], ['baquets', 24.4, 170.4, 0, undefined, COUR], ['chaises-bambou', 25, 162, 200, undefined, COUR], ['bambou', 16, 184, 0, undefined, COUR], ['bambou', 16.4, 160, 90, undefined, COUR],
   ['fagots', 84, 160, 90, undefined, COUR], ['fagots', 84, 163, 90, undefined, COUR], ['billot', 80.6, 161.6, 20, undefined, COUR], ['jarres', 73, 172, 90, undefined, COUR], ['jarres', 73, 175, 90, undefined, COUR], ['cabine-toilette', 82.6, 170, 270, [2, 3, 2.2], COUR], ['baquets', 79.4, 173, 90, undefined, COUR], ['potager-a', 80, 186, 90, undefined, COUR], ['banian-pot', 26, 187, 0, undefined, COUR],
 
+  // Dans et devant les cabanes : ce qu'on a pu porter.
+  ['nattes', 16, 174.6, 0, undefined, COUR], ['valises', 15.4, 181, 90, undefined, COUR], ['nattes', 20.6, 190.4, 90, undefined, COUR], ['lit', 37.4, 190.3, 90, undefined, COUR], ['malles', 62.4, 190.6, 180, undefined, COUR], ['nattes', 74, 157.6, 0, undefined, COUR], ['lit', 84.3, 176.2, 0, undefined, COUR], ['valises', 25, 157.2, 0, undefined, COUR], ['nattes', 60, 196.4, 90, undefined, 0],
+  ['abri-toile', 27, 183.4, 0, undefined, COUR], ['nattes', 27, 183, 0, undefined, COUR], ['abri-toile', 73.4, 165.6, 90, undefined, COUR], ['nattes', 73.4, 165.4, 90, undefined, COUR], ['poste-popote', 24.6, 189, 40, undefined, COUR], ['fourneau-terre', 41.6, 187.6, 0, undefined, COUR], ['cages', 66.4, 189.6, 0, undefined, COUR], ['corbeilles', 34.4, 185.2, 70, undefined, COUR], ['linge', 66, 184.8, 0, undefined, COUR], ['tabouret-table', 30.4, 181.6, 30, undefined, COUR], ['jarres', 58.6, 190.6, 180, undefined, COUR],
+
   // La grande salle : l'autel au fond, sans aucune statue ; autour, le dortoir de tout le village, une famille par paravent.
   ['autel', 50, 173.4, 180, [4.4, 1.2, 1.3], TERRASSE], ['coffres', 39.6, 158, 0, [2, 1.6, 1.2], TERRASSE], ['ratelier-hallebarde', 38, 169.4, 90, [0.6, 1.8, 2], TERRASSE],
   ['nattes', 40, 161.4, 90, undefined, TERRASSE], ['nattes', 40.4, 166.6, 80, undefined, TERRASSE], ['nattes', 44.6, 172.4, 180, undefined, TERRASSE], ['nattes', 59.8, 162, 270, undefined, TERRASSE], ['nattes', 60, 167, 260, undefined, TERRASSE], ['nattes', 45.6, 160, 90, undefined, TERRASSE], ['nattes', 54.4, 161.4, 270, undefined, TERRASSE], ['nattes', 45.4, 168.4, 90, undefined, TERRASSE], ['nattes', 55, 168, 270, undefined, TERRASSE], ['valises', 43.6, 160.4, 90, undefined, TERRASSE], ['corbeilles', 52.4, 164.6, 30, undefined, TERRASSE], ['menage', 53.8, 171.6, 200, undefined, TERRASSE], ['paravent', 42, 164, 90, undefined, TERRASSE], ['paravent', 58, 164.6, 90, undefined, TERRASSE], ['malles', 61.9, 164.4, 270, undefined, TERRASSE], ['malles', 38, 163.6, 90, undefined, TERRASSE],
@@ -245,6 +266,8 @@ const solides = OBJETS.flatMap(([, x, z, , emprise, niveau = 0]): Pave[] => (emp
 
 // --- Le fond des rizières, et autour de tout un mur qu'on ne voit pas ---
 const fond: Pave[] = []
+// La chaussée au-delà des maisons : dessinée par Blender avec le lointain.
+for (let x = AVENUE[0]; x < AVENUE[1]; x += GRILLE) for (let z = BOUT; z < NORD; z += GRILLE) fond.push({ type: 'sol', centre: [x + GRILLE / 2, -0.25, z + GRILLE / 2], taille: [GRILLE, 0.5, GRILLE] })
 for (const [x, z] of RIZIERES) for (let a = x[0]; a < x[1]; a += GRILLE) {
   const b = Math.min(x[1], a + GRILLE)
   for (let c = z[0]; c < z[1]; c += GRILLE) {
@@ -252,7 +275,7 @@ for (const [x, z] of RIZIERES) for (let a = x[0]; a < x[1]; a += GRILLE) {
     fond.push({ type: 'fond', centre: [(a + b) / 2, MARCHE - 0.95, (c + d) / 2], taille: [b - a, 1, d - c] })
   }
 }
-const large: Pave[] = ([[[1, 2], [0, MUR1]], [[98, 99], [0, MUR1]], [[2, 98], [NORD - 1, NORD]], [[7, 8], [MUR1, MUR2]], [[92, 93], [MUR1, MUR2]], [[13, 14], [MUR2, 192]], [[86, 87], [MUR2, 192]], [[13, QUAIS[0]], [192, 193]], [[QUAIS[1], 87], [192, 193]], [[QUAIS[0] - 1, QUAIS[0]], [192, 211]], [[QUAIS[1], QUAIS[1] + 1], [192, 211]], [QUAIS, [210, 211]], [[2, 8], [MUR1, MUR1 + 1]], [[92, 98], [MUR1, MUR1 + 1]], [[8, 14], [MUR2, MUR2 + 1]], [[86, 92], [MUR2, MUR2 + 1]]] as [Bornes, Bornes][]).map(([x, z]) => ({
+const large: Pave[] = ([[[1, 2], [0, MUR1]], [[98, 99], [0, MUR1]], [[2, AVENUE[0]], [NORD - 1, NORD]], [[AVENUE[1], 98], [NORD - 1, NORD]], [[AVENUE[0] - 1, AVENUE[0]], [BOUT, NORD]], [[AVENUE[1], AVENUE[1] + 1], [BOUT, NORD]], [AVENUE, [BOUT - 1, BOUT]], [[7, 8], [MUR1, MUR2]], [[92, 93], [MUR1, MUR2]], [[13, 14], [MUR2, 192]], [[86, 87], [MUR2, 192]], [[13, QUAIS[0]], [192, 193]], [[QUAIS[1], 87], [192, 193]], [[QUAIS[0] - 1, QUAIS[0]], [192, 211]], [[QUAIS[1], QUAIS[1] + 1], [192, 211]], [QUAIS, [210, 211]], [[2, 8], [MUR1, MUR1 + 1]], [[92, 98], [MUR1, MUR1 + 1]], [[8, 14], [MUR2, MUR2 + 1]], [[86, 92], [MUR2, MUR2 + 1]]] as [Bornes, Bornes][]).map(([x, z]) => ({
   type: 'fond', centre: [(x[0] + x[1]) / 2, 8, (z[0] + z[1]) / 2], taille: [x[1] - x[0], 26, z[1] - z[0]], ajoure: true,
 }))
 
@@ -263,11 +286,12 @@ const seuil = ({ centre: [x, y, z], taille: [l] }: Volume) => ({ min: [x - l / 2
 
 const [H, T] = [COUR, TERRASSE]
 export const SANCTUAIRE: Sanctuaire = {
+  irradie: CHAMP,
   front: [{ x: [10, 90], z: [5, 38], niveau: 0 }],
   lignes: [
     { nom: 'jardins', portes: ['porteDuFaubourg', 'poterneDesJardins'], devant: { x: 50, y: 0, z: 53 }, refuge: { x: 46.7, y: COUR, z: 140.6, ecart: [1.3, 1.3] } },
     { nom: 'cour', portes: ['porteDeLaCour', 'poterneDeLaCour'], devant: { x: 50, y: COUR, z: 102 }, refuge: { x: 42.6, y: TERRASSE, z: 171.4, ecart: [2.9, -1.9] } },
-    { nom: 'salle', portes: ['porteDeLaSalle'], devant: { x: 50, y: COUR, z: 143 }, refuge: { x: 46.4, y: 0, z: 203.4, ecart: [1.4, 1.1] } },
+    { nom: 'salle', portes: ['porteDeLaSalle'], devant: { x: 50, y: COUR, z: 143 }, refuge: { x: 43.8, y: 0, z: 202.8, ecart: [1.35, 1.05], rangs: [10, 7] } },
   ],
   portes: PORTES,
   escale: { nom: 'temple', lieu: 'le quai du canal', bateau: { x: 50, z: 212.6, cap: Math.PI / 2 }, carre: { x: [46.6, 53.4], z: [205.6, 209.4], niveau: 0 }, route: [[-70, 246], [-20, 234], [18, 217], [36, 212.8], [50, 212.6]], retour: [[50, 212.6], [64, 212.9], [82, 217], [120, 234], [170, 246]] },
@@ -294,6 +318,24 @@ export const SANCTUAIRE: Sanctuaire = {
       { nom: 'le forgeron', x: 21, y: H, z: 127, cap: 0, geste: 'martele' }, { nom: 'la fondeuse de balles', x: 24.6, y: H, z: 124.6, cap: 180, geste: 'remue' }, { nom: 'l’armurier', x: 25.4, y: H, z: 129, cap: -90, geste: 'coud' }] },
     { nom: 'les charpentiers', gens: [
       { nom: 'le charpentier', x: 58, y: H, z: 119.6, cap: 90, geste: 'martele' }, { nom: 'la scieuse', x: 61, y: H, z: 121.6, cap: -90, geste: 'bine' }, { nom: 'l’apprenti', x: 60.6, y: H, z: 124, cap: 180, geste: 'martele' }] },
+    { nom: 'les dockers', gens: [
+      { nom: 'le docker', x: 16.6, y: H, z: 166.9, cap: 90, geste: 'debout' }, { nom: 'la pesée', x: 19.8, y: H, z: 166.4, cap: 120, geste: 'remue' }, { nom: 'le grutier', x: 20, y: H, z: 169.6, cap: 60, geste: 'assis' }, { nom: 'la porteuse de sacs', x: 22, y: H, z: 167.6, cap: -90, geste: 'bine' }] },
+    { nom: 'les tisserands', gens: [
+      { nom: 'le tisserand', x: 16.6, y: H, z: 173, cap: 90, geste: 'coud' }, { nom: 'la fileuse', x: 19.8, y: H, z: 172.6, cap: 120, geste: 'coud' }, { nom: 'la teinturière', x: 19.8, y: H, z: 176, cap: 60, geste: 'remue' }, { nom: 'le marchand de boutons', x: 23.6, y: H, z: 173, cap: -90, geste: 'debout' }] },
+    { nom: 'les musiciens', gens: [
+      { nom: 'le joueur de luth', x: 16.6, y: H, z: 179, cap: 90, geste: 'assis' }, { nom: 'la chanteuse', x: 19.8, y: H, z: 178.6, cap: 120, geste: 'debout' }, { nom: 'le facteur de flûtes', x: 19.8, y: H, z: 181.8, cap: 60, geste: 'coud' }, { nom: 'la danseuse', x: 22.2, y: H, z: 180.2, cap: -90, geste: 'etend' }] },
+    { nom: 'les cuisiniers', gens: [
+      { nom: 'le marchand de nouilles', x: 18.9, y: H, z: 189.4, cap: 180, geste: 'remue' }, { nom: 'la pâtissière', x: 18.6, y: H, z: 186.2, cap: 0, geste: 'remue' }, { nom: 'le boucher', x: 21.8, y: H, z: 186.2, cap: 0, geste: 'martele' }, { nom: 'la marchande de thé', x: 20.2, y: H, z: 184.4, cap: 0, geste: 'debout' }] },
+    { nom: 'l’école', gens: [
+      { nom: 'la maîtresse', x: 32.4, y: H, z: 189.2, cap: 180, geste: 'debout' }, { nom: 'le libraire', x: 29.6, y: H, z: 186.2, cap: 0, geste: 'assis' }, { nom: 'le copiste', x: 32.6, y: H, z: 186, cap: 0, geste: 'coud' }, { nom: 'la relieuse', x: 31.2, y: H, z: 184.6, cap: 0, geste: 'coud' }] },
+    { nom: 'les cordonniers', gens: [
+      { nom: 'le cordonnier', x: 36.2, y: H, z: 189.4, cap: 180, geste: 'martele' }, { nom: 'la savetière', x: 35.8, y: H, z: 186.2, cap: 0, geste: 'coud' }, { nom: 'le tanneur', x: 39, y: H, z: 186.2, cap: 0, geste: 'etend' }, { nom: 'le cireur', x: 37.4, y: H, z: 184.6, cap: 0, geste: 'assis' }] },
+    { nom: 'les fleuristes', gens: [
+      { nom: 'la fleuriste', x: 63.8, y: H, z: 189.4, cap: 180, geste: 'seme' }, { nom: 'le pépiniériste', x: 61, y: H, z: 186.2, cap: 0, geste: 'bine' }, { nom: 'la bouquetière', x: 64.2, y: H, z: 186.2, cap: 0, geste: 'coud' }, { nom: 'le porteur de pots', x: 62.6, y: H, z: 184.6, cap: 0, geste: 'debout' }] },
+    { nom: 'les tramways', gens: [
+      { nom: 'la receveuse', x: 27.2, y: H, z: 157.6, cap: 0, geste: 'debout' }, { nom: 'le conducteur', x: 24.8, y: H, z: 161, cap: 180, geste: 'assis' }, { nom: 'l’aiguilleur', x: 28, y: H, z: 161, cap: 180, geste: 'martele' }, { nom: 'la poinçonneuse', x: 29.8, y: H, z: 158.6, cap: -90, geste: 'debout' }] },
+    { nom: 'les malades', gens: [
+      { nom: 'la fiévreuse', x: 83.2, y: H, z: 174.6, cap: -90, geste: 'couche' }, { nom: 'le boiteux', x: 80.2, y: H, z: 173.4, cap: 90, geste: 'assis' }, { nom: 'la garde-malade', x: 80.2, y: H, z: 176.4, cap: 120, geste: 'remue' }, { nom: 'le rebouteux', x: 78.8, y: H, z: 175.4, cap: 90, geste: 'debout' }] },
   ],
   restent: [{ nom: 'le vieux sonneur', role: 'sonneur', x: 44.4, y: H, z: 126.6, cap: 180, geste: 'debout' }, { nom: 'la marchande', role: 'marchande', x: 60, y: T, z: 158.8, cap: -90, geste: 'debout' }],
   // Leurs trois postes, du premier mur à la grande salle.
@@ -308,8 +350,10 @@ const MATERIAUX: Record<string, [number, number, number, number?][]> = {
   faubourg: [[31, 7, 0], [20, 11, 0], [24, 20, 0], [32, 29, 0], [20, 36, 0], [14, 24, 0], [69, 7, 0], [80, 16, 0], [75, 24, 0], [68, 34, 0], [81, 38, 0], [86, 26, 0], [40, 36, 0]],
   jardins: [[10, 66.4, 0], [89, 67, 0], [11, 94, MARCHE], [55, 82, MARCHE], [26, 107, H], [90, 99, H], [12, 110, H]],
   cour: [[19.4, 123.4, H], [80.6, 129.6, H], [19.6, 144.6, H], [80.6, 139.4, H], [16, 116, H], [84, 116, H], [30, 150, H], [70, 150, H]],
+  avenue: [[44, 1, 0], [56, -1, 0], [48, -4, 0], [53, -7, 0], [45, -9, 0], [58, 2, 0]],
+  camp: [[17.4, 175.2, H], [36.2, 190.8, H], [63.8, 190.6, H], [76, 157.2, H], [27.4, 157.2, H], [61, 197.8, 0]],
   salle: [[61.6, 169, T], [38.6, 173.6, T], [33.6, 171, T], [66.4, 159, T], [16, 188, H], [84, 176, H]],
-  embarcadere: [[39.6, 199, 0], [60.4, 199, 0]],
+  embarcadere: [[39.6, 200.4, 0], [60.4, 200.4, 0]],
 }
 const BIDONS: Record<string, [number, number, number]> = { bidonDeLaRoute: [45, 33, 0], bidonDuMarche: [58.6, 43, 0], bidonDesRuines: [26, 47, 0], bidonDuTalus: [57, 98, H], bidonDesTerrasses: [40, 77, 0], bidonDuPerron: [60, 146, H] }
 const caisse = (x: number, z: number, niveau: number, lacet: number): Volume => ({ centre: [x, niveau + 0.3, z], taille: [1.1, 0.6, 0.6], lacet })
@@ -327,6 +371,19 @@ export const TEMPLE: Decor = {
   caisses: {
     caisse_ferme: { poste: 'temple', volume: caisse(29, 107.2, COUR, Math.PI) },
     caisse_enclos: { poste: 'temple', volume: caisse(78, 184, COUR, Math.PI) },
+    // Dans l'air irradié : le plus gros du butin.
+    caisse_rue_1: { poste: 'boutiques', volume: caisse(30.6, 20.6, 0, 0) },
+    caisse_rue_2: { poste: 'boutiques', volume: caisse(20.4, 5.2, 0, 0) },
+    caisse_rue_3: { poste: 'boutiques', volume: caisse(69.4, 11.6, 0, Math.PI) },
+    caisse_rue_4: { poste: 'ruelles', volume: caisse(79.4, 32.4, 0, 0) },
+    caisse_rue_5: { poste: 'ruelles', volume: caisse(17, 5.2, 0, 0) },
+    caisse_rue_6: { poste: 'ruelles', volume: caisse(83, 5.2, 0, 0) },
+    caisse_rue_7: { poste: 'chaussee', volume: caisse(46, -3, 0, 0.4) },
+    caisse_rue_8: { poste: 'chaussee', volume: caisse(55.4, -8, 0, -0.3) },
+    // Cachées au fond des cabanes.
+    caisse_cabane_1: { poste: 'cabanes', volume: caisse(14.95, 168.6, COUR, Math.PI / 2) },
+    caisse_cabane_2: { poste: 'cabanes', volume: caisse(30.4, 190.9, COUR, Math.PI) },
+    caisse_cabane_3: { poste: 'quai', volume: caisse(39, 196.9, 0, Math.PI / 2) },
     caisse_reserve: { poste: 'temple', volume: caisse(75.4, 144.9, COUR, Math.PI) },
   },
   materiaux: Object.fromEntries(Object.entries(MATERIAUX).flatMap(([secteur, places]) => places.map(([x, z, pieds, haut], i) => [`${secteur}_${i + 1}`, { x, z, pieds, secteur, ...(haut && { haut }) }]))),

@@ -205,9 +205,10 @@ Cette nuit, la ville s'est réveillée ; le village ne tiendra pas jusqu'au mati
 | Ennemi | Qui c'était | Ce qu'on voit |
 |---|---|---|
 | Porteurs | les porteurs de palanquin du temple | quatre goules et leur chaise, volet baissé devant |
+| Le moine | un de ceux qui gardaient le temple, mort avec le cortège | grand, rasé, robe ocre, une épaule nue, gros chapelet, une cloche à la ceinture ; les autres se serrent autour |
 | Le dragon de toile (boss) | la troupe du cortège, sortie le matin des bombes | un long costume vert à tête de fer peinte, neuf paires de jambes dessous |
 
-Un temple inventé, à la manière de Canton, sans en copier un : aucune statue à casser, aucun moine-goule, aucune inscription, aucun rappel de destructions réelles. Un dragon, jamais un lion.
+Un temple inventé, à la manière de Canton, sans en copier un : aucune statue à casser, un moine-goule depuis que le porteur l'a demandé (2027-01-02), sans geste ni objet de prière tourné en dérision, aucune inscription, aucun rappel de destructions réelles. Un dragon, jamais un lion.
 
 **Ensuite, des idées gardées, pas des étapes prévues.** Des égouts : un couloir court, à passer sans bruit parmi des goules endormies. Puis un village suspendu sous un pont coupé, sans combat, d'où l'on voit sa rive au loin. En chemin, les corps d'autres sonneurs, leur peine finie, que personne n'a remontés. La fin reste à trancher.
 

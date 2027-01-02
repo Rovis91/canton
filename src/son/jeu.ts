@@ -22,7 +22,7 @@ const TIRS: Record<NomArme, [NomSon, Lecture?]> = { pistolet: ['tir-pistolet'], 
 /** Coups de sulfateuse qui sonnent à la fois : au-delà, une rafale prendrait la voix des goules (douze voix au plus). */
 const RAFALE = 6
 /** La voix de chaque type d'ennemi, par rapport à la goule. La sprinteuse et l'échafaudeur ont leur souffle, leurs cris et leurs pas ; le reste est celui d'une goule, plus aigu. Le pêcheur a la voix d'une goule, un peu plus grave : c'est son filet qui parle. La goule aquatique, le porteur de palanquin ou de dragon et le dragon lui-même ont celle d'une goule, telle quelle. */
-const TIMBRES: Record<TypeEnnemi, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 }, chien: { vitesse: 1.6, plus: 0 }, aquatique: { vitesse: 1, plus: 0 }, porteur: { vitesse: 1, plus: 0 }, dragon: { vitesse: 1, plus: 0 } }
+const TIMBRES: Record<TypeEnnemi, { vitesse: number; plus: number }> = { goule: { vitesse: 1, plus: 0 }, brute: { vitesse: 0.75, plus: 3 }, sprinteuse: { vitesse: 1.2, plus: 0 }, echafaudeur: { vitesse: 1.35, plus: 0 }, pecheur: { vitesse: 0.9, plus: 0 }, boss: { vitesse: 0.6, plus: 7 }, chien: { vitesse: 1.6, plus: 0 }, aquatique: { vitesse: 1, plus: 0 }, moine: { vitesse: 0.8, plus: 0 }, porteur: { vitesse: 1, plus: 0 }, dragon: { vitesse: 1, plus: 0 } }
 /** Secondes entre deux souffles, au moins et au plus. La sprinteuse halète presque sans arrêt : elle est sur toi en trois secondes. L'échafaudeur cliquette. Le chien ne s'arrête jamais : on l'entend venir. */
 const REPIT = { goule: [4, 7], sprinteuse: [2.6, 3.2], echafaudeur: [2.5, 4.5], chien: [1.5, 1.7] } as const
 // shortcut: des voix de la banque accélérées, sans un fichier de plus ; un vrai montage d'aboi si le porteur ne reconnaît pas un chien.
@@ -238,6 +238,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
       /** Une image lente couvre plusieurs pas de la partie. */
       const auPlus = SAUT * Math.max(1, etat.pas - dernier)
       const allure = metres / ((etat.pas - dernier) * PAS || Infinity)
+      const tinte = Math.floor((etat.pas * PAS) / 1.8) > Math.floor((dernier * PAS) / 1.8)
       dernier = etat.pas
       mesPas(auSol && metres < auPlus ? (metres * FOULEES.joueur) / foulee(allure) : 0, sol)
       // Un vrai saut : une marche ou un bord de dalle ne fait perdre le sol que deux ou trois pas.
@@ -310,6 +311,7 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
         else if (e.type === 'petards') bruire(DES_PETARDS[e.etape], e.point)
         else if (e.type === 'dragon') bruire(DU_DRAGON[e.etape], e.point)
         else if (e.type === 'hallebarde' && e.par === undefined) moteur.jouer('livraison-prise', { vitesse: 0.75 })
+        else if (e.type === 'murRepare') bruire([['barricade-coup', { vitesse: 1.3, plus: 4 }], ['barricade-coup', { vitesse: 1.2, plus: 2, dans: 0.25 }]], e.point)
         else if (e.type === 'replique') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'parole') moteur.jouer('geste', { vitesse: 1.4, plus: 2 })
         else if (e.type === 'compagnon' && (e.etape === 'touche' || e.etape === 'aTerre' || e.etape === 'mort')) {
@@ -332,6 +334,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           } else if (e.etape === 'prise') moteur.jouer('plomb-coup', { plus: 4 })
           else if (e.etape === 'rompu') moteur.jouer('plomb-tombe', { vitesse: 1.4 })
           else if (e.etape === 'retombe') moteur.jouer('filet-tombe', { ...la, vitesse: 0.7, plus: 3 })
+        } else if (e.type === 'radiation') {
+          // Un compteur qui crépite, plus serré plus loin dans la zone.
+          const clics = Math.min(9, 2 + Math.round(3 * Math.sqrt(e.degats)))
+          for (let i = 0; i < clics; i++) moteur.jouer('tir-pistolet', { vitesse: 3.4, plus: -24, dans: 0.5 * hasard() })
         } else if (e.type === 'brulure' && !meurt) moteur.jouer('joueur-touche', { plus: -4 })
         // Gagné : ni nappe ni panier, il n'y a plus de calme à annoncer.
         if (gagnee && e.type === 'prime') continue
@@ -454,6 +460,10 @@ export function creerSuivi(moteur: Moteur, hasard = Math.random, pavillons: Pavi
           moteur.jouer('chute-corps', { ...la, ...timbre, dans: CHUTE })
         }
       }
+
+      // La cloche du moine, petite et fêlée, tant qu'il est debout : un seul à la fois, le plus proche.
+      const moine = tinte ? etat.ennemis.filter((e) => e.type === 'moine').sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0] : undefined
+      if (moine) moteur.jouer('vague-debut', { ...depuis(moine.x, moine.pieds, moine.z), vitesse: 2.8, plus: -4 })
 
       for (const { id, position } of etat.grenades) {
         const la = depuis(position[0], position[1] - 1, position[2])

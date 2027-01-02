@@ -17,7 +17,7 @@ import { bordsDUnePiece, chercherLiens, liensDesTrous, resteLibre, type Bord, ty
 import { PAS } from './pas.ts'
 
 /** Le gabarit de chaque type d'ennemi, fixé par la spec : son rayon et sa hauteur, en mètres. */
-export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 }, echafaudeur: { rayon: 0.4, hauteur: 1 }, pecheur: { rayon: 0.4, hauteur: 1.8 }, chien: { rayon: 0.4, hauteur: 0.9 }, aquatique: { rayon: 0.4, hauteur: 1.6 }, boss: { rayon: 0.7, hauteur: 2.2 }, porteur: { rayon: 0.4, hauteur: 1.8 }, dragon: { rayon: 0.7, hauteur: 2.2 } }
+export const GABARITS = { goule: { rayon: 0.4, hauteur: 1.8 }, brute: { rayon: 0.7, hauteur: 2.2 }, sprinteuse: { rayon: 0.4, hauteur: 1.6 }, echafaudeur: { rayon: 0.4, hauteur: 1 }, pecheur: { rayon: 0.4, hauteur: 1.8 }, chien: { rayon: 0.4, hauteur: 0.9 }, aquatique: { rayon: 0.4, hauteur: 1.6 }, moine: { rayon: 0.4, hauteur: 1.8 }, boss: { rayon: 0.7, hauteur: 2.2 }, porteur: { rayon: 0.4, hauteur: 1.8 }, dragon: { rayon: 0.7, hauteur: 2.2 } }
 /**
  * Ce que les réglages lisent des gabarits, sans nommer un type : le maillage est calculé pour le plus étroit, et les plus
  * gros s'en servent aussi ; la hauteur libre, les débords et la vue sur ce qui apparaît se règlent sur le plus large et le plus haut.

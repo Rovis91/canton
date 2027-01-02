@@ -56,13 +56,14 @@ TAU = 2 * math.pi
 #   filet : l'épervier du pêcheur, deux fois : plié sur son épaule gauche, et pendu à sa main droite ; le jeu montre l'un, l'autre ou aucun. Son bras gauche le tient (lanceur.py).
 #   algues, chapeau : ce que portent les corps du village flottant (lagune.py). vivant : ni plaques, ni yeux laiteux.
 #   dos_nu : le dos de la chemise est parti.
+#   robe : l'habit du moine (moine.py), l'épaule et le bras droits nus.
 #   plomb : l'armure du soldat aux braises et les étuis vides à sa ceinture (plomb.py) ; le jeu en ôte les plaques une à une.
 #   seul : un corps de plus pour le même ennemi ; il n'a pas de mouvements à lui, le jeu lui prête ceux de la base.
 #   genere : le corps sort du générateur libre MPFB 2 (ses réglages : sexe, âge, muscle, poids, proportions, taille, de 0 à 1) ; sinon, en tubes.
 #   Bornes des contrôles : tris (triangles), octets (poids du fichier), marche et course (m/s).
 DEFAUT = dict(taille=1.66, maigre=1.0, carrure=1.0, voute=10, plaques=0.45, tablier=True, chiffon="hanche", graine=7,
               manches="roulees", court=False, bandes=False, bottes=False, cheveux="meches", motif="carreaux", ceinture="lin",
-              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, bete=False, filet=False, plomb=False, algues=False, chapeau=False, vivant=False, dos_nu=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
+              genere=None, mouvements=None, visage={}, teintes={}, triangles={}, triangles_loin={}, affine=None, loin=False, plis=1.0, pan=.78, plaques_bras="_g", plaques_os=(), epargne=(), ajuste=1.0, drape=False, sac=False, liens=False, quadrupede=False, bete=False, filet=False, plomb=False, algues=False, chapeau=False, vivant=False, dos_nu=False, robe=False, penchee={}, raide=0, ampleur={}, redresse={}, bras=1.0, peaux={"_g": "plaques", "_d": "peau"}, tete=1.0, pied=1.0, hanches=1.0, bouffant=1.0, casse=False, ourlet=.2, coiffe=None, seul=False,
               chemise="#4F5A49", pantalon="#3B3936", peau="#8E8973", tris=(1500, 4500), octets=450_000, tenue={},
               allure=dict(marche=(36, 21, 42, 8, 14, 1.0, .5), course=(16, 32, 78, 30, 30, .45, .2)), marche=(0.7, 1.3), course=(2.3, 4.0))
 # Le visage de la mutation (et le bras droit de la brute), avec les réglages du générateur (fichiers de data/targets ; « * » : les deux côtés) : décharné, les yeux écarquillés.
@@ -158,6 +159,11 @@ GOULES = {
                    tablier=False, chiffon="cou", manches="longues", ourlet=.2, pan=.76, plis=.8, bouffant=1.0, graine=163, plaques=0, plaques_bras="", tris=(6000, 12000), octets=1_500_000,
                    triangles=dict(tete=1800, chemise=1700), triangles_loin=dict(tete=260, main=130, pied=80, peau=250, chemise=320, pantalon=280),
                    teintes=dict(peau="ocre", chemise="charbon", pantalon="brun", ceinture="corde", chiffon="ivoire", oeil="bleui", cheveux="acier")),
+    # le moine du temple (#123) : grand, décharné, le crâne rasé. Robe de drap ocre jusqu'aux mollets, l'épaule droite nue sous une écharpe brune, un chapelet de grosses perles, une cloche à la ceinture.
+    "moine": dict(seul=True, mouvements=dict(attente=BASE["attente"]), robe=True, taille=1.86, coiffe=None, visage={**DECHARNE, "head/head-oval": .5}, genere=dict(gender=1.0, age=.75, muscle=.3, weight=.12, proportions=.5, height=.6), pied=.72,
+                  tablier=False, chiffon="bras", manches="longues", ourlet=.3, pan=.93, plis=.4, bouffant=.72, ajuste=.95, graine=177, plaques=.5, plaques_bras="_d", tris=(6000, 12000), octets=1_500_000,
+                  triangles=dict(tete=1750, main=950, pied=430, peau=1200, chemise=2250, pantalon=560), triangles_loin=dict(tete=330, main=140, pied=80, peau=280, chemise=620, pantalon=140),
+                  teintes=dict(chemise="ocre", tablier="laque", pantalon="brun", ceinture="cuir")),
     # le chien du quartier : fauve, une oreille cassée, la queue en faucille (chien.py).
     "chien": dict(bete=True, genere=True, taille=.76, graine=5, tris=(6000, 12000), octets=1_500_000, teintes=dict(cheveux="brun"),
                   triangles=dict(tete=2500, main=1100, pied=1100, peau=2900, cheveux=2800), triangles_loin=dict(tete=560, main=300, pied=300, peau=800, cheveux=850),
@@ -680,9 +686,12 @@ PLOMB = dict(plaque_tete=("acier", "ciment"), plaque_torse=("acier", "acier"), p
              plaque_epauleDroite=("acier", "drap"), plaque_jambes=("acier", "kaki"), etuis=("acier", "cuir"))
 # Au village flottant : les algues et les coquilles de la goule aquatique, le chapeau du compagnon.
 NOYEE, PAILLE = dict(algues=("coton", "verre-vert"), coquilles=("plaque", "papier")), dict(paille=("vannerie", "neuf"))
-PIECES |= FILET | PLOMB | NOYEE | PAILLE
+# Le moine du temple : ses perles de bois et sa cloche de bronze.
+MOINE = dict(chapelet=("bois", "noyer"), cloche=("acier", "laiton"))
+PIECES |= FILET | PLOMB | NOYEE | PAILLE | MOINE
 TRIANGLES = dict(tete=2400, main=1400, pied=650, peau=1300, chemise=1500, pantalon=1000, cheveux=500)  # le reste (tablier, lien, yeux, chiffon) est déjà léger
 from goules_tasser import tasser
+from moine import draper, epaule_nue
 
 
 def generer(nom, c):
@@ -889,7 +898,7 @@ def generer(nom, c):
             if list(PIECES)[piece_de[v.index]].startswith("plaque_"):
                 ton[v.index] = .14 if v.index in bords else np.clip(.12 * noise.noise(v.co * 14 / c["taille"]) + .08 * noise.noise(v.co * 30 / c["taille"]), 0, 1)
     c["leste"] = np.isin(piece_de, [list(PIECES).index(n_) for n_ in FILET])  # son filet ne le porte pas : il peut passer sous ses pieds
-    pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items() if (n_ not in FILET or c["filet"]) and (n_ not in PLOMB or c["plomb"]) and (n_ not in NOYEE or c["algues"]) and (n_ not in PAILLE or c["chapeau"])}
+    pieces = {n_: (m, c["teintes"].get(n_, t)) for n_, (m, t) in PIECES.items() if (n_ not in FILET or c["filet"]) and (n_ not in PLOMB or c["plomb"]) and (n_ not in NOYEE or c["algues"]) and (n_ not in PAILLE or c["chapeau"]) and (n_ not in MOINE or c["robe"])}
     assert len(set(pieces.values())) == len(pieces), "deux pièces de même matière et de même teinte : le jeu ne saurait plus les distinguer"
     from reglages import NOMS_TEINTES, RANGS
     ao["pieces"] = json.dumps({n_: [RANGS[m], NOMS_TEINTES.index(t)] for n_, (m, t) in pieces.items()})
@@ -1091,6 +1100,8 @@ def vetir(corps, arm, c, yeux, dents):
             manche = part(v, "avantbras") * (part(v, "main") < .25 + .15 * frange(v.co, 14))
         if c["manches"] == "sans":  # coupée à l'épaule, en lambeaux
             manche = -.6 - .5 * frange(v.co, 12) if part(v, "bras") > .3 else 0
+        if c["robe"] and (v.co.x < 0 and part(v, "bras", "avantbras") > .2 or epaule_nue(v.co, H, frange(v.co, 9))):
+            return False
         haut = part(v, "ventre", "poitrine", "epaule", "bras") + manche
         pan = part(v, "bassin", "cuisse") if z > c["pan"] + .03 * frange(v.co, 6) else 0
         nu_ = c["dos_nu"] and N[v].y > .25 + .25 * frange(v.co, 9) and z > .98 + .04 * frange(v.co, 7) and abs(v.co.x) < (.15 + .02 * frange(v.co, 11)) * H
@@ -1234,6 +1245,8 @@ def vetir(corps, arm, c, yeux, dents):
     if c["filet"]:
         from lanceur import tresser
         tresser(bm, arm, H, c["loin"], [(v, dehors[v]) for v in peau if part(v, "ventre", "poitrine", "epaule", "bassin", "cou") > .5], lambda n, w: n[dv].__setitem__(noms.index(w[0]), w[1]), teindre)
+    if c["robe"]:
+        draper(bm, arm, H, c["loin"], [(v, dehors[v], W[v]) for v in peau], lambda n, w: n[dv].__setitem__(noms.index(w[0]), w[1]), suit, teindre, frange)
     if c["algues"]:
         from lagune import noyer
         noyer(bm, H, c["loin"], [(v, dehors[v], N[v], W[v]) for v in peau], suit, teindre, noise.noise)

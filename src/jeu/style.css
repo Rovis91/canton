@@ -36,6 +36,7 @@ small {
 }
 
 #mailles,
+#radiation,
 #marques,
 #noir {
   position: fixed;
@@ -51,6 +52,21 @@ small {
     repeating-linear-gradient(52deg, #d9d2ba 0 2px, transparent 2px 34px),
     repeating-linear-gradient(-52deg, #d9d2ba 0 2px, transparent 2px 34px);
   mask-image: radial-gradient(ellipse at center, transparent 45%, #000 85%);
+}
+
+/* L'air irradié du temple : un voile verdâtre et du grain qui gagnent depuis les bords, plus fort plus loin. */
+#radiation {
+  opacity: 0;
+  padding-top: 20vh;
+  color: #eaf3b0;
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  text-shadow: 0 0 6px #000;
+  transition: opacity 0.4s;
+  background:
+    repeating-radial-gradient(circle at 17% 31%, rgb(226 240 160 / 0.14) 0 1px, transparent 1px 5px),
+    radial-gradient(ellipse at center, transparent 30%, rgb(150 178 62 / 0.62) 100%);
 }
 
 /* D'où vient le mal (marques.ts) : un coup de brosse en arc autour du viseur, cerné d'encre. */

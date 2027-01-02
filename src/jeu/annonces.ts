@@ -23,7 +23,7 @@ const DE_L_AUTEUR = new Set<Evenement['type']>(['pose', 'mine', 'barbele', 'demo
 
 /** Ce qui se passe au temple. */
 function auTemple(e: Evenement): string {
-  if (e.type === 'palanquin') return e.etape === 'vient' ? 'Un palanquin blindé : tire ses porteurs, par le côté' : 'Le palanquin est par terre'
+  if (e.type === 'murRepare') return 'Mur réparé'
   if (e.type === 'porte') return e.etape === 'cedee' ? 'Le mur a cédé : recule derrière le suivant !' : ''
   if (e.type === 'dragon') return { vient: 'Le dragon de toile !', pare: 'Sa tête arrête les balles : tire ceux qui le portent', perd: '', avale: 'Il a pris quelqu’un : tue un porteur, il le lâchera', lache: 'Il l’a lâché !', seul: 'Il est seul : sa tête ne le protège plus', mort: 'Le dragon est mort' }[e.etape]
   return ''
@@ -43,7 +43,7 @@ function dire(e: Evenement, etat: Etat, decor: Decor, niveau: Niveau['numero']):
   if (e.type === 'commande') return etat.victoire ? 'Ta commande redescend tout de suite' : 'Commande partie : elle redescendra après la vague'
   if (e.type === 'bateau' && e.etape === 'cloche' && !etat.victoire && decor.lagune) return `Une cloche : le bateau vient à quai, devant ${decor.lagune.escales.find((x) => x.nom === e.escale)!.lieu}`
   if (e.type === 'bateau' && e.etape === 'part') return 'Le bateau repart'
-  if (e.type === 'compagnon' && e.etape === 'secouru') return 'Il se bat avec toi. S’il finit vivant, tu gagnes son fusil'
+  if (e.type === 'compagnon' && e.etape === 'secouru') return 'Il se bat avec toi. S’il finit vivant, il sera du voyage'
   if (e.type === 'compagnon' && e.etape === 'mort') return 'Ton compagnon est mort'
   if (e.type === 'livraison') return e.lancees ? 'Les veilleurs te lancent des munitions !' : `Livraison prise : ${enListe(e.articles)}`
   if (e.type === 'passage' && e.etape === 'fait' && e.sorte === 'passage') return `${PASSAGES[e.nom]} : refait`

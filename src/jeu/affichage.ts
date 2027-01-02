@@ -44,7 +44,7 @@ const TEINTES: Record<TypePave, number> = {
 // L'orange est réservé aux interactions (GDD § 1) : il se met sur l'objet, jamais sur le sol (porteur, 2026-12-29).
 const TEINTE_INTERACTION = 0xe8833a
 // Les ennemis : une teinte par type, une autre pendant le signal, une troisième quand une balle les touche.
-const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33, chien: 0x7a2e8c, aquatique: 0x2f6f73, porteur: 0x7a2e8c, dragon: 0x8f1d1d }
+const TEINTES_ENNEMIS: Record<TypeEnnemi, number> = { goule: 0x7a2e8c, brute: 0x2e4a6b, sprinteuse: 0x7a2e8c, echafaudeur: 0xb5651d, pecheur: 0x5f6b70, boss: 0x4a3d33, chien: 0x7a2e8c, aquatique: 0x2f6f73, moine: 0xb06a1c, porteur: 0x7a2e8c, dragon: 0x8f1d1d }
 const TEINTE_SIGNAL = 0xffc83a
 const TEINTE_TOUCHE = 0xffffff
 const TEINTE_BARRICADE = 0x8a6a3f
@@ -247,7 +247,7 @@ export async function creerAffichage(canvas: HTMLCanvasElement, decor: Decor) {
   const ennemis: THREE.Mesh<THREE.CylinderGeometry, THREE.MeshBasicMaterial>[] = []
   const debout = ({ rayon, hauteur }: (typeof TYPES)[TypeEnnemi]) => new THREE.CylinderGeometry(rayon, rayon, hauteur, 20)
   // Sans modèle, la sprinteuse est une goule amincie.
-  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur), pecheur: debout(TYPES.pecheur), boss: debout({ ...TYPES.boss, rayon: 0.4 }), chien: debout({ ...TYPES.chien, rayon: 0.3 }), aquatique: debout(TYPES.aquatique), porteur: debout(TYPES.porteur), dragon: debout(TYPES.dragon) }
+  const formes: Record<TypeEnnemi, THREE.CylinderGeometry> = { goule: debout(TYPES.goule), brute: debout(TYPES.brute), sprinteuse: debout({ ...TYPES.sprinteuse, rayon: 0.22 }), echafaudeur: debout(TYPES.echafaudeur), pecheur: debout(TYPES.pecheur), boss: debout({ ...TYPES.boss, rayon: 0.4 }), chien: debout({ ...TYPES.chien, rayon: 0.3 }), aquatique: debout(TYPES.aquatique), moine: debout(TYPES.moine), porteur: debout(TYPES.porteur), dragon: debout(TYPES.dragon) }
   // Le filet du pêcheur en l'air : un cône de mailles pâles qui tourne, sa pointe en arrière.
   const mailles = new THREE.WireframeGeometry(new THREE.ConeGeometry(1, 0.5, 18, 5, true))
   const filets: THREE.LineSegments[] = []

@@ -6,6 +6,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone as copier } from 'three/addons/utils/SkeletonUtils.js'
 import type { ImageDuJeu, Module, Socle } from '../jeu/modules.ts'
+import { compagnonSauve } from '../jeu/niveaux.ts'
 import { chargerCommun } from '../objets/quartier.ts'
 import { BOSS, type Plaque } from '../partie/boss.ts'
 import { garnir } from '../partie/caisses.ts'
@@ -50,7 +51,7 @@ const DERNIERS_MORTS = 10
 /** Corps préparés d'avance, vivants et derniers morts ensemble : trente ennemis au plus sont debout. */
 const RESERVE = MAX_ENNEMIS + DERNIERS_MORTS
 /** Les modèles des corps de variantes.ts et l'image des creux de chacun : `goule-<corps>` vu de près, `goule-<corps>-loin`. https://vite.dev/guide/features#glob-import */
-const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss,chien,aquatique,compagnon,vivante,ancien}*.glb', { query: '?url', import: 'default', eager: true })
+const MODELES = import.meta.glob<string>('./modeles/goule-{base,femme,gros,brute,batteur,sprinteuse,echafaudeur,pecheur,boss,chien,aquatique,moine,compagnon,vivante,ancien}*.glb', { query: '?url', import: 'default', eager: true })
 const CREUX = import.meta.glob<string>('./modeles/goule-*.webp', { import: 'default', eager: true })
 /** Au plus ce nombre de corps dessinés avec tout leur détail, et jamais au-delà de cette distance (m) : les autres prennent la version de loin (docs/STYLE.md). */
 const DE_PRES = 4
@@ -137,6 +138,15 @@ const REPERTOIRE = {
     coups: [['base/signal', 'base/frappe'], ['sprinteuse/signal', 'sprinteuse/frappe']],
     touche: ['base/touche', 'base/touche-b'],
   },
+  // Il avance sans hâte, derrière les autres.
+  moine: {
+    attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
+    marche: ['base/marche-b', 'base/marche-c'],
+    course: ['base/marche-b', 'base/marche-c'],
+    brasEnCourse: ['base/marche-b'],
+    coups: [['base/signal', 'base/frappe']],
+    touche: ['base/touche', 'base/touche-b'],
+  },
   // Un bras levé, qui tient ce qu'il porte, et lâché, il le garde levé.
   porteur: {
     attente: ['base/attente'], alerte: ['base/alerte'], casse: [] as string[],
@@ -166,7 +176,7 @@ const REPERTOIRE = {
   },
 } satisfies Record<TypeEnnemi, object>
 /** Ceux qui penchent et suivent des yeux (vivant.ts) : debout, sans rien porter. La tête du boss et celle du dragon sont tournées où la partie le dit ; les autres sont à quatre pattes. */
-const VIFS: ReadonlySet<TypeEnnemi> = new Set<TypeEnnemi>(['goule', 'brute', 'sprinteuse', 'pecheur', 'aquatique'])
+const VIFS: ReadonlySet<TypeEnnemi> = new Set<TypeEnnemi>(['goule', 'brute', 'sprinteuse', 'pecheur', 'aquatique', 'moine'])
 /** Les os que `tenir` tourne par-dessus leur mouvement. */
 const TENUS = ['bassin', 'cuisse_g', 'cuisse_d', 'bras_g', 'bras_d']
 /** Une jambe en moins, tous rampent de même (rampe.ts), et n'ont plus que ces gestes-là. */
@@ -360,8 +370,8 @@ const proieDe = (etat: Etat, ennemi: EtatEnnemi | undefined) => (ennemi?.proie =
 
 export async function brancher({ scene, camera, moteur, decor, equipe }: Socle): Promise<Module & { tetes(): Map<number, Tete> }> {
   const commun = chargerCommun(moteur)
-  // La goule aquatique et les vivants ne sont qu'au village et au temple, porteurs et dragon qu'au temple : le quartier ne les télécharge pas.
-  const types = (Object.keys(CORPS) as TypeEnnemi[]).filter((type) => TEMPLE || (type !== 'porteur' && type !== 'dragon' && (VILLAGE || type !== 'aquatique')))
+  // La goule aquatique et les vivants ne sont qu'au village et au temple, porteurs, moine et dragon qu'au temple : le quartier ne les télécharge pas.
+  const types = (Object.keys(CORPS) as TypeEnnemi[]).filter((type) => TEMPLE || (type !== 'porteur' && type !== 'dragon' && type !== 'moine' && (VILLAGE || type !== 'aquatique')))
   const noms = [...new Set(types.flatMap((type) => CORPS[type] as readonly NomCorps[]))]
   const [lus] = await Promise.all([Promise.all(noms.map((nom) => Promise.all([habiller(nom, commun), habiller(`${nom}-loin`, commun)]))), preparerChute(), preparerMorts()])
   const modele = lus[0]![0]
@@ -378,6 +388,8 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
     for (const clip of siens) for (const miroir of [false, true]) clips.set(`${nom}/${clip.name}${miroir ? '!' : ''}`, preter(clip, repos, axes, miroir))
     for (const [allure, vitesse] of Object.entries(JSON.parse(donnees.vitesses) as Record<string, number>)) vitesses.set(`${nom}/${allure}`, vitesse / repos.jambe)
   }
+  /** Le compagnon du village, s'il en est sorti vivant, est venu aussi. */
+  const avecLui = compagnonSauve(() => localStorage)
   const allies = decor.lagune && VILLAGE
     ? await Promise.all([habiller('compagnon', commun), habiller('compagnon-loin', commun), import('../objets/enMain.ts').then(({ creerArmes }) => creerArmes(moteur))]).then(([pres, loin, { armes }]) =>
         creerAllies(scene, pres, loin, { clips: lus[0]![0].clips, repos: axes, vitesses }, armes.precision!.groupe, decor.lagune!))
@@ -548,7 +560,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
   const gisants = new Map<number, Corps>()
   let images = 0
   /** Les apparences sortent dans un ordre où deux qui se suivent n'ont ni le même corps ni les mêmes habits ; chaque partie le prend ailleurs. */
-  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0, porteur: 0, dragon: 0 }
+  const apparus: Record<TypeEnnemi, number> = { goule: 0, brute: 0, sprinteuse: 0, echafaudeur: 0, pecheur: 0, boss: 0, chien: 0, aquatique: 0, moine: 0, porteur: 0, dragon: 0 }
   let numeroDePartie = 0
   function melanger() {
     numeroDePartie = Math.floor(Math.random() * 2 ** 32)
@@ -1111,7 +1123,7 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
       images++
       coequipiers?.image(etat, ecoule, camera.position, regarde ?? null)
       if (etat.lagune) allies?.image(etat.lagune, ecoule, camera.position)
-      if (etat.sanctuaire) survivants?.image(etat.sanctuaire, etat.arme.portees.some((p) => p.nom === 'precision'), etat.ennemis, ecoule, camera.position)
+      if (etat.sanctuaire) survivants?.image(etat.sanctuaire, avecLui, etat.ennemis, ecoule, camera.position)
       for (const gisant of etat.gisants) if (gisant.ennemi < 0 && !gisants.has(gisant.ennemi)) coucher(gisant, etat)
       // Replongée, une goule aquatique quitte les ennemis sans mourir : son corps restait planté sur le ponton (porteur, 2026-12-31).
       // Un mort, lui, attend que son événement le couche : il quitte les ennemis un peu avant.
