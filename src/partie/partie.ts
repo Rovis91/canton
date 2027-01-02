@@ -730,7 +730,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
 
   /** Le point d'achat dont le carré porte les pieds du joueur, à son niveau. */
   function pointDAchat() {
-    const { x, z, pieds } = etat.joueur
+    const { x, z, pieds } = ennemis.descendu(etat.joueur)
     return (Object.keys(ARTICLES) as PointDAchat[]).find((nom) => {
       const carre = nom === 'atelier' ? decor.atelier?.carre : nom === 'ravitailleur' ? (lagune ?? sanctuaire)?.carre() : decor.pointsDAchat?.[nom]
       return carre && x >= carre.x[0] && x <= carre.x[1] && z >= carre.z[0] && z <= carre.z[1] && Math.abs(pieds - carre.niveau) <= MEME_NIVEAU
@@ -738,7 +738,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
   }
   /** De ces objets à prendre, le plus proche à portée de main, au même niveau, sans rien entre les yeux et lui. */
   function aPrendre<T extends { x: number; z: number; pieds: number; haut?: number }>(objets: T[]): T | undefined {
-    const { x, z, pieds, yeux } = etat.joueur
+    const { x, z, pieds, yeux } = ennemis.descendu(etat.joueur) // du haut d'un tas de morts, il se penche
     const loin = (t: T) => Math.hypot(t.x - x, t.z - z)
     return objets
       .filter((t) => {
@@ -1350,8 +1350,9 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       const enFace = amis.filter(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
       if (hallebarde) for (const { j } of enFace) toucherUnAmi(j, coup.degats)
       else if (!ennemi && enFace[0]) toucherUnAmi(enFace[0].j, coup.degats)
-      const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(etat.joueur, lacet, volume, coup.portee))
-      const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(etat.joueur, lacet, volume, coup.portee))
+      const auSol = ennemis.descendu(etat.joueur) // un tas de morts au pied de la cloche ne doit pas la mettre hors d'atteinte
+      const sonne = ennemi ? undefined : sonnants.find(({ volume }) => atteintVolume(auSol, lacet, volume, coup.portee))
+      const objet = ennemi || sonne ? undefined : emplacements.find(([nom, volume], rang) => decor.cassables?.[nom] && etat.emplacements[rang]!.solidite > 0 && atteintVolume(auSol, lacet, volume, coup.portee))
       if (objet && construction.abimer(objet[0], coup.degats)) tomber(objet[0], 'coup')
       etat.evenements.push({ type: 'corpsACorps', touche: ennemi ? 'ennemi' : sonne ? 'gong' : objet ? 'cassable' : null, ...(hallebarde && { hallebarde }) })
       if (amis.length) dire(moi, 'coup')
@@ -1447,7 +1448,8 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       deplacer(decor.depart.x, decor.depart.z, decor.depart.pieds)
     }
     // Une boîte de munitions est ramassée en passant à moins d'un mètre d'elle, au même niveau : elle rend sa part à chaque réserve.
-    const loin = (objet: { x: number; z: number; pieds: number }) => Math.hypot(objet.x - etat.joueur.x, objet.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(etat.joueur.pieds - objet.pieds) > MEME_NIVEAU
+    const sol = ennemis.descendu(etat.joueur).pieds
+    const loin = (objet: { x: number; z: number; pieds: number }) => Math.hypot(objet.x - etat.joueur.x, objet.z - etat.joueur.z) >= RAYON_RAMASSAGE || Math.abs(sol - objet.pieds) > MEME_NIVEAU
     if (!etat.chute) etat.boites = etat.boites.filter((boite) => {
       if (loin(boite)) return true
       arme.remplir(PART_BOITE, BALLES_BOITE)
@@ -1458,7 +1460,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     // Un tas se prend d'un appui, puis ce qu'une caisse ouverte contient. Ils passent avant tout ce que la même touche fait au même endroit : tous partis, elle y est rendue, à l'appui suivant.
     const pistolet = apercu ? undefined : aPrendre(etat.pistolets)
     const tas = apercu ? undefined : aPrendre(etat.materiaux)
-    const caisseOuverte = apercu ? undefined : caisses.devant(etat.joueur)
+    const caisseOuverte = apercu ? undefined : caisses.devant(ennemis.descendu(etat.joueur))
     moi.appuiPris &&= interagir
     const appuie = interagir && !moi.appuyait && !moi.appuiPris
     if (pistolet && appuie) {
@@ -1520,14 +1522,14 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     const { apercu, tir: gachette, frapper, lancer, cocktail, lacet, tangage } = moi.geste.commandes
     const { rang } = moi.perso
     // Une caisse scellée se force à tout moment, sans tirer, frapper, lancer ni poser ; blessé, on recommence.
-    const caisse = caisses.devant(etat.joueur)
+    const caisse = caisses.devant(ennemis.descendu(etat.joueur))
     etat.caisseDevant = caisse?.nom ?? null
     const tient = moi.interagit && !gachette && !frapper && !lancer && !cocktail && !moi.prises && !apercu && moi.coupsRecus === moi.coupsVus
     const force = caisses.forcer(caisse, tient, rang)
     moi.coupsVus = moi.coupsRecus
     if (force) etat.evenements.push({ type: force === 'debut' ? 'force' : 'descelle', caisse: caisse!.nom })
     // Un accès scellé se force de même, entre deux vagues seulement.
-    const aPortee = etat.moment === 'intermede' && !poses ? acces.devant(etat.joueur) : undefined
+    const aPortee = etat.moment === 'intermede' && !poses ? acces.devant(ennemis.descendu(etat.joueur)) : undefined
     const scelle = aPortee && voit(aPortee.volume, lacet, tangage) ? aPortee : undefined
     etat.scelleDevant = scelle?.nom ?? null
     const cede = acces.forcer(scelle, tient, rang)
@@ -1539,7 +1541,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
     }
     // Une fermeture se débarre de même, de l'intérieur et au calme ; un passage se refait à tout moment, avec assez de bois.
     const ici = zoneEn(decor, etat.joueur)
-    const devant = caisse && !caisse.ouverte ? null : ouvertures.devant(etat.joueur, ici, etat.moment === 'intermede' && !poses)
+    const devant = caisse && !caisse.ouverte ? null : ouvertures.devant(ennemis.descendu(etat.joueur), ici, etat.moment === 'intermede' && !poses)
     const manque = devant?.sorte === 'passage' ? Math.max(0, devant.objet.bois - etat.poches.bois) : 0
     const refait = ouvertures.forcer(devant, tient && !manque, ici, etat.vague, rang)
     if (refait?.etape === 'debut') etat.evenements.push({ type: 'passage', etape: 'debut', sorte: devant!.sorte, nom: devant!.objet.nom })
@@ -1550,7 +1552,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
       } else etat.evenements.push({ type: 'zone', etape: 'ouverte', de: 'joueur', zones: [ici!], fermetures: refait.tombees })
       amenager()
     }
-    etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
+    etat.passageVu = ouvertures.etat.passages.find((p) => !p.fait && ouvertures.praticable(p.nom) && etat.joueur.pieds > p.volume.centre[1] - 1 && distanceAuVolume(etat.joueur, p.volume) < PRES_DU_PASSAGE && voit(p.volume, lacet, tangage))?.nom ?? null
     etat.passageDevant = devant && !refait?.tombees ? { sorte: devant.sorte, nom: devant.objet.nom, force: devant.objet.force, manque } : null
   }
 
@@ -1671,6 +1673,7 @@ export async function creerPartie(options: Options = {}): Promise<Partie> {
         perso.grappin = g && quel !== null && quel !== perso.rang ? { ...g, autre: true } : g
       }
       etat.ennemis = ennemis.etat()
+      physique.entasser(ennemis.tas())
       for (const { perso } of joueurs) perso.signal = !perso.chute && etat.ennemis.some((e) => contreLui(e, perso.rang))
       etat.compteurs.replacements += replacements
       vagueDuJournal.replacements += replacements

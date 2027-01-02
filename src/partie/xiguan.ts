@@ -553,18 +553,18 @@ const ZONES: Record<string, ZoneOuvrable> = {
   place: { vague: 9, sols: { place: null } },
   // On y tombe de la terrasse : sans `dedans`, qui y saute au calme n'en sortirait plus.
   auberge: { vague: 10, dedans: true, sols: { hotel: null, street_8: null, street_10: null } },
-  // On y monte par l'escalier du canal, ou par le pont : avant l'heure si on le refait.
+  // On y monte par l'escalier du canal, ou par le pont.
   etage: { vague: 11, dedans: true, sols: { chambres: null, terrasse: null, palier: null } },
 }
 /** Une rue barrée : son épaisseur, sa hauteur ; jusqu'où un corps ne passe pas par-dessus, plus haut que tout mur. */
 const RUE = { epais: 1.6, haut: 2.8, plafond: 9 }
 const EPAISSEUR_MUR = 0.42
 /** Ce qui ferme cette ouverture, d'un coin [x, z] à l'autre, du sol au plafond ; une rue, à hauteur d'homme, et rien ne passe par-dessus. */
-const fermer = (sorte: SorteDeFermeture, entre: [string, string], cle: 'percee' | 'jamais' | string, [x0, z0]: [number, number], [x1, z1]: [number, number], [bas, haut] = [0, SOUS_PLANCHER]): Fermeture => {
+const fermer = (sorte: SorteDeFermeture, entre: [string, string], cle: 'percee' | 'suit' | 'jamais' | string, [x0, z0]: [number, number], [x1, z1]: [number, number], [bas, haut] = [0, SOUS_PLANCHER]): Fermeture => {
   const rue = sorte === 'rue' || sorte === 'ligne'
   const epais = rue ? RUE.epais : EPAISSEUR_MUR
   const bloc = (de: number, a: number): Volume => ({ centre: [(x0 + x1) / 2, (de + a) / 2, (z0 + z1) / 2], taille: [x1 - x0 || epais, a - de, z1 - z0 || epais] })
-  return { sorte, entre, ...(cle === 'percee' || cle === 'jamais' ? { mode: cle } : { mode: 'barree', cle }), volume: bloc(bas, rue ? RUE.haut : haut), ...(rue && { dessus: bloc(RUE.haut, RUE.plafond) }) }
+  return { sorte, entre, ...(cle === 'percee' || cle === 'suit' || cle === 'jamais' ? { mode: cle } : { mode: 'barree', cle }), volume: bloc(bas, rue ? RUE.haut : haut), ...(rue && { dessus: bloc(RUE.haut, RUE.plafond) }) }
 }
 /** Un petit trou rebouché : il se débouche du dedans. */
 const auTrou = (mur: keyof typeof TROUS, entre: [string, string], x: number, z: number): Fermeture => {
@@ -575,7 +575,8 @@ const ETAGE_HAUT: [number, number] = [ETAGE, ETAGE + MUR_HAUT]
 /**
  * Tout ce qui sépare deux zones. Une seule oubliée, et la zone s'atteint avant l'heure : zones.quartier.test.ts les éprouve toutes. Le troisième mot dit comment elle s'ouvre
  * (#122) : une percée par zone, enfoncée par ceux qui y sont enfermés ; les autres se débarrent du côté de la zone nommée, là où leur barre est dessinée, ou restent là
- * toute la partie. Une porte barrée s'ouvre depuis la zone qui vient de s'ouvrir : c'est un raccourci vers celle d'où l'on vient.
+ * toute la partie. Celles qui suivent tombent d'elles-mêmes, leurs deux zones ouvertes : la ligne des soldats, qu'on ne débarre pas, et ce qui bouche l'entrée par chaque pont
+ * (porteur, 2027-01-02 : on arrivait à l'auberge avant l'heure). Une porte barrée s'ouvre depuis la zone qui vient de s'ouvrir : c'est un raccourci vers celle d'où l'on vient.
  */
 const FERMETURES: Record<string, Fermeture> = {
   halleNord: fermer('porte', ['quai', 'halle'], 'percee', [95, 23], [101, 23]),
@@ -604,19 +605,22 @@ const FERMETURES: Record<string, Fermeture> = {
   rueDuSud: fermer('rue', ['marche', 'place'], 'percee', [79, 81.8], [89, 81.8]),
   aubergeNord: fermer('porte', ['halle', 'auberge'], 'auberge', [96, 45], [102, 45]),
   aubergeOuest: fermer('porte', ['marche', 'auberge'], 'percee', [89, 52], [89, 58]),
-  lignes: fermer('ligne', ['place', 'auberge'], 'auberge', [96, 81], [96, 97]),
+  lignes: fermer('ligne', ['place', 'auberge'], 'suit', [96, 81], [96, 97]),
   palier: fermer('bambous', ['auberge', 'etage'], 'percee', [102.2, 70], [108, 70], ETAGE_HAUT),
+  boutDeLaPasserelle: fermer('bambous', ['entrepot', 'marche'], 'suit', [PONTS.Nord.x[0], PONTS.Nord.z[1]], [PONTS.Nord.x[1], PONTS.Nord.z[1]], ETAGE_HAUT),
+  boutDeLaPlanche: fermer('bambous', ['marche', 'logements'], 'suit', [31, PONTS.Ouest.z[0]], [31, PONTS.Ouest.z[1]], ETAGE_HAUT),
+  boutDuPont: fermer('bambous', ['marche', 'etage'], 'suit', [PONTS.Est.x[0], PONTS.Est.z[0]], [PONTS.Est.x[0], PONTS.Est.z[1]], ETAGE_HAUT),
 }
 /** Les passages à fabriquer : la travée du milieu, d'un moignon à l'autre, assez large pour une brute, et son prix en bois (la règle : materiaux.ts). */
-const travee = (id: keyof typeof PONTS, bois: number, enX: boolean, large: number, epaisseur = 0.2): Passage => {
+const travee = (id: keyof typeof PONTS, entre: [string, string], bois: number, enX: boolean, large: number, epaisseur = 0.2): Passage => {
   const { x, z } = PONTS[id]
   const long = (enX ? x[1] - x[0] : z[1] - z[0]) - 2 * MOIGNON[id]
-  return { bois, volume: { centre: [(x[0] + x[1]) / 2, ETAGE - epaisseur / 2, (z[0] + z[1]) / 2], taille: enX ? [long, epaisseur, large] : [large, epaisseur, long] } }
+  return { entre, bois, volume: { centre: [(x[0] + x[1]) / 2, ETAGE - epaisseur / 2, (z[0] + z[1]) / 2], taille: enX ? [long, epaisseur, large] : [large, epaisseur, long] } }
 }
 const PASSAGES: Record<string, Passage> = {
-  passerelle: travee('Nord', 14, false, 2.4),
-  planche: travee('Ouest', 5, true, PLANCHE.large, PLANCHE.epaisseur),
-  pontDeLAuberge: travee('Est', 9, true, 2.4),
+  passerelle: travee('Nord', ['entrepot', 'marche'], 14, false, 2.4),
+  planche: travee('Ouest', ['marche', 'logements'], 5, true, PLANCHE.large, PLANCHE.epaisseur),
+  pontDeLAuberge: travee('Est', ['marche', 'etage'], 9, true, 2.4),
 }
 /**
  * Ce qui barre une rue pour toute la partie (#113) : le tour du marché et celui de l'entrepôt ne sont plus des boucles. Des façades couchées à l'ouest ; à l'est, les murs que l'armée a

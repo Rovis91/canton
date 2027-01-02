@@ -335,6 +335,8 @@ const poserTourelle = (partie: Awaited<ReturnType<typeof estropier>>, x: number,
 
 test('un seul bras : une pièce posée prend elle aussi un coup réduit d’autant', async () => {
   const partie = await estropier('goule', 100, auBuste('goule'), auBras('goule'), 0)
+  // Touchée de loin, elle arrive jusqu'où l'on peut poser.
+  for (let pas = 0; pas < 300 && partie.etat.ennemis[0]!.z < 9.5; pas++) partie.avancer(COMMANDES_NEUTRES)
   const [e] = partie.etat.ennemis
   expect(e!.perdus).toEqual(['bras_g'])
   poserTourelle(partie, e!.x - 2.2, e!.z + 0.3)

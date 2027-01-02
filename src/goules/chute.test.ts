@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from 'three'
 import { expect, test } from 'vitest'
 import { decrireChute, formeBasse, plusBas, type Description, type Os, type Pose, type Triplet } from './chute.ts'
-import { DELAI_CHUTE, PAS_CHUTE, creerChute, creerMonde, preparerChute, type Chute, type Monde, type Solide } from './monde.ts'
+import { EN_TAS, PAS_CHUTE, creerChute, creerMonde, preparerChute, type Chute, type Monde, type Solide } from './monde.ts'
 import { pousser } from './coups.ts'
 
 // Le squelette de la goule de base au repos, arrondi au millimètre (relevé dans goule-base.glb).
@@ -93,7 +93,7 @@ test.each([['de face', [0, 0, -1]], ['de dos', [0, 0, 1]], ['de côté', [-1, 0,
     for (const { a, b } of chute.formes()) for (const v of [...a, ...b]) expect(Number.isFinite(v)).toBe(true)
   }
   // Figée au plus tard au délai, à un pas près.
-  expect(chute.temps).toBeLessThanOrEqual(DELAI_CHUTE + 2 * PAS_CHUTE)
+  expect(chute.temps).toBeLessThanOrEqual(EN_TAS.delai + 2 * PAS_CHUTE)
   // Une butée cède un instant sous un choc : dix degrés de marge.
   expect(genou).toBeGreaterThan(-0.18)
   expect(coude).toBeLessThan(0.18)
@@ -205,6 +205,22 @@ test('un corps ôté du dessous, une barricade abattue : ce qui s’y appuyait t
   for (let t = 0; t < 8 && !second.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
   dessus.liberer()
   expect(second.figee).toBe(false)
+  monde.liberer()
+})
+
+test('un mort cuit couché sur une barricade s’en va avec elle ; celui d’à côté et celui de l’étage au-dessus restent', async () => {
+  await preparerChute()
+  const monde = creerMonde([SOL, { ...SOL, centre: [0, 3.9, 0], demi: [3, 0.1, 3] }])
+  const oter = monde.dresser({ centre: [0, 0.5, 0], demi: [1.6, 0.5, 1.6], rotation: [0, 0, 0, 1] })
+  const partis: string[] = []
+  for (const [nom, lieu] of [['dessus', [0, 1, 0]], ['devant', [5, 0, 0]], ['étage', [0, 4, 0]]] as const) {
+    const mort = monde.tomber(description, en([...lieu], 0), [0, 0, 0], {})
+    for (let t = 0; t < 8 && !mort.figee; t += PAS_CHUTE) monde.avancer(PAS_CHUTE)
+    mort.abandonner(() => partis.push(nom))
+  }
+  oter()
+  expect(partis).toEqual(['dessus'])
+  expect(monde.compte().socles).toBe(2)
   monde.liberer()
 })
 

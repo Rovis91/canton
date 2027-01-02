@@ -191,18 +191,23 @@ export function creerMorts(modele: THREE.Mesh) {
 
   return {
     objet,
-    /** Range ces peaux, matrices à jour, dans leur pose ; `lieu` : le point du monde dont elles prennent la lumière ; `joueur` : où il est. */
-    garder(peaux: Peau[], matiere: THREE.Material, lieu: THREE.Vector3, ombre: THREE.Object3D | null, joueur: THREE.Vector3) {
+    /** Range ces peaux, matrices à jour, dans leur pose, et rend de quoi les effacer ; `lieu` : le point du monde dont elles prennent la lumière ; `joueur` : où il est. */
+    garder(peaux: Peau[], matiere: THREE.Material, lieu: THREE.Vector3, ombre: THREE.Object3D | null, joueur: THREE.Vector3): () => void {
       if (gardes.length >= GARDES) effacer(gardes.splice(Math.max(0, gardes.findIndex((g) => g.lieu.distanceTo(joueur) > LOIN_DU_JOUEUR)), 1)[0]!)
       const cuit = cuire(peaux, lieu)
-      if (!cuit) return
+      if (!cuit) return () => {}
       const lot = lotPour(matiere, cuit.geometrie.getAttribute('position').count, cuit.geometrie.getIndex()!.count)
       const forme = lot.addGeometry(cuit.geometrie)
       lot.userData.pleins.set(lot.getGeometryRangeAt(forme)!.start, cuit.entier)
       lot.setMatrixAt(lot.addInstance(forme), new THREE.Matrix4().setPosition(lieu))
       const tache = ombre && libres.pop()!
       if (ombre) tacher(tache!, ombre)
-      gardes.push({ lot, forme, lieu: lieu.clone(), ombre: tache })
+      const garde = { lot, forme, lieu: lieu.clone(), ombre: tache }
+      gardes.push(garde)
+      return () => {
+        const rang = gardes.indexOf(garde)
+        if (rang >= 0) effacer(gardes.splice(rang, 1)[0]!)
+      }
     },
     vider() {
       for (const garde of gardes.splice(0)) effacer(garde)

@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import { VILLAGE } from '../partie/village.ts'
 import { TEMPLE } from '../partie/temple.ts'
-import { reperes, reperesDuTemple } from './reperes.ts'
+import { derniers, reperes, reperesDuTemple } from './reperes.ts'
 
 const lieu = VILLAGE.lagune!
 const etat = (plus: object, lagune: object = {}) => ({
   joueur: { x: 20, z: 21, pieds: 0, auSol: true, yeux: 1.6 }, moment: 'intermede', sortie: null, victoire: false,
-  lagune: { bateau: { etape: 'absent', escale: 'jonque' }, compagnon: { etape: 'suit', x: 60, z: 60, pieds: 0, reste: 12.2 }, ...lagune }, ...plus,
+  ennemis: [], lagune: { nageuses: [], bateau: { etape: 'absent', escale: 'jonque' }, compagnon: { etape: 'suit', x: 60, z: 60, pieds: 0, reste: 12.2 }, ...lagune }, ...plus,
 }) as unknown as Parameters<typeof reperes>[0]
 
 test('le bateau se signale au calme, le compagnon à terre toujours, la sortie une fois la partie gagnée', () => {
@@ -18,6 +18,15 @@ test('le bateau se signale au calme, le compagnon à terre toujours, la sortie u
   expect(reperes(etat({ victoire: true, sortie: { x: [98, 104], z: [88, 91], niveau: 0 } }, amarre), lieu).map((r) => r.sorte)).toEqual(['depart'])
   // Tout près, plus rien à montrer.
   expect(reperes(etat({ moment: 'vague' }, { compagnon: { etape: 'encercle', x: 22, z: 21, pieds: 0, reste: 0 } }), lieu)).toEqual([])
+})
+
+test('au quartier comme ailleurs, les trois derniers de la vague se signalent, sauf celui qu’on a devant soi', () => {
+  const joueur = { x: 0, z: 0 } as Parameters<typeof derniers>[0]['joueur']
+  const trois = [{ x: 20, z: 0, pieds: 0 }, { x: 0, z: 30, pieds: 4.5 }, { x: 2, z: 0, pieds: 0 }]
+  expect(derniers({ moment: 'vague', restants: 3, joueur }, trois).map((r) => r.point[1])).toEqual([2.1, 6.6])
+  expect(derniers({ moment: 'vague', restants: 1, joueur }, trois.slice(0, 1))).toMatchObject([{ sorte: 'ennemi', texte: 'Le dernier' }])
+  expect(derniers({ moment: 'vague', restants: 4, joueur }, trois)).toEqual([])
+  expect(derniers({ moment: 'intermede', restants: 0, joueur }, trois)).toEqual([])
 })
 
 test('au temple, ceux qu’on emporte se signalent toujours, le mur qui va céder, les derniers de l’assaut, puis le dernier départ', () => {

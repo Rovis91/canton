@@ -51,7 +51,7 @@ _Éviter_ : landmark, point d'intérêt
 **Zone** : une partie nommée d'un décor : dans l'arène, une des cinq reliées par ses liaisons ; dans le quartier, une de celles qui s'ouvrent une à une (`src/partie/xiguan.ts`, `ZONES`). Le plan a aussi les siennes, plus petites, qui portent l'acoustique.
 _Éviter_ : pour la surface d'un point d'achat (dire « carré »), pour un morceau du maillage (dire « surface marquée »)
 
-**Fermeture** : ce qui sépare deux zones : porte, volets, rue barrée, ligne de soldats, trou bouché, baie, claies. Close, fendue quand sa zone va s'ouvrir, puis ouverte. Le joueur ne la casse pas. Trois modes : **percée**, que les ennemis enfoncent à la vague de sa zone ; **barrée**, que le joueur ouvre de l'intérieur ; ou qui ne s'ouvre jamais.
+**Fermeture** : ce qui sépare deux zones : porte, volets, rue barrée, ligne de soldats, trou bouché, baie, claies. Close, fendue quand sa zone va s'ouvrir, puis ouverte. Le joueur ne la casse pas. Quatre modes : **percée**, que les ennemis enfoncent à la vague de sa zone ; **barrée**, que le joueur ouvre de l'intérieur ; une qui suit, tombée d'elle-même une fois ses deux zones ouvertes ; ou qui ne s'ouvre jamais.
 _Éviter_ : barricade (celle du joueur), cassable
 
 **Éboulement** : un pan effondré qui barre une rue pour toute la partie.
@@ -252,7 +252,7 @@ _Éviter_ : entrée, passage (un saut, un mur, un trou)
 
 **Coût** : ce que vaut un chemin pour un ennemi, compté en temps de marche ; un objet, un mur, une foule arrêtée ou des morts l'alourdissent.
 
-**Dune** : le tas que font les morts, sur lequel les ennemis marchent.
+**Dune** : le tas que font les morts, sur lequel les ennemis et le joueur marchent, sans le traverser.
 _Éviter_ : rampe (celle d'un escalier)
 
 **Percée** : le moins cher trajet d'un ennemi vers le joueur à travers les constructions debout, qu'il doit casser. Aussi le mode d'une fermeture.

@@ -158,16 +158,17 @@ export interface Fermeture {
   entre: [string, string]
   /**
    * Comment elle s'ouvre (#122). `percee` : les ennemis enfermés dans la seconde zone l'enfoncent, à sa vague ; une seule par zone. `barree` : le joueur la débarre du côté de `cle`,
-   * à tout moment ; personne d'autre. `jamais` : elle reste toute la partie.
+   * à tout moment ; personne d'autre. `suit` : elle tombe d'elle-même dès que ses deux zones sont ouvertes, sans qu'on y cogne. `jamais` : elle reste toute la partie.
    */
-  mode: 'percee' | 'barree' | 'jamais'
+  mode: 'percee' | 'barree' | 'suit' | 'jamais'
   cle?: string
   /** Le modèle qui l'habille. */
   sorte: SorteDeFermeture
 }
 export type SorteDeFermeture = 'porte' | 'briques' | 'bambous' | 'rue' | 'ligne' | 'bouchon'
-/** Un passage à fabriquer sur place, d'un bout ou de l'autre : son tablier, et le bois qu'il demande. */
+/** Un passage à fabriquer sur place, d'un bout ou de l'autre, une fois ouvertes les deux zones qu'il relie : son tablier, et le bois qu'il demande. */
 export interface Passage {
+  entre: [string, string]
   volume: Volume
   bois: number
 }

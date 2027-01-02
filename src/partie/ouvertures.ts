@@ -1,5 +1,5 @@
 // Le quartier s'ouvre zone par zone (#113) : ce qui est ouvert, ce qui tombe, et les passages que le joueur refait. Logique pure : la partie en tire
-// les solides et le plan de marche. Une percée ne tombe que si les deux zones qu'elle sépare sont ouvertes ; une porte barrée, que si le joueur la débarre (#122).
+// les solides et le plan de marche. Une percée ne tombe que si les deux zones qu'elle sépare sont ouvertes ; une porte barrée, que si le joueur la débarre (#122) ; une qui suit tombe d'elle-même, sans qu'on y cogne, quand ses deux zones sont ouvertes.
 import { creerForcage } from './caisses.ts'
 import { endroit, type Decor, type SorteDeFermeture, type Volume } from './decor.ts'
 import { enPas } from './pas.ts'
@@ -46,7 +46,7 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
   const debarrees = new Set<string>()
   const libre = (nom: string) => {
     const { mode, entre } = fermetures[nom]!
-    return debarrees.has(nom) || (mode === 'percee' && entre.every((zone) => ouvertes.has(zone))) || (mode === 'barree' && ouvert === true)
+    return debarrees.has(nom) || ((mode === 'percee' || mode === 'suit') && entre.every((zone) => ouvertes.has(zone))) || (mode === 'barree' && ouvert === true)
   }
   const etat = {
     zones: ouvertes as ReadonlySet<string>,
@@ -72,6 +72,8 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
   }
   ranger(depuis + 1)
   const dedans = (zone: string | null) => zone !== null && !ouvertes.has(zone) && !!zones[zone]!.dedans
+  /** Un passage ne se refait que si les deux zones qu'il relie sont ouvertes : personne n'entre avant l'heure (porteur, 2027-01-02). */
+  const praticable = (nom: string) => passages[nom]!.entre.every((zone) => ouvertes.has(zone))
   const forcerFermeture = creerForcage(etat.fermetures, (f) => f.etat === 'ouverte', () => {}, () => false)
   const forcerPassage = creerForcage(etat.passages, (p) => p.fait, (p) => (p.fait = true), () => false)
   return {
@@ -113,16 +115,17 @@ export function creerOuvertures(decor: Decor, ouvert: boolean | number = 1) {
       }
       return noms.length ? { zones: noms, tombees: ouvrir(noms, vague + 1), parJoueur } : encore ? 'encore' : null
     },
+    praticable,
     /** La vague est finie : ce que la suivante ouvrira se fend. */
     finir: (vague: number) => ranger(vague + 1),
     /** Ce que le joueur a devant lui : un passage à faire, d'un bout ou de l'autre ; sinon une porte barrée, du côté de sa barre, à tout moment ; ou, au calme, une fermeture vue de l'intérieur d'une zone qui s'ouvre ainsi. L'autre côté est toujours déjà ouvert. */
     devant(joueur: { x: number; z: number; pieds: number }, ici: string | null, calme: boolean): { sorte: 'passage'; objet: EtatPassage } | { sorte: 'fermeture'; objet: EtatFermeture } | null {
       const passage = forcerPassage.devant(joueur)
-      if (passage && !passage.fait) return { sorte: 'passage', objet: passage }
+      if (passage && !passage.fait && praticable(passage.nom)) return { sorte: 'passage', objet: passage }
       const fermeture = forcerFermeture.devant(joueur)
       if (!fermeture || fermeture.etat === 'ouverte' || ici === null) return null
       const { entre, mode, cle } = fermetures[fermeture.nom]!
-      if (mode === 'jamais' || !entre.includes(ici) || !entre.some((zone) => zone !== ici && ouvertes.has(zone))) return null
+      if (mode === 'jamais' || mode === 'suit' || !entre.includes(ici) || !entre.some((zone) => zone !== ici && ouvertes.has(zone))) return null
       return (mode === 'barree' ? cle === ici && (ouvertes.has(ici) || (calme && dedans(ici))) : calme && dedans(ici)) ? { sorte: 'fermeture', objet: fermeture } : null
     },
     /** Un pas à tenir la touche devant, ou non. À la fin du geste, le passage est fait, ou la zone `ici` ouverte : rend alors ce qui est tombé. */

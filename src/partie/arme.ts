@@ -34,17 +34,18 @@ interface Arme {
 }
 
 export const ARMES = {
-  // Sa réserve : de quoi tenir la huitième vague de la difficulté C avec lui seul, en manquant un tir sur deux (panier.test.ts).
-  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: 540, rechargement: 1.1, recul: 3, dispersion: 2, dispersionVisee: 0.6 },
+  // Dispersions et réserves reprises d'un bloc : les balles partaient trop de travers, et l'on finissait avec cinq cents balles de pistolet pour vingt cartouches (porteur, 2027-01-02).
+  // Sa réserve : de quoi tenir la huitième vague de la difficulté C avec lui seul, en manquant un tir sur trois (panier.test.ts).
+  pistolet: { continu: false, delai: 0.16, degats: 15, plombs: 1, chargeur: 8, reserve: 360, rechargement: 1.1, recul: 3, dispersion: 1, dispersionVisee: 0.3 },
   // Un pistolet dans chaque main (porteur, 2026-12-30) : ils tirent tour à tour, deux fois plus vite et deux fois plus longtemps, mais moins droit et sans viser.
-  paire: { continu: false, delai: 0.08, degats: 15, plombs: 1, chargeur: 16, reserve: 540, rechargement: 2, recul: 3, dispersion: 4, dispersionVisee: 4, double: true },
+  paire: { continu: false, delai: 0.08, degats: 15, plombs: 1, chargeur: 16, reserve: 360, rechargement: 2, recul: 3, dispersion: 2, dispersionVisee: 2, double: true },
   // Ses huit plombs tuent une brute d'un seul coup de près, dans les trois difficultés, et il se recharge vite (porteur, 2026-12-27).
-  chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 56, rechargement: 1.3, recul: 11, dispersion: 5, dispersionVisee: 3 },
-  assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 240, rechargement: 1.8, recul: 1.8, dispersion: 2.5, dispersionVisee: 1 },
-  // Une balle par goule en difficulté A, deux en B et en C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quarante-cinq secondes (#104) ; autant de balles que le pistolet, qui en portait mille (porteur, 2026-12-31).
-  sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 540, rechargement: 3.2, recul: 1.3, dispersion: 5, dispersionVisee: 2.5, lourde: true },
+  chasse: { continu: false, delai: 0.25, degats: 24, plombs: 8, chargeur: 2, reserve: 112, rechargement: 1.3, recul: 11, dispersion: 3, dispersionVisee: 1.8 },
+  assaut: { continu: true, delai: 0.09, degats: 15, plombs: 1, chargeur: 30, reserve: 420, rechargement: 1.8, recul: 1.8, dispersion: 1.2, dispersionVisee: 0.4 },
+  // Une balle par goule en difficulté A, deux en B et en C, douze par seconde, mais mal ajustées, un rechargement très long, et sa réserve part en quarante-cinq secondes (#104).
+  sulfateuse: { continu: true, delai: 0.08, degats: 30, plombs: 1, chargeur: 60, reserve: 540, rechargement: 3.2, recul: 1.3, dispersion: 2, dispersionVisee: 1, lourde: true },
   // Celui du compagnon (#121), qui ne s'achète pas : à la lunette, une balle juste qui traverse ceux qu'elle tue ; à verrou, un coup à la fois.
-  precision: { continu: false, delai: 1, degats: 200, plombs: 1, chargeur: 5, reserve: 40, rechargement: 2.2, recul: 7, dispersion: 4, dispersionVisee: 0, perce: 3 },
+  precision: { continu: false, delai: 1, degats: 200, plombs: 1, chargeur: 5, reserve: 40, rechargement: 2.2, recul: 7, dispersion: 2, dispersionVisee: 0, perce: 3 },
 } satisfies Record<string, Arme>
 /** Cette arme empêche de courir. */
 export const estLourde = (nom: NomArme | null) => nom !== null && 'lourde' in ARMES[nom]

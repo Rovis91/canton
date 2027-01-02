@@ -910,10 +910,10 @@ export async function brancher({ scene, camera, moteur, decor, equipe }: Socle):
     if (rang >= 0) {
       const [corps] = morts.splice(rang, 1) as [Corps]
       const { loin, plaies, racine, ombre, forme } = corps
-      corps.chute?.abandonner() // il porte encore ceux qui sont tombés sur lui
-      corps.chute = null
       racine.updateMatrixWorld(true)
-      figes.garder([{ maillage: loin }, ...(plaies.visible ? [{ maillage: plaies, creux: forme.creuxDeLoin }] : [])], figees.get(forme.loin)!, loin.getWorldPosition(vecteur).clone(), ombre, camera.position)
+      const effacer = figes.garder([{ maillage: loin }, ...(plaies.visible ? [{ maillage: plaies, creux: forme.creuxDeLoin }] : [])], figees.get(forme.loin)!, loin.getWorldPosition(vecteur).clone(), ombre, camera.position)
+      corps.chute?.abandonner(effacer) // il porte encore ceux qui sont tombés sur lui
+      corps.chute = null
       liberer(corps)
       return
     }

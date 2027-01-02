@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour le 2027-01-01. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
+Mis à jour le 2027-01-02. **Ce fichier ne dit que le présent** : une ligne qui n'est plus vraie se remplace ou s'enlève. Le détail d'un ticket, ses verdicts et ses mineurs sont dans son issue ; le passé est dans git.
 
 ## Où on en est
 
@@ -14,6 +14,7 @@ Trois niveaux se jouent à la suite sur `main` : le quartier (#113, #122), le vi
 | Temple | #123 | à rejouer : comprend-il quoi faire sans aide, la dureté, l'avenue, la rive. Au premier mur, à ciel ouvert, les goules passent par-dessus la porte dès qu'assez de morts s'y entassent, même le mur entier : le veut-il ? La lumière y est d'essai : la définitive se calcule une fois le décor approuvé. La musique du quartier ne s'y entend plus : ce silence lui va-t-il ? La goule aquatique, les porteurs de palanquin ou du dragon et le dragon ont la voix de la goule ordinaire : en veut-il d'autres ? |
 | À plusieurs, jusqu'à quatre | #124 | jouer avec des amis, chez lui puis par internet : la gêne du retard ; la dureté à trois et quatre, jamais mesurée ; à deux, le village lui a paru très dur (31 décembre), avec 50 % d’ennemis en plus ; un coéquipier accroupi se voit debout. Essai rejouable : `npm run essai:equipe` |
 | Corps, explosions, débris | #125 | les morts qui s'empilent, la goule fauchée en pleine course, le marché et les portes qui éclatent, les secousses ; les goules qui choisissent leur chemin au coût, tapent dans la barricade quand la foule les bloque, et montent sur la dune de leurs morts : trop vite, trop tard ? La force des vagues n'a pas été remesurée depuis |
+| Ses huit retours du 2 janvier | #113, #125 | les repères des trois derniers au quartier, les ponts fermés avant l'heure, le mur de la rue du sud qui disparaît, les objets qui ne volent plus, la précision des armes, les balles qui restent en fin de partie, les morts qui ne vibrent plus, les tas qu'on gravit : assez hauts, gênants ? Pas encore en ligne |
 | Quartier par zones | #113, #122 | la flèche, le rythme jusqu'à la onzième vague, la vie du boss, les recettes |
 | Ennemis | #87, #88, #89, #96, #99, #102, #107, #111, #112 | les voir et les écouter : échafaudeur, pêcheur (au village), boss et son grappin, chien, revenants, membres perdus, sang. Arrivent-ils assez vite quand il court en rond sur la place ? Lui dire que les revenants se relèvent où ils sont tombés |
 | Fabriquer, poser | #103, #106, #109 | les prix en matériaux, l'écran de l'atelier en plein combat, la lisibilité des arcs de danger ; le panier garde un maximum par commande |
@@ -58,7 +59,7 @@ En jeu :
 - Des barbelés posés contre un petit trou : la sprinteuse le traverse entier à l'allure freinée, ou s'y glisse sans être freinée.
 - Un revenant qui se relève se touche là où la partie le met, parfois à 1 m de là où on le voit ; il y vient à pas posés, en 2,2 s.
 - Un joueur entouré ne sort qu'en tuant ou en sautant.
-- Un mort sur 120 agite encore un bras deux ou trois secondes avant de se figer ; un revenant sur 300 saute de 26 cm en se relevant.
+- Un mort seul se fige deux secondes après sa chute, un mort dans un tas jusqu'à huit ; un revenant sur 300 saute de 26 cm en se relevant.
 - Une explosion s'arrête aux barreaux des rambardes, une balle passe.
 - Une explosion ne regarde que le milieu du corps : derrière un tas de 1,2 m, le joueur est épargné. À lui faire juger.
 - G sans grenade ne dit rien.
@@ -74,7 +75,7 @@ En jeu :
 - Une tourelle déplacée à chaque coup annoncé contre elle ne prend rien.
 - Pressée, la sprinteuse gagne un peu sur le joueur qui monte un escalier en courant.
 - Au bord d'un toit, les restes d'une barricade dépassent au-dessus du vide.
-- Le joueur traverse les tas de morts, les goules marchent dessus ; un tas creusé par deux grenades sous une goule qui passe la fait glisser d'un mètre.
+- Sous un plafond trop bas pour s'y tenir, le joueur traverse encore un tas de morts ; devant une porte de moins de 2,6 m, un gros tas l'oblige à s'accroupir pour passer ; au-delà de 500 morts, les plus anciens s'effacent mais leur tas reste ; un tas creusé par deux grenades sous une goule qui passe la fait glisser d'un mètre.
 - Quelques corps poussés d'un étage restent accrochés au flanc d'un mur ; une brute soufflée pendant qu'elle arme son coup peut traverser le sol (très rare).
 - Par les lucarnes à barreaux du rez-de-chaussée, moins d'une apparition d'ennemi sur mille se voit.
 - Des dizaines de pièces entassées au même endroit pourraient être confondues par le plan de marche ; 200 sur 12 m passent.

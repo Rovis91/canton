@@ -326,13 +326,13 @@ test('les munitions refont le plein de tout ce qu’il porte, pistolet compris, 
 })
 
 /**
- * Le critère 9 (#113) : le joueur qui n'a que son pistolet, manque un tir sur deux et ne frappe jamais. La commande payée avant une vague arrive après elle : à chaque
+ * Le critère 9 (#113) : le joueur qui n'a que son pistolet, manque un tir sur trois (sur deux avant que les armes tirent plus droit, 2027-01-02) et ne frappe jamais. La commande payée avant une vague arrive après elle : à chaque
  * calme, il paie ce qu'il lui faudra pour la vague d'après celle qui vient, avec l'argent des ennemis déjà tués.
  */
 test.for(Object.entries(DECORS.xiguan.difficultes))('les balles, préréglage %s : de la vague 2 à la 8, celles du soldat et celles qu’il achète suffisent, et lui laissent plus de la moitié de son argent', ([, d]) => {
   const besoin = (numero: number) => {
     const tirs = composerVague(d, numero).ennemis.reduce((somme, { vie }) => somme + Math.ceil(vie / PISTOLET.degats), 0)
-    return Math.ceil(2 * tirs * (1 + CHANCE)) // quelques-uns se relèvent
+    return Math.ceil(1.5 * tirs * (1 + CHANCE)) // quelques-uns se relèvent
   }
   const gain = (numero: number) => d.prime + composerVague(d, numero).ennemis.reduce((somme, { type }) => somme + d.ennemis[type].gain, 0)
   let [balles, argent, gagne, paye] = [XIGUAN.pistolets!.soldat!.balles + PISTOLET.chargeur, d.argentDeDepart, d.argentDeDepart, 0]

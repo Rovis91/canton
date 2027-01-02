@@ -4,7 +4,7 @@ import type { Decor, Pave } from './decor.ts'
 import { DIFFICULTES } from './difficulte.ts'
 import { creerEnnemis, type Barricade, type TypeEnnemi } from './ennemis.ts'
 import { creerNavigation } from './navigation.ts'
-import { creerPhysique } from './physique.ts'
+import { creerPhysique, type Physique } from './physique.ts'
 
 const { B } = DIFFICULTES
 const PORTE = { centre: [0, 1.5, 0] as [number, number, number], taille: [3, 3, 0.4] as [number, number, number] }
@@ -16,6 +16,16 @@ const COULOIR: Decor = {
   surfaces: { porte: { min: [-1.5, -0.5, -0.9], max: [1.5, 2, 0.9] } },
 }
 const JOUEUR = { x: 0, z: 8, pieds: 0, lacet: 0 }
+
+/** Il est là où les morts le portent. */
+function surLesMorts(physique: Physique, ennemis: ReturnType<typeof creerEnnemis>) {
+  physique.placerJoueur(JOUEUR.x, JOUEUR.z)
+  physique.entasser(ennemis.tas())
+  for (let n = 0; n < 60; n++) physique.deplacerJoueur(0, -0.005, 0)
+  expect(physique.joueur().auSol).toBe(true)
+  expect(physique.joueurDansLeDecor()).toBe(false)
+  return { ...JOUEUR, pieds: physique.joueur().y }
+}
 
 /** Tant de morts au pied de la barricade, du côté `cote` (-1 : celui des goules), puis tant de goules qui arrivent. */
 async function assaut(tues: number, { explosions = 0, cote = -1, goules = 1, plein = false } = {}) {
@@ -78,9 +88,13 @@ test('qui tient un couloir plein de morts reste frappé, si haut que soient les 
     ennemis.souffler(() => 100, [0, 0, 0], false)
   }
   for (let n = 0; n < 3; n++) ennemis.ajouter('goule', { x: n - 1, z: -2 }, 1000)
+  const joueur = surLesMorts(physique, ennemis)
+  expect(joueur.pieds).toBeGreaterThan(1.5)
+  // De là-haut, il prend encore ce qui est au sol.
+  expect(Math.abs(ennemis.descendu(joueur).pieds)).toBeLessThan(0.1)
   let [coups, haut] = [0, 0]
   for (let n = 0; n < 900; n++) {
-    coups += ennemis.avancer(JOUEUR).coups.length
+    coups += ennemis.avancer(joueur).coups.length
     haut = Math.max(haut, ...ennemis.etat().map((e) => e.pieds))
   }
   expect(haut).toBeGreaterThan(2)
@@ -88,7 +102,7 @@ test('qui tient un couloir plein de morts reste frappé, si haut que soient les 
   // Et lui, d'un coup de mailloche, celle qui est devant lui, là-haut.
   const proche = ennemis.etat().toSorted((a, b) => Math.hypot(a.x - JOUEUR.x, a.z - JOUEUR.z) - Math.hypot(b.x - JOUEUR.x, b.z - JOUEUR.z))[0]!
   expect(proche.pieds).toBeGreaterThan(1.8)
-  expect(ennemis.cogner({ ...JOUEUR, lacet: Math.atan2(JOUEUR.x - proche.x, JOUEUR.z - proche.z), tangage: 0 }, 10, 2)).toBeTruthy()
+  expect(ennemis.cogner({ ...joueur, lacet: Math.atan2(JOUEUR.x - proche.x, JOUEUR.z - proche.z), tangage: 0 }, 10, 2)).toBeTruthy()
   navigation.liberer()
 })
 
@@ -104,12 +118,13 @@ test('sous un étage, le tas s’arrête au plafond : aucun coup à travers le p
       ennemis.souffler(() => 100, [0, 0, 0], false)
     }
     for (let n = 0; n < 3; n++) ennemis.ajouter('goule', { x: n - 1, z: 2, pieds: etage }, 1000)
+    const joueur = surLesMorts(physique, ennemis)
     let [coups, haut] = [0, 0]
     for (let n = 0; n < 900; n++) {
-      for (const { ennemi } of ennemis.avancer(JOUEUR).coups) {
+      for (const { ennemi } of ennemis.avancer(joueur).coups) {
         const e = ennemis.etat().find(({ id }) => id === ennemi)!
         coups++
-        expect(ennemis.cogner({ ...JOUEUR, lacet: Math.atan2(JOUEUR.x - e.x, JOUEUR.z - e.z), tangage: 0 }, 0.01, 1.9)).toBeTruthy()
+        expect(ennemis.cogner({ ...joueur, lacet: Math.atan2(JOUEUR.x - e.x, JOUEUR.z - e.z), tangage: 0 }, 0.01, 1.9)).toBeTruthy()
       }
       haut = Math.max(haut, ...ennemis.etat().map((e) => e.pieds - etage))
     }

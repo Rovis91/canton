@@ -1297,7 +1297,7 @@ test('les boyaux tombent à plat au sol et y restent ; sur le corps, ils sortent
 })
 
 // Il en reste un sur 120 : les butées de l'épaule, au-dessus de la tête, relancent parfois un bras que rien ne retient.
-test('posé depuis trois secondes, un mort n’agite plus un membre', { tags: ['long'] }, () => {
+test('deux secondes après le coup, un mort n’agite plus un membre', { tags: ['long'] }, () => {
   const agites: number[] = []
   for (let graine = 1; graine <= 120; graine++) {
     const hasard = vi.spyOn(Math, 'random').mockImplementation(creerHasard(graine))
@@ -1311,7 +1311,7 @@ test('posé depuis trois secondes, un mort n’agite plus un membre', { tags: ['
     const lui = vu()
     joue([], [coup('touche', 'buste'), coup('mort', 'buste')])
     const places = () => (lui.updateMatrixWorld(true), ['main_g', 'main_d', 'pied_g', 'pied_d'].map((nom) => lui.getObjectByName(nom)!.getWorldPosition(new THREE.Vector3())))
-    for (let k = 0; k < 180; k++) joue([])
+    for (let k = 0; k < 120; k++) joue([])
     let [vus, pire] = [places(), 0]
     for (let k = 1; k <= 90; k++) {
       joue([])

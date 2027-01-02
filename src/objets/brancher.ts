@@ -61,7 +61,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
       if (e.type === 'tir') main.tirer()
       else if (e.type === 'corpsACorps') main.frapper(e.touche)
       else if (e.type === 'cordon') { if ((e.lanceur ?? 0) === etat.rang) main.degoupiller() }
-      else if (e.type === 'equipier') { if (e.de && e.vers) effets.tracer(e.de, e.vers) }
+      else if (e.type === 'equipier') { if (e.de) effets.flamber(e.de) }
       else if (e.type === 'cocktail') {
         if (e.etape === 'allume' && (e.lanceur ?? 0) === etat.rang) main.degoupiller('cocktail')
         else if (e.etape === 'brise') effets.briser(e.point)
@@ -88,7 +88,7 @@ export const brancher: Brancher = async ({ scene, camera, moteur, decor }) => {
         effets.bois(volume, e.type === 'chute')
         if (e.type === 'chute') effets.boucher(volume)
       } else if (e.type === 'demontage') effets.boucher(e.volume)
-      else if (e.type === 'tirAllie') effets.tracer(e.de, e.vers)
+      else if (e.type === 'tirAllie') effets.flamber(e.de)
       else if (e.type === 'surgit' || e.type === 'plonge') effets.eclabousser(e.point, 1.2)
       else if (e.type === 'eau' && e.etape !== 'froid') effets.eclabousser(e.point, 1.4)
       else if (e.type === 'crabe') {

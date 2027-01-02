@@ -28,7 +28,7 @@ import { pasAJouer, sousGarde } from './horloge.ts'
 import { journalDuJeu, lireJournaux, lireRecords, rangerJournal, rangerRecord, type Images } from './journaux.ts'
 import { RETARD_MS, compterImages, creerVeille, partieDeMesure, texteMesure } from './mesure.ts'
 import { chargerModules, creerAppel } from './modules.ts'
-import { creerReperes, reperes, reperesDeLEquipe, reperesDuTemple } from './reperes.ts'
+import { creerReperes, derniers, reperes, reperesDeLEquipe, reperesDuTemple } from './reperes.ts'
 import { frapperALaPorte, lireEquipee, nouveauJeton, ouvrirSalon, rangerEquipee, rejoindreSalon, type Equipee } from '../reseau/salon.ts'
 import { lireCode, nouveauCode } from '../reseau/liaison.ts'
 import { creerInvite, creerSolides } from '../reseau/invite.ts'
@@ -711,7 +711,7 @@ function afficherEtat(etat = partie.etat) {
   const joue = (enJeu || nomRobot !== null) && !robot && !ouverture && !mesure && !finie
   element('viseur').hidden = !joue || ihm.ouverte || !element('lunette').hidden
   element('reperes').hidden = !joue || ihm.ouverte
-  if (decor.lagune || decor.sanctuaire || equipee) montrerLesReperes([...(decor.lagune ? reperes(etat, decor.lagune) : decor.sanctuaire ? reperesDuTemple(etat, decor.sanctuaire) : []), ...reperesDeLEquipe(etat, regarde, !!decor.lagune || !!decor.sanctuaire)], affichage.camera, etat.joueur)
+  montrerLesReperes([...(decor.lagune ? reperes(etat, decor.lagune) : decor.sanctuaire ? reperesDuTemple(etat, decor.sanctuaire) : derniers(etat, etat.ennemis)), ...reperesDeLEquipe(etat, regarde, !!decor.lagune || !!decor.sanctuaire)], affichage.camera, etat.joueur)
   ecrire('bandeau', robot ? `Robot — Tours : ${robot.tours} — Blocages : ${robot.blocages} — Murs traversés : ${compteurs.mursTraverses} — Retours au départ : ${compteurs.sorties}` : '')
   // Une pièce en main : comment la poser, ou ce qui l'empêche. Une pièce posée sous les yeux : comment la démonter.
   const apres = apercu && !apercu.deplace && kitSuivant(apercu.sorte, kitsPortes(etat))
